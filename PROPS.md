@@ -1,5 +1,7 @@
 # Bibliothèque de props et matériaux — AgarthaRP
 
+**Lot pilote à récupérer : [8 modèles et 4 matières Poly Haven déjà versionnés](https://github.com/Naylm/AgarthaRP/tree/assets/polyhaven-starter/Assets/ThirdParty/PolyHaven) — [PR #5](https://github.com/Naylm/AgarthaRP/pull/5). Import dans S&box restant à effectuer.**
+
 **Sélection du 17 décembre 2026 — Estuaire V0.4 et futures versions.**  
 Objectif : remplacer progressivement les formes et textures provisoires par des assets réalistes, réutilisables dans S&box, en priorité pour les intérieurs visitables et les espaces publics. Ce fichier est un catalogue de liens, pas une liste de dépendances déjà installées. Les pages référencées ont été consultées ; aucun modèle tiers n'a été importé ni testé dans l'éditeur de jeu.
 
