@@ -1,0 +1,115 @@
+{
+  "version": 2,
+  "status": "proposal_only",
+  "payments_enabled": false,
+  "currency": "EUR",
+  "plans": [
+    {
+      "id": "citizen",
+      "monthly_cents": 0,
+      "cosmetic_xp_basis_points": 10000,
+      "career_application_threshold_basis_points": 10000,
+      "moderated_queue": false
+    },
+    {
+      "id": "supporter",
+      "monthly_cents": 499,
+      "cosmetic_xp_basis_points": 11000,
+      "career_application_threshold_basis_points": 10000,
+      "moderated_queue": false
+    },
+    {
+      "id": "agartha_club",
+      "monthly_cents": 899,
+      "cosmetic_xp_basis_points": 12500,
+      "career_application_threshold_basis_points": 8000,
+      "moderated_queue": true
+    }
+  ],
+  "roles": [
+    {
+      "id": "police_commissioner",
+      "label": "Commissaire",
+      "career": "police",
+      "free_active_hours": 30,
+      "club_active_hours": 24,
+      "common_prerequisites": [
+        "previous_grade",
+        "exam",
+        "rp_record",
+        "staff_approval"
+      ]
+    },
+    {
+      "id": "chief_physician",
+      "label": "Médecin-chef",
+      "career": "medicine",
+      "free_active_hours": 20,
+      "club_active_hours": 16,
+      "common_prerequisites": [
+        "training",
+        "rp_record",
+        "staff_approval"
+      ]
+    },
+    {
+      "id": "fire_chief",
+      "label": "Chef de caserne",
+      "career": "rescue",
+      "free_active_hours": 20,
+      "club_active_hours": 16,
+      "common_prerequisites": [
+        "qualifications",
+        "command_exam",
+        "staff_approval"
+      ]
+    },
+    {
+      "id": "garage_manager",
+      "label": "Responsable de garage",
+      "career": "mechanics",
+      "free_active_hours": 15,
+      "club_active_hours": 12,
+      "common_prerequisites": [
+        "training",
+        "interview",
+        "role_approval"
+      ]
+    },
+    {
+      "id": "senior_lawyer",
+      "label": "Avocat senior",
+      "career": "law",
+      "free_active_hours": 15,
+      "club_active_hours": 12,
+      "common_prerequisites": [
+        "law_exam"
+      ]
+    }
+  ],
+  "guardrails": {
+    "direct_paid_roles": false,
+    "paid_only_role_slots": false,
+    "paid_salary_multiplier": false,
+    "paid_functional_items": false,
+    "paid_currency": false,
+    "paid_moderation_privileges": false,
+    "cosmetics_tradeable": false,
+    "stacking": false,
+    "queue": {
+      "max_priority_admissions_per_two_ordinary": 1,
+      "ordinary_aging_minutes": 5,
+      "paid_reserved_slots": 0,
+      "kick_for_priority": false
+    },
+    "payment_provider": null
+  },
+  "budget_scenario": {
+    "monthly_cost_cents": 15000,
+    "subscriber_share_basis_points": 800,
+    "supporter_mix_basis_points": 7000,
+    "club_mix_basis_points": 3000,
+    "planning_reserve_basis_points": 2000,
+    "playfund_income_cents": 0
+  }
+}
