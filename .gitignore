@@ -1,0 +1,18 @@
+# S&box / .NET generated data
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+*.sln.DotSettings.user
+*.csproj.user
+.sbox/
+.cache/
+# Private configuration and runtime data
+.env
+.env.*
+!.env.example
+agartha-rp-*.json
+agartha-dev-rp-*.json
+*.log

@@ -1,0 +1,23 @@
+name: Core RP tests
+on:
+  push:
+    paths:
+      - "Code/AgarthaRP/Core/**"
+      - "Tests/**"
+      - ".github/workflows/core-tests.yml"
+  pull_request:
+    paths:
+      - "Code/AgarthaRP/Core/**"
+      - "Tests/**"
+      - ".github/workflows/core-tests.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet run --configuration Release --project Tests/AgarthaRP.Core.Tests/AgarthaRP.Core.Tests.csproj

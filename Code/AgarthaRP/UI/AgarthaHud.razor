@@ -1,0 +1,84 @@
+@using Sandbox
+@using Sandbox.UI
+@using AgarthaRP.Core
+@using AgarthaRP.Player
+@inherits PanelComponent
+
+<root>
+    @if (Player is not null && Player.IsLocalPlayer)
+    {
+        <div class="status">
+            <label class="brand">AGARTHA RP</label>
+            @if (Player.ProfileReady)
+            {
+                <label class="job">@(JobCatalog.Find(Player.JobId)?.Name)</label>
+                <label class="wallet">@Player.Wallet $</label>
+            }
+            else
+            {
+                <label class="job">Connexion au profil…</label>
+            }
+            <label class="hint">F4 · Métiers</label>
+        </div>
+
+        @if (MenuOpen)
+        {
+            <div class="job-menu">
+                <div class="heading">
+                    <div class="heading-copy">
+                        <label class="title">Métiers</label>
+                        <label class="subtitle">Sélectionnez votre activité.</label>
+                    </div>
+                    <div class="close" onclick=@Close>Fermer</div>
+                </div>
+                @foreach (var job in JobCatalog.All)
+                {
+                    if (job.IsPublic)
+                    {
+                        <div class="job-row" onclick=@(() => Select(job.Id))>
+                            <div class="job-copy">
+                                <label>@job.Name</label>
+                                <label class="salary">@job.Salary $ / paie</label>
+                            </div>
+                            <label class="action">@(Player.JobId == job.Id ? "Actuel" : "Choisir")</label>
+                        </div>
+                    }
+                }
+                @if (!string.IsNullOrEmpty(Player.Message))
+                {
+                    <label class="feedback">@Player.Message</label>
+                }
+            </div>
+        }
+    }
+</root>
+
+@code
+{
+    [Property] public AgarthaPlayerLink Player { get; set; }
+    [Property] public string ToggleAction { get; set; } = "AgarthaJobs";
+    private bool MenuOpen { get; set; }
+
+    protected override void OnUpdate()
+    {
+        if (Player is null || !Player.IsLocalPlayer)
+        {
+            MenuOpen = false;
+            return;
+        }
+
+        if (Input.Pressed(ToggleAction))
+            MenuOpen = !MenuOpen;
+    }
+
+    private void Select(string id)
+    {
+        if (Player is not null && Player.IsLocalPlayer && Player.ProfileReady)
+            Player.RequestJob(id);
+    }
+
+    private void Close() => MenuOpen = false;
+
+    protected override int BuildHash() => System.HashCode.Combine(
+        MenuOpen, Player?.IsLocalPlayer, Player?.ProfileReady, Player?.JobId, Player?.Wallet, Player?.Message);
+}
