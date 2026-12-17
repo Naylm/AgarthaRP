@@ -1,0 +1,326 @@
+"""Generate organic Agartha Estuaire from plan_city.py's true polygon meshes.
+Blender 4.3+, reuses only our own original v0.1 materials and v0.2 prop catalogue.
+"""
+import bpy,json,math,sys,random,shutil,csv,gc
+from pathlib import Path
+from collections import defaultdict,Counter
+from mathutils import Vector
+ROOT=Path(__file__).resolve().parent;OUT=ROOT/'generated';PILOT=ROOT.parent/'QuarterPilot'/'generated'
+sys.path.insert(0,str(ROOT.parent/'CityPrototype'))
+from geometry import Batch
+from props import catalogue
+plan=json.loads((OUT/'plan.json').read_text());rng=random.Random(137)
+bpy.ops.wm.open_mainfile(filepath=str(PILOT/'quarter.blend'))
+scene=bpy.context.scene
+for o in list(scene.objects):bpy.data.objects.remove(o,do_unlink=True)
+materials={m.name:m for m in bpy.data.materials}
+def material(n,c,r=.75,m=0,tex=None):
+    if n in materials:return
+    a=bpy.data.materials.new(n);a.use_nodes=True;a.diffuse_color=(*c,1);p=a.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=m
+    if tex:
+        # Tint the inherited original procedural image maps, without claiming photoscans.
+        src=materials.get(tex)
+        if src:
+            for node in src.node_tree.nodes:
+                if node.type!='TEX_IMAGE':continue
+                suffix=node.image.name.lower();dst=a.node_tree.nodes.new('ShaderNodeTexImage');dst.image=node.image
+                if '_color' in suffix:
+                    mix=a.node_tree.nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=.22;mix.inputs[2].default_value=(*c,1);a.node_tree.links.new(dst.outputs['Color'],mix.inputs[1]);a.node_tree.links.new(mix.outputs[0],p.inputs['Base Color'])
+                elif '_normal' in suffix:
+                    nd=a.node_tree.nodes.new('ShaderNodeNormalMap');nd.inputs['Strength'].default_value=.35;a.node_tree.links.new(dst.outputs['Color'],nd.inputs['Color']);a.node_tree.links.new(nd.outputs[0],p.inputs['Normal'])
+    materials[n]=a
+for n,c,r,m,t in [
+ ('green',(.13,.25,.12),.86,0,None),('white',(.9,.91,.87),.6,0,None),('paint_yellow',(.8,.57,.09),.65,0,None),
+ ('cream',(.93,.79,.60),.83,0,'plaster'),('stone',(.96,.88,.72),.82,0,'plaster'),('ochre',(.77,.54,.32),.78,0,'plaster'),('grey',(.39,.42,.43),.8,0,'concrete'),
+ ('slate',(.13,.17,.22),.72,0,'roof'),('terracotta',(.48,.16,.08),.8,0,'roof'),('metal_skin',(.33,.37,.38),.53,.4,None),
+ ('grass',(.19,.28,.13),.94,0,'soil'),('field',(.28,.29,.12),.91,0,'soil'),('water',(.055,.20,.25),.19,.12,None),
+ ('metal_rail',(.16,.18,.19),.38,.75,None),('glass_tint',(.12,.25,.30),.22,.25,None),('facade_green',(.20,.29,.19),.65,0,None),
+ ('red_boat',(.43,.11,.08),.5,.1,None),('sand',(.56,.49,.35),.9,0,None),('lamp',(.82,.73,.49),.3,0,None)
+]:material(n,c,r,m,t)
+# Distinct water shading: procedural micro-wave normal; simple opaque visual river, no gameplay water.
+wa=materials['water'];node=wa.node_tree.nodes;links=wa.node_tree.links;p=node.get('Principled BSDF')
+noise=node.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=8;noise.inputs['Detail'].default_value=3
+bump=node.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.24;bump.inputs['Distance'].default_value=.12
+links.new(noise.outputs['Fac'],bump.inputs['Height']);links.new(bump.outputs['Normal'],p.inputs['Normal'])
+shutil.copytree(PILOT/'materials',OUT/'materials',dirs_exist_ok=True);(OUT/'models').mkdir(exist_ok=True);(OUT/'props').mkdir(exist_ok=True)
+props=catalogue()
+visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter()
+def tile(x,y):return f'R{int((x+1500)//500)}{int((y+1250)//500)}'
+def H(x,y):
+    r=max(abs(x)*.86,abs(y))
+    return max(0,(r-770)/420)**2 * (14+5*math.sin(x/260)*math.cos(y/180))
+def tri(b,points,material,scale=3):
+    i=len(b.v);b.v.extend(points);b.face([i,i+1,i+2],material,[(p[0]/scale,p[1]/scale) for p in points])
+def polygon_strip(b,p1,p2,za,zb,low,mat):
+    a=len(b.v);b.v.extend([(p1[0],p1[1],za),(p2[0],p2[1],zb),(p2[0],p2[1],low),(p1[0],p1[1],low)])
+    b.face([a,a+1,a+2,a+3],mat)
+    # back-facing bank remains solid/rendered from either side
+    b.face([a+3,a+2,a+1,a],mat)
+layers={'land':('grass',-.045,True,12),'water':('water',-2.45,False,18),'road':('asphalt',.065,True,5),'bridge':('asphalt',.065,True,5),'walk':('paving',.17,True,2),'park':('grass',.015,True,6),'plaza':('paving',.038,True,2),'yard':('concrete',.04,True,5),'parking':('asphalt',.04,True,4),'promenade':('paving',.025,True,3)}
+for s,ls in plan['surfaces'].items():
+    for k,tris in ls.items():
+        mat,z,col,uv=layers[k]
+        for t in tris:
+            pts=[(x,y,z if k=='water' else H(x,y)+z) for x,y in t];tri(visual[s],pts,mat,uv)
+            if col:tri(collision[s],pts,mat,uv)
+for a,b in plan['banks']:
+    x,y=(a[0]+b[0])/2,(a[1]+b[1])/2;s=tile(x,y);za,zb=H(*a)-.045,H(*b)-.045
+    polygon_strip(visual[s],a,b,za,zb,-3.15,'stone');polygon_strip(collision[s],a,b,za,zb,-3.15,'concrete')
+def box(x,y,z,w,d,h,mat,angle=0,col=False):
+    s=tile(x,y);t=Batch();t.box(0,0,0,w,d,h,mat);visual[s].add(t,x,y,z,angle)
+    if col:collision[s].add(t,x,y,z,angle)
+def prop(n,x,y,z,angle=0,scale=1,group=''):
+    batch,cat,co,dim=props[n];s=tile(x,y);visual[s].add(batch,x,y,z,angle,scale)
+    if co=='box' and dim:
+        p=Batch();p.box(0,0,dim[2]/2,*dim,'concrete');collision[s].add(p,x,y,z,angle,scale)
+    placed.append((n,x,y,z,angle,scale,group))
+def label(name,x,y,z,angle,size=.42,material='paint_white'):
+    d=bpy.data.curves.new('sign_'+name,'FONT');d.body=name.upper();d.align_x='CENTER';d.align_y='CENTER';d.size=size;d.extrude=.01
+    o=bpy.data.objects.new('sign_'+name,d);scene.collection.objects.link(o);o.data.materials.append(materials[material]);o.location=(x,y,z);o.rotation_euler=(math.pi/2,0,angle);labels[tile(x,y)].append(o)
+# Continuous local-tangent lane/parking markings, metal tram lines represented as static deco.
+for x,y,a,length,width,m in plan['markings']:box(x,y,H(x,y)+.082,length,width,.028,m,a)
+# Bridge deck fascias, guardrails, bridge piers and overhead truss details on long spans.
+for x,y,a,w,pier,name in plan['bridge_runs']:
+    z=H(x,y);nx,ny=-math.sin(a),math.cos(a)
+    for side in [-1,1]:
+        xx=x+nx*side*(w/2-.26);yy=y+ny*side*(w/2-.26)
+        box(xx,yy,z-.22,6.1,.42,.58,'stone',a,False)
+        box(xx,yy,z+.48,6.13,.13,.86,'metal_rail',a,True)
+        box(xx,yy,z+.99,6.18,.18,.11,'metal_rail',a)
+        if pier:
+            box(xx,yy,-1.62,1.9,1.4,3.8,'stone',a)
+            box(xx,yy,z+1.9,.16,.16,2.1,'metal_dark',a)
+    if pier:
+        box(x,y,-1.75,2.8,w*.67,3.4,'concrete',a)
+        box(x,y,-.55,3.8,w+.45,.45,'concrete',a)
+# Custom dock crane (simple but visually memorable original silhouette), mooring bollards and river craft.
+def custom_props():
+    b=Batch()
+    for x in [-2.8,2.8]:
+        for y in [-2.1,2.1]:
+            b.box(x,y,3,.55,.55,6,'metal_dark');b.box(x,y,.18,.94,.94,.36,'concrete')
+    b.box(0,0,6.0,6.4,5.3,.65,'metal_dark');b.cylinder(0,0,7.2,1.05,2,'metal_dark',12);b.box(0,0,10.5,1.2,1.2,6,'metal_dark')
+    b.box(4.5,0,13.2,15,.53,.6,'paint_yellow');b.box(-3.3,0,12.7,2.1,1.5,1.4,'metal_dark')
+    b.box(9.8,0,9.3,.045,.045,7.5,'metal_dark');b.box(9.8,0,5.55,.65,.6,.23,'metal_dark');b.box(1.2,.10,8.0,1.4,1.3,1.5,'glass_light')
+    props['grue_portique']=(b,'port','box',(5.8,4.6,6))
+    b=Batch();b.cylinder(0,0,.36,.19,.72,'metal_dark');b.cylinder(0,0,.72,.28,.16,'metal_dark');b.cylinder(0,0,.04,.32,.08,'concrete')
+    props['bitte_amarrage']=(b,'port','box',(.64,.64,.8))
+    # Generic low-poly small river shuttle, not a replica of Nantes' fleet.
+    b=Batch();a=len(b.v)
+    pts=[(-7,-1.8),(5.4,-1.8),(7.7,-.85),(7.7,.85),(5.4,1.8),(-7,1.8),(-8.1,.9),(-8.1,-.9)]
+    for z,sc in [(-.45,.82),(.68,1)]:
+        b.v.extend([(x*sc,y*sc,z) for x,y in pts])
+    for i in range(8):j=(i+1)%8;b.face([a+i,a+j,a+8+j,a+8+i],'red_boat')
+    # split deck to quads/fan triangles
+    b.v.append((0,0,.68))
+    for i in range(8):b.face([a+16,a+8+i,a+8+(i+1)%8],'white')
+    b.box(-.7,0,1.6,7.0,3.1,1.75,'white');b.box(-.5,0,2.57,7.5,3.4,.24,'red_boat')
+    for yy in [-1.57,1.57]:
+        for xx in [-3.1,-1.7,-.3,1.1,2.5]:b.box(xx,yy,1.82,1.10,.08,.8,'glass_tint')
+    b.box(3.0,0,1.9,.09,2.55,.8,'glass_tint');b.cylinder(-2,0,3.0,.07,1,'metal_dark')
+    props['navette_fluviale_decor']=(b,'port','none',None)
+    b=Batch();b.cylinder(0,0,1.76,.062,3.5,'metal_dark',12,.045);b.box(0,0,3.54,.48,.48,.05,'metal_dark');b.box(0,0,3.74,.34,.34,.38,'lamp');b.cylinder(0,0,3.99,.29,.18,'metal_dark',8,.07);b.cylinder(0,0,4.13,.055,.23,'metal_dark')
+    props['lanterne_historique']=(b,'historique','box',(.23,.23,3.5))
+    b=Batch()
+    for x in [-2.6,2.6]:
+        b.box(x,0,1.35,.17,.17,2.7,'metal_dark')
+    b.box(0,0,2.8,5.8,1.85,.18,'metal_dark');b.box(0,.70,1.4,5.0,.07,2.3,'glass_light');b.box(0,.3,.49,3.3,.5,.13,'wood')
+    props['abri_tramway']=(b,'transport','box',(5.4,1.6,2.6))
+custom_props()
+b=Batch();b.cylinder(0,0,.24,3.8,.48,'stone',32);b.cylinder(0,0,.50,3.4,.07,'water',32);b.cylinder(0,0,.63,.40,1.3,'stone',16);b.cylinder(0,0,1.35,1.05,.20,'stone',20,.85);b.cylinder(0,0,1.56,.36,.25,'stone',12);b.cylinder(0,0,2.1,.14,.95,'stone',12)
+props['fontaine_de_la_bourse']=(b,'historique','box',(7.6,7.6,.5))
+b=Batch()
+for x in [-1.6,1.6]:
+    for y in [-1.0,1.0]:b.cylinder(x,y,1.18,.06,2.36,'metal_dark',8)
+b.wedge_roof(0,0,2.35,3.6,2.4,.55,'terracotta')
+b.box(0,0,.80,3.1,1.5,.14,'wood');b.box(-.8,0,.97,.55,.44,.24,'green');b.box(.8,0,.97,.55,.44,.24,'red')
+props['kiosque_marche']=(b,'commerce','box',(3.3,1.7,.85))
+for p in plan['placements']:
+    n=p['name']
+    if n=='lampadaire' and p['district']=='Centre historique':n='lanterne_historique'
+    prop(n,p['x'],p['y'],p['z'],p['angle'],p['scale'],p['district'])
+prop('fontaine_de_la_bourse',-410,420,H(-410,420)+.038,0,1,'Place de la Bourse')
+for x,y,a in [(-435,419,.15),(-427,428,.14),(-386,425,-.15),(-380,417,-.12)]:prop('kiosque_marche',x,y,H(x,y)+.038,a,1,'Place de la Bourse')
+# Actual fixed positions on west island near the point, and water vessels in open Loire.
+for x,y,a in [(-710,-152,.28),(-680,-144,.23),(-650,-130,.15)]:
+    # Crane placement reserved in Esplanade des Forges; rendered as static waterfront landmarks.
+    prop('grue_portique',x,y,H(x,y)+.04,a,1,'Chantiers')
+for x,y,a in [(-800,-145,.12),(30,-275,.05),(810,-190,-.15),(-215,35,.12)]:prop('navette_fluviale_decor',x,y,-2.36,a,1,'Fleuve')
+# Solid roof shapes, optional original pitched/mansard, dormers and spire.
+def hip(b,w,d,z,rise,m):
+    a=len(b.v);ridge=max(0,(w-d)/2)
+    b.v.extend([(-w/2,-d/2,z),(w/2,-d/2,z),(w/2,d/2,z),(-w/2,d/2,z),(-ridge,0,z+rise),(ridge,0,z+rise)])
+    for f in [(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4),(0,3,2,1)]:b.face([a+i for i in f],m)
+def mansard(b,w,d,z,rise,m):
+    a=len(b.v);b.v.extend([(-w/2,-d/2,z),(w/2,-d/2,z),(w/2,d/2,z),(-w/2,d/2,z)])
+    b.v.extend([(-w*.39,-d*.33,z+rise*.69),(w*.39,-d*.33,z+rise*.69),(w*.39,d*.33,z+rise*.69),(-w*.39,d*.33,z+rise*.69)])
+    for i in range(4):j=(i+1)%4;b.face([a+i,a+j,a+4+j,a+4+i],m)
+    # Upper flatter hip is deliberately original, not an exact named monument.
+    temp=Batch();hip(temp,w*.78,d*.66,z+rise*.69,rise*.31,m);b.add(temp)
+def transform(x,y,rot,u,v):
+    return x+math.cos(rot)*u-math.sin(rot)*v,y+math.sin(rot)*u+math.cos(rot)*v
+def building(rec,index):
+    x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];style=rec['style'];s=tile(x,y)
+    special=index<plan['manifest']['landmark_count']
+    accessible=special or (index%10==0 and use!='courtyard')
+    historic=district=='Centre historique' or use in ('church','theatre','civic','bank')
+    industrial=use in ('industrial','garage','showroom','fire','port','supermarket','station')
+    house=use=='house'
+    # Elevate grade against sloped outskirts; foundations continue down so buildings don't float.
+    corners=[H(*transform(x,y,rot,u,v)) for u in [-w/2,w/2] for v in [-d/2,d/2]]
+    base=max(corners)+.14 if accessible else max(corners)+.11;bottom=min(corners)-.2
+    gh=4.4 if industrial else (3.15 if house else 3.75);fh=3.0 if house else 3.25;ht=gh+(n-1)*fh
+    b=Batch();c=Batch()
+    def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
+        b.box(u,v,z,ww,dd,hh,m,tileuv)
+        if coll:c.box(u,v,z,ww,dd,hh,m,tileuv)
+    bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
+    doorw=4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.42
+    if accessible:
+        for xx in [-w/2+.16,w/2-.16]:bx(xx,0,ht/2,.32,d,ht,style,True)
+        bx(0,d/2-.14,ht/2,w,.28,ht,style,True)
+        bx(0,-d/2+.14,(ht+doorh)/2,w,.28,ht-doorh,style,True)
+        for side in [-1,1]:
+            segment=(w-doorw)/2;xx=side*(doorw/2+segment/2);bx(xx,-d/2+.14,doorh/2,segment,.30,doorh,style,True)
+        bx(0,0,gh-.13,w-.40,d-.4,.26,'interior',True)
+    else:
+        bx(0,0,ht/2,w,d,ht,style,True)
+    # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
+    for face in [-1,1]:
+        yy=face*(d/2+.025);divide=max(2,int(w/3.3))
+        for j in range(divide):
+            xx=-w/2+(j+.5)*w/divide
+            if face==-1 and abs(xx)<doorw/2+.65:continue
+            if house or historic:
+                winw=min(w/divide*.68,1.65);winh=1.6 if house else 1.95
+            else:winw=min(w/divide*.86,2.5);winh=2.35
+            bx(xx,yy,1.65,winw+.18,.15,winh+.19,'metal_dark')
+            bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
+            if historic:bx(xx,yy+face*.12,1.65-winh/2-.05,winw+.40,.25,.13,'stone')
+    if not accessible:bx(0,-d/2-.05,doorh/2,doorw,.13,doorh,'wood' if historic or house else 'metal_dark')
+    for side in [-1,1]:bx(side*(doorw/2+.13),-d/2-.08,doorh/2,.21,.23,doorh,'stone')
+    if historic:bx(0,-d/2-.16,doorh+.1,doorw+.70,.37,.26,'stone')
+    # Facade cadence follows the curved parcel orientation, with French-like pitched roofs, shutters, cornices.
+    for level in range(1,n):
+        zz=gh+(level-.5)*fh
+        for yy,face in [(-d/2,-1),(d/2,1)]:
+            if historic:bx(0,yy+face*.07,zz-fh/2+.13,w+.05,.19,.16,'stone')
+            count=max(2,int((w-1.0)/3.3))
+            for j in range(count):
+                xx=-w/2+(j+.5)*w/count;ww=1.38 if historic else 1.66
+                bx(xx,yy+face*.025,zz,ww+.2,.14,1.98,'metal_dark');bx(xx,yy+face*.115,zz,ww,.075,1.75,'glass_light' if (j+level)%7==0 else 'glass_blue')
+                if historic:
+                    bx(xx,yy+face*.16,zz-.99,ww+.37,.25,.15,'stone')
+                    if (index+j)%4==0:
+                        for k in [-1,1]:bx(xx+k*(ww/2+.16),yy+face*.07,zz,.27,.15,1.74,'facade_green')
+                    if level==2 and j%2==0:
+                        bx(xx,yy+face*.55,zz-fh/2+.15,ww+.5,1,.17,'stone');bx(xx,yy+face*.98,zz-fh/2+.65,ww+.52,.075,.88,'metal_rail')
+                elif use=='office':
+                    bx(xx,yy+face*.15,zz,.06,.05,1.75,'metal_dark')
+        # Side windows only on buildings with wider separation (keeps dense facade budget sensible).
+        if n>1 and not historic:
+            for yy in [(-d/2+(j+.5)*d/max(2,int(d/4))) for j in range(max(2,int(d/4)))]:
+                for side in [-1,1]:bx(side*(w/2+.06),yy,zz,.12,1.4,1.72,'glass_blue')
+    roofmat='slate' if historic else ('terracotta' if house or index%3==0 else 'roof')
+    if historic or house or use=='church':
+        rise=max(1.8,min(4.4,d*.24));rb=Batch()
+        if historic and n>=3 and index%3==0:mansard(rb,w+.5,d+.5,ht,rise,roofmat)
+        else:hip(rb,w+.5,d+.5,ht,rise,roofmat)
+        b.add(rb)
+        # Roof edge and chimneys/dormer cues break rectangular blocks.
+        bx(0,0,ht-.08,w+.3,d+.3,.23,'stone')
+        bx(w*.22,d*.12,ht+rise*.86,.55,.65,1.35,'brick')
+        if historic and w>14:
+            for xx in [-w*.27,0,w*.27]:
+                bx(xx,-d*.28,ht+.68,1.3,1.25,1.05,'stone');bx(xx,-d*.28-.65,ht+.64,1.0,.09,.75,'glass_blue');tmp=Batch();tmp.wedge_roof(xx,-d*.28,ht+1.2,1.52,1.5,.48,'slate');b.add(tmp)
+    elif industrial:
+        # Saw-tooth-like shed silhouette; roof arrangement follows parcel not global axes.
+        nroof=max(2,int(w/8));rw=w/nroof
+        for k in range(nroof):
+            rr=Batch();rr.wedge_roof(-w/2+rw*(k+.5),0,ht,rw+.1,d+.25,min(2.1,d*.13),'metal_skin');b.add(rr)
+        if use in ('port','industrial'):bx(w*.31,d*.25,ht+2.6,.7,.7,5.2,'brick')
+    else:
+        bx(0,0,ht+.10,w+.25,d+.25,.20,'roof')
+        for sgn in [-1,1]:bx(sgn*w/2,0,ht+.38,.24,d+.3,.6,'stone');bx(0,sgn*d/2,ht+.38,w+.3,.24,.6,'stone')
+        bx(w*.24,d*.19,ht+.52,1.8,1.1,.86,'metal_skin')
+        if n>=4 and index%3==0:
+            bx(0,0,ht+1.5,w*.66,d*.62,2.8,style);bx(0,0,ht+2.95,w*.68,d*.64,.22,'roof')
+    # Landmark massing: distinct church tower, civic portico and hospital wings/sign.
+    if use=='church':
+        bx(0,-d*.27,ht+3.1,5.2,5.1,6.2,'stone',True);bx(0,-d*.27,ht+6.35,5.5,5.4,.30,'stone')
+        b.cylinder(0,-d*.27,ht+9.0,3.1,5.3,'slate',8,.14);b.cylinder(0,-d*.27,ht+12,.09,.7,'metal_dark')
+        bx(0,-d*.27-2.58,ht+4.0,1.26,.12,2.2,'glass_blue')
+    if use in ('civic','theatre','bank'):
+        for xx in [-2.5,2.5]:b.cylinder(xx,-d/2-.68,1.9,.22,3.8,'stone',12)
+        bx(0,-d/2-.80,3.8,min(w-2,8.5),1.6,.32,'stone')
+    if use=='hospital':bx(0,0,ht+1.65,w*.65,d*.62,3.2,'white');bx(0,0,ht+3.35,w*.68,d*.64,.22,'roof')
+    if special:
+        bx(0,-d/2-.48,doorh+.52,min(w-2,12),.8,.18,'metal_dark')
+        bx(0,-d/2-.94,doorh+.41,min(w-2,12),.10,.38,'sign_blue')
+        xx,yy=transform(x,y,rot,0,-d/2-1.01);label(rec['name'],xx,yy,base+doorh+.41,rot,.38)
+    # Interior doors open only for designated accessible prototype shells. Furniture is actually geometrical.
+    if accessible:
+        for pn,u,v,ar in ([('lit_medical',w*.27,d*.15,math.pi/2),('armoire',-w*.28,d*.30,0)] if use=='hospital' else [('palette',w*.30,d*.24,0),('caisse',-w*.30,d*.29,0)] if industrial else [('comptoir',w*.27,d*.18,0),('bureau',-w*.28,d*.27,0),('chaise',-w*.28,d*.27-.9,0)]):
+            xx,yy=transform(x,y,rot,u,v);prop(pn,xx,yy,base,rot+ar,1,district)
+        # Interior entrance-clear path and paved threshold (short approach ends on sidewalk, no road obstruction).
+        xx,yy=transform(x,y,rot,0,-d/2-1.0)
+        box(xx,yy,H(xx,yy)+.06,min(doorw+.5,4.8),2.0,.13,'paving',rot,True)
+        entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':w,'d':d,'door':[round(transform(x,y,rot,0,-d/2)[0],3),round(transform(x,y,rot,0,-d/2)[1],3),round(base,3)],'width':doorw,'height':doorh})
+    visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
+    counts['accessible' if accessible else 'decorative']+=1
+for i,b in enumerate(plan['buildings']):building(b,i)
+# Add original tram shelter & café seating near actual historic streets using the plan's reusable assets.
+# Reuse safe planning positions from the actual outdoor props, avoid adding into any building/road.
+for p in plan['placements']:
+    if p['district']=='Centre historique' and p['name']=='poubelle' and rng.random()<.14:
+        # small low detail bench adjacent to the existing sidewalk prop.
+        xx=p['x']+1.2*math.cos(p['angle']);yy=p['y']+1.2*math.sin(p['angle']);prop('banc',xx,yy,p['z'],p['angle'],1,'Centre historique')
+print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
+def export(path,obs):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs:o.hide_viewport=False;o.select_set(True)
+    bpy.context.view_layer.objects.active=obs[0]
+    bpy.ops.export_scene.fbx(filepath=str(path),use_selection=True,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='-Z',axis_up='Y',object_types={'MESH','OTHER'},add_leaf_bones=False,bake_anim=False,path_mode='AUTO')
+stats={'visual_triangles':sum(m.triangles for m in visual.values()),'collision_triangles':sum(m.triangles for m in collision.values()),'sectors':sorted(visual)}
+for s in sorted(visual):
+    obj=visual.pop(s).mesh(s+'_visual',materials);export(OUT/'models'/f'{s}_visual.fbx',[obj]+labels[s])
+    if s in collision:
+        co=collision.pop(s).mesh(s+'_collision');co.hide_render=True;export(OUT/'models'/f'{s}_collision.fbx',[co]);co.hide_viewport=True
+    gc.collect()
+for n,(b,ca,co,dim) in props.items():
+    obj=b.mesh(n,materials);export(OUT/'props'/f'{n}.fbx',[obj]);bpy.data.objects.remove(obj,do_unlink=True)
+    if co=='box' and dim:
+        pr=Batch();pr.box(0,0,dim[2]/2,*dim,'concrete');obj=pr.mesh(n+'_collision');export(OUT/'props'/f'{n}_collision.fbx',[obj]);bpy.data.objects.remove(obj,do_unlink=True)
+# Light model. Original geometry, actual renders. No source map recreation.
+world=bpy.data.worlds.new('Estuaire — ciel lumineux');scene.world=world;world.use_nodes=True
+world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.83,1);world.node_tree.nodes['Background'].inputs[1].default_value=.55
+data=bpy.data.lights.new('Soleil','SUN');data.energy=3.4;data.angle=.13;sun=bpy.data.objects.new('Soleil',data);scene.collection.objects.link(sun);sun.rotation_euler=(math.radians(27),math.radians(-38),math.radians(-26))
+def camera(n,loc,tgt,lens=45,ortho=None):
+    d=bpy.data.cameras.new(n);o=bpy.data.objects.new(n,d);scene.collection.objects.link(o);o.location=loc;o.rotation_euler=(Vector(tgt)-o.location).to_track_quat('-Z','Y').to_euler();d.lens=lens;d.clip_end=7000
+    if ortho:d.type='ORTHO';d.ortho_scale=ortho
+    return o
+def street_camera(name,landmark):
+    rec=next(b for b in plan['buildings'] if b['name']==landmark);x,y=rec['center'];a=rec['angle'];xx,yy=transform(x,y,a,-13,-rec['d']/2-14);tx,ty=transform(x,y,a,2,-rec['d']/2)
+    return camera(name,(xx,yy,H(xx,yy)+2.05),(tx,ty,H(tx,ty)+3.6),35)
+bridge_samples=[q for q in plan['bridge_runs'] if q[-1]=='Ponts du Marché']
+bx,by,ba,bw,_,_=bridge_samples[len(bridge_samples)//3]
+bridge_cam=camera('Ponts de l’île',(bx-math.sin(ba)*1.5,by+math.cos(ba)*1.5,H(bx,by)+2.25),(bx+math.cos(ba)*55-math.sin(ba)*11,by+math.sin(ba)*55+math.cos(ba)*11,6),30)
+cameras={
+ 'overview':camera('Estuaire entier',(1400,-1700,2800),(0,0,0),ortho=3540),
+ 'island':camera('Île et quais',(500,-620,360),(0,-80,0),ortho=1050),
+ 'historic':camera('Centre historique',(-630,70,200),(-390,375,0),ortho=510),
+ 'historic_street':street_camera('Rue ancienne','Banque du Fleuve'),
+ 'bridge':bridge_cam,
+ 'island_street':street_camera('Quartier de l’île','Hôpital du Levant'),
+ 'plaza':camera('Place de la Bourse',(-435,389,3.8),(-410,430,5.4),35)
+}
+scene.render.engine='CYCLES';scene.cycles.samples=16;scene.cycles.use_denoising=False;scene.render.resolution_x=1400;scene.render.resolution_y=900;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=87;scene.view_settings.view_transform='AgX';scene.camera=cameras['overview']
+bpy.context.preferences.filepaths.save_version=0;bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'river_city.blend'),compress=True)
+manifest={**plan['manifest'],**stats,'accessible_ground_floors':counts['accessible'],'decorative_buildings':counts['decorative'],'prop_types':len(props),'physical_prop_placements':len(placed)}
+(OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2));(OUT/'entrances.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2));(OUT/'props_catalogue.json').write_text(json.dumps({n:{'category':cat,'collision':co,'collision_dimensions_m':dim,'triangles':b.triangles}for n,(b,cat,co,dim) in props.items()},indent=2))
+with (OUT/'placements.csv').open('w',newline='') as f:
+    writer=csv.writer(f);writer.writerow(['prop','x_m','y_m','z_m','angle_radians','scale','district']);writer.writerows(placed)
+print('RIVER_CITY_MANIFEST',json.dumps(manifest,ensure_ascii=False),flush=True)
+if '--render' in sys.argv:
+    for name,cameraobj in cameras.items():
+        scene.camera=cameraobj;scene.render.filepath=str(OUT/(name+'.jpg'));bpy.ops.render.render(write_still=True)
