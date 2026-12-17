@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101112">
+    <meta name="description" content="Rejoignez Agartha RP, serveur roleplay francophone sur s&box. Guide de connexion, règlement et boutique VIP et Premium.">
+    <title>Agartha RP — Serveur roleplay francophone sur s&amp;box</title>
+    <link rel="preload" as="image" href="Public/images/fond-2.jpg">
+    <link rel="stylesheet" href="style.css">
+    <script defer src="config.js"></script>
+    <script defer src="script.js"></script>
+</head>
+<body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header>
+        <div class="wrap bar">
+            <a class="logo" href="#accueil"><i aria-hidden="true"></i>Agartha <span>RP</span></a>
+            <nav id="navigation" aria-label="Navigation principale">
+                <a href="#accueil" aria-current="location">Accueil</a>
+                <a href="#univers">Découvrir</a>
+                <a href="#reglement">Règlement</a>
+                <a href="#communaute">Communauté</a>
+            </nav>
+            <a class="button shop" href="#boutique"><i class="bag" aria-hidden="true"></i>Boutique</a>
+            <button hidden id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"></button>
+        </div>
+    </header>
+    <main id="contenu">
+        <section id="accueil">
+            <div class="wrap hero">
+                <div>
+                    <p class="label">Serveur francophone sur s&amp;box</p>
+                    <h1>Agartha <span>RP</span></h1>
+                    <p class="lead">Une ville à explorer, un personnage à inventer. <br>Écrivez votre histoire avec les autres joueurs.</p>
+                    <div class="actions">
+                        <a class="button" href="#communaute">Rejoindre le serveur <span aria-hidden="true">↗</span></a>
+                        <a class="button outline" href="#reglement">Lire le règlement</a>
+                    </div>
+                </div>
+                <a class="scroll" href="#univers"><span aria-hidden="true">↓</span> Découvrir la ville</a>
+            </div>
+        </section>
+        <section class="wrap split" id="univers">
+            <div>
+                <p class="label">L’univers</p>
+                <h2>Premiers pas <br>à <span>Agartha</span></h2>
+            </div>
+            <div class="intro">
+                <h3>Qui allez-vous incarner ?</h3>
+                <p>Choisissez un nom, un métier et une raison de vous installer en ville. Votre mécanicien cherche peut-être à ouvrir son garage, ou simplement à se faire oublier.</p>
+                <h3>Comment lancer une scène ?</h3>
+                <p>Demandez votre chemin, proposez un service à un voisin ou cherchez du travail. Laissez aux autres le temps de réagir et adaptez la suite à leurs réponses.</p>
+            </div>
+        </section>
+        <section id="boutique">
+            <div class="wrap block">
+                <p class="label">Boutique</p>
+                <h2>Les statuts <span>joueurs</span></h2>
+                <p>Ventes fermées. Les prix et avantages sont indicatifs. Aucun paiement ne vous sera demandé.</p>
+                <div id="offers"></div>
+                <noscript>Activez JavaScript pour consulter les offres VIP et Premium.</noscript>
+            </div>
+        </section>
+        <section class="wrap split" id="reglement">
+            <div>
+                <p class="label">Règlement</p>
+                <h2>Les règles <br>de <span>la ville</span></h2>
+                <p>En cas de doute, contactez la modération avant de poursuivre la scène.</p>
+            </div>
+            <div>
+            <details>
+                <summary><span>01</span>RESPECT DES JOUEURS</summary>
+                <p>Le respect est obligatoire envers tous les joueurs. Les insultes, provocations abusives, discriminations et comportements toxiques sont interdits.</p>
+            </details>
+            <details>
+                <summary><span>02</span>ROLEPLAY OBLIGATOIRE</summary>
+                <p>Vous devez incarner votre personnage et agir de manière cohérente avec son histoire et sa situation. Le comportement hors rôleplay doit rester limité.</p>
+            </details>
+            <details>
+                <summary><span>03</span>METAGAMING</summary>
+                <p>Il est interdit d'utiliser des informations obtenues hors du jeu pour prendre des décisions en jeu.</p>
+            </details>
+            <details>
+                <summary><span>04</span>POWERGAMING</summary>
+                <p>N'imposez pas des actions irréalistes à un autre joueur. Laissez toujours la possibilité de réagir et de participer à la scène.</p>
+            </details>
+            <details>
+                <summary><span>05</span>RDM &amp; VDM</summary>
+                <p>Il est interdit de tuer ou de blesser un joueur sans raison valable en jeu. Les véhicules ne doivent pas être utilisés comme des armes sans justification RP.</p>
+            </details>
+            <details>
+                <summary><span>06</span>FEAR RP</summary>
+                <p>Votre personnage doit tenir compte du danger. Vous devez préserver votre vie lorsque la situation représente une menace crédible.</p>
+            </details>
+            <details>
+                <summary><span>07</span>NEW LIFE RULE</summary>
+                <p>Après une mort en jeu, respectez les conséquences de la scène et ne revenez pas immédiatement pour reprendre un conflit passé.</p>
+            </details>
+            <details>
+                <summary><span>08</span>EXPLOITS &amp; TRICHERIE</summary>
+                <p>L'utilisation de bugs, de logiciels de triche ou de tout moyen permettant d'obtenir un avantage injuste est strictement interdite.</p>
+            </details>
+            <details>
+                <summary><span>09</span>PROPS &amp; CONSTRUCTIONS</summary>
+                <p>Les constructions doivent rester cohérentes, accessibles et ne pas gêner abusivement les autres joueurs ou perturber le serveur.</p>
+            </details>
+            <details>
+                <summary><span>10</span>ÉQUIPE DU STAFF</summary>
+                <p>Les décisions du staff doivent être respectées. En cas de désaccord, utilisez les moyens de contestation prévus plutôt que de perturber le jeu.</p>
+            </details>
+            </div>
+        </section>
+        <section id="communaute">
+            <div class="wrap block">
+                <p class="label">Communauté</p>
+                <h2>Rejoindre <span>Agartha RP</span></h2>
+                <p>Installez s&amp;box depuis Steam. Une fois en jeu, recherchez « Agartha RP » dans la liste des serveurs et sélectionnez la partie pour vous connecter.</p>
+                <div class="actions">
+                    <a class="button" href="https://store.steampowered.com/app/590830/">s&amp;box sur Steam <span aria-hidden="true">↗</span></a>
+                    <a class="button outline" hidden id="discord">Rejoindre le Discord</a>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="wrap">
+        <small>© <span id="year"></span> Agartha RP</small>
+        <div class="legal-links">
+            <a href="informations.html#mentions">Mentions légales</a>
+            <a href="informations.html#confidentialite">Confidentialité et cookies</a>
+            <a href="informations.html#contact">Contact et signalement</a>
+        </div>
+        <a href="#accueil">Haut de page ↑</a>
+    </footer>
+    <dialog aria-labelledby="order-title">
+        <button type="button" class="close" aria-label="Fermer">×</button>
+        <p class="label">Boutique</p>
+        <h2 id="order-title"></h2>
+        <p id="summary"></p>
+        <form hidden autocomplete="off">
+            <label for="steam">SteamID64 du joueur</label>
+            <input id="steam" required inputmode="numeric" pattern="7656119[0-9]{10}" title="17 chiffres commençant par 7656119" placeholder="17 chiffres" aria-describedby="hint">
+            <p id="hint">Vérifiez l’identifiant du compte qui recevra le statut. <a href="https://store.steampowered.com/account/" target="_blank" rel="noopener noreferrer">Trouver mon identifiant Steam ↗</a></p>
+            <button class="button" type="submit"></button>
+        </form>
+    </dialog>
+</body>
+</html>
