@@ -1,0 +1,149 @@
+{
+  "passed": 12,
+  "total": 12,
+  "sbox_compiled": false,
+  "blender_version": "4.3.2",
+  "results": [
+    {
+      "id": "round_wooden_table_01",
+      "mesh_objects": 2,
+      "triangles": 8640,
+      "dimensions_m": [
+        1.39935,
+        1.39935,
+        1.00502
+      ],
+      "material_slots": {
+        "round_wooden_table_01": "round_wooden_table_01"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "painted_wooden_chair_01",
+      "mesh_objects": 1,
+      "triangles": 724,
+      "dimensions_m": [
+        0.43175,
+        0.53982,
+        0.95648
+      ],
+      "material_slots": {
+        "painted_wooden_chair_01": "painted_wooden_chair_01"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "outdoor_table_chair_set_01",
+      "mesh_objects": 3,
+      "triangles": 9828,
+      "dimensions_m": [
+        0.776,
+        1.83105,
+        0.85858
+      ],
+      "material_slots": {
+        "outdoor_table_chair_set_01_chair": "outdoor_table_chair_set_01_chair",
+        "outdoor_table_chair_set_01_table": "outdoor_table_chair_set_01_table"
+      },
+      "texture_files": 10,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "bar_chair_round_01",
+      "mesh_objects": 1,
+      "triangles": 14373,
+      "dimensions_m": [
+        0.48315,
+        0.486,
+        0.75055
+      ],
+      "material_slots": {
+        "Bar Chair": "bar_chair_round_01"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "steel_frame_shelves_01",
+      "mesh_objects": 1,
+      "triangles": 4348,
+      "dimensions_m": [
+        1.09741,
+        0.50212,
+        2.1405
+      ],
+      "material_slots": {
+        "steel_frame_shelves_01": "steel_frame_shelves_01"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "wooden_display_shelves_01",
+      "mesh_objects": 4,
+      "triangles": 3174,
+      "dimensions_m": [
+        1.07776,
+        0.37151,
+        1.55618
+      ],
+      "material_slots": {
+        "wooden_display_shelves_01": "wooden_display_shelves_01"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "metal_office_desk",
+      "mesh_objects": 9,
+      "triangles": 6898,
+      "dimensions_m": [
+        2.0,
+        0.94721,
+        0.7875
+      ],
+      "material_slots": {
+        "metal_office_desk": "metal_office_desk"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "hand_truck",
+      "mesh_objects": 1,
+      "triangles": 13220,
+      "dimensions_m": [
+        0.59325,
+        0.69253,
+        1.40251
+      ],
+      "material_slots": {
+        "hand_truck": "hand_truck"
+      },
+      "texture_files": 5,
+      "checks": "hash, image decode, actual FBX import, UV, dimensions, material maps present"
+    },
+    {
+      "id": "asphalt_03",
+      "texture_files": 4,
+      "checks": "hash, dimensions and decode"
+    },
+    {
+      "id": "pavement_01",
+      "texture_files": 4,
+      "checks": "hash, dimensions and decode"
+    },
+    {
+      "id": "white_plaster_rough_01",
+      "texture_files": 4,
+      "checks": "hash, dimensions and decode"
+    },
+    {
+      "id": "brown_planks_08",
+      "texture_files": 4,
+      "checks": "hash, dimensions and decode"
+    }
+  ]
+}

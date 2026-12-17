@@ -1,0 +1,1185 @@
+[
+  {
+    "name": "Round Wooden Table 01",
+    "id": "round_wooden_table_01",
+    "type": "model",
+    "category": "cafe",
+    "authors": {
+      "Ulan Cabanilla": "All"
+    },
+    "source": "https://polyhaven.com/a/round_wooden_table_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "68d8afc5c698ecb2b91c3773864c78f58fa75c5a",
+    "dimensions_mm": [
+      1399.3489742279053,
+      1399.3489146232605,
+      1005.0213932991028
+    ],
+    "source_polycount": 8640,
+    "files": [
+      {
+        "path": "Models/round_wooden_table_01/round_wooden_table_01.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/round_wooden_table_01/round_wooden_table_01_1k.fbx",
+        "source_md5": "b90df9419afc40d2390b46cd76825af6",
+        "sha256": "342d9bfb9720f30e0f2a7c4e49e1010ecd4a916dd86110365a3a844d8442ba98",
+        "bytes": 271900,
+        "source_bytes": 271900,
+        "recompressed": false
+      },
+      {
+        "path": "Models/round_wooden_table_01/round_wooden_table_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_ao_1k.jpg",
+        "source_md5": "45b2d20f39cdf22aa1ddc9a8d6d43613",
+        "sha256": "8c4225d394434262159692d6c4ed2318601decff1e7fece6c8cb0c1d71372d8d",
+        "bytes": 100103,
+        "source_bytes": 100103,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/round_wooden_table_01/round_wooden_table_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_diff_1k.jpg",
+        "source_md5": "4be9c5bc6b73f42541fb461c19169c56",
+        "sha256": "d83659d8d584bbadf160760b825f990c6264901e33051643d19fcd389b0d19ae",
+        "bytes": 117911,
+        "source_bytes": 117911,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/round_wooden_table_01/round_wooden_table_01_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_metal_1k.jpg",
+        "source_md5": "5f91081b78670c0e368edc01211188a3",
+        "sha256": "a3b499a3e5237c8d65bc1daab43e12ea2e7a535f1dcaac4708682d297d0a6530",
+        "bytes": 30551,
+        "source_bytes": 30551,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/round_wooden_table_01/round_wooden_table_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_nor_gl_1k.jpg",
+        "source_md5": "3d0f124a495db5eeca16db53c188729d",
+        "sha256": "5f80ed76e2eccaea8ab7c0cc9c85d29cc9b164aabfa2403304e1ec79dc47150c",
+        "bytes": 50832,
+        "source_bytes": 50832,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/round_wooden_table_01/round_wooden_table_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/round_wooden_table_01/round_wooden_table_01_rough_1k.jpg",
+        "source_md5": "892469b4e675cf3f8c87250168e1c2d1",
+        "sha256": "04a4a7695f78877f79f0f6fed4e6d770b564d5583760952a86286fd9d451e006",
+        "bytes": 93349,
+        "source_bytes": 93349,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Painted Wooden Chair 01",
+    "id": "painted_wooden_chair_01",
+    "type": "model",
+    "category": "cafe",
+    "authors": {
+      "Kuutti Siitonen": "All"
+    },
+    "source": "https://polyhaven.com/a/painted_wooden_chair_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "51ead6fbc1a60ea9098c37e18b1d5413223789e0",
+    "dimensions_mm": [
+      431.75144493579865,
+      539.8241728544235,
+      956.4821355743334
+    ],
+    "source_polycount": 724,
+    "files": [
+      {
+        "path": "Models/painted_wooden_chair_01/painted_wooden_chair_01.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/painted_wooden_chair_01/painted_wooden_chair_01_1k.fbx",
+        "source_md5": "1ef5a5bdf32a979c55357f35d01c96f9",
+        "sha256": "8dcb4fbcaf244a6a47956ed87a05d2e35044023023a66f8377a9f9bfd1f197d1",
+        "bytes": 45884,
+        "source_bytes": 45884,
+        "recompressed": false
+      },
+      {
+        "path": "Models/painted_wooden_chair_01/painted_wooden_chair_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_ao_1k.jpg",
+        "source_md5": "09a717e0d170435a8bd63544c409d6ab",
+        "sha256": "610cc399de05b2904c69599ebd794c1ac570f5ffb79dbb27291a8b158dfb8711",
+        "bytes": 105061,
+        "source_bytes": 105061,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/painted_wooden_chair_01/painted_wooden_chair_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_diff_1k.jpg",
+        "source_md5": "94c34f4a211eec5bd30017564e09be4c",
+        "sha256": "de67d1f8a0318616a7ee769cbe5c513301c2b25056542d011bb4359498f9e25d",
+        "bytes": 168040,
+        "source_bytes": 168040,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/painted_wooden_chair_01/painted_wooden_chair_01_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_metal_1k.jpg",
+        "source_md5": "e8c0e6464de97eac1caa382a44a2682f",
+        "sha256": "5eb3d529bcd4122842c7cc0295747afe6835efb3c631e016a4a11a376dea2cf8",
+        "bytes": 12684,
+        "source_bytes": 12684,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/painted_wooden_chair_01/painted_wooden_chair_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_nor_gl_1k.jpg",
+        "source_md5": "5150e3034d2f69b0d7f0576955e51e3e",
+        "sha256": "27301c3ac6a7daf9e0ba418ec85feaa44cc898e61d048211bca57133f22e1807",
+        "bytes": 140110,
+        "source_bytes": 140110,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/painted_wooden_chair_01/painted_wooden_chair_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_rough_1k.jpg",
+        "source_md5": "e535cdc1cb898165269f6235ef4673eb",
+        "sha256": "f169e6786f3cabaa45f5e291157b3dc0440bc4688ec1be4e21470de03c98f6fe",
+        "bytes": 124636,
+        "source_bytes": 124636,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Outdoor Table Chair Set 01",
+    "id": "outdoor_table_chair_set_01",
+    "type": "model",
+    "category": "cafe",
+    "authors": {
+      "James Ray Cock": "All"
+    },
+    "source": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "6e1e83970732c6c4e9f2056f37cec189cc80adc5",
+    "dimensions_mm": [
+      776.0046124458313,
+      1831.0473561286926,
+      858.5816156119108
+    ],
+    "source_polycount": 9828,
+    "files": [
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_1k.fbx",
+        "source_md5": "e799d7364b4114d4230ded5d9e500fa0",
+        "sha256": "a141acbe1ee99a3c37ae4872405aa83bf6cf6f11471353923456b24ce590abdf",
+        "bytes": 342172,
+        "source_bytes": 342172,
+        "recompressed": false
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_ao_1k.jpg",
+        "source_md5": "fa12a516ce35d98ae17467d33d92a32e",
+        "sha256": "f8bc888a0ebbdc4a1aad54bac6fcdff8f6ca6540a74bc1fa6a467ecbf1ad1867",
+        "bytes": 129254,
+        "source_bytes": 129254,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_diff_1k.jpg",
+        "source_md5": "cb6d4004ad957a6b89aabe4c8dddd6fd",
+        "sha256": "60ed02a2c36098069235ad82937b2602e8940346f1d6a75c6386e78e03dbacb3",
+        "bytes": 155372,
+        "source_bytes": 155372,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_metal_1k.jpg",
+        "source_md5": "42825b15fa33021e44a386bce010b312",
+        "sha256": "ee0c0bf0b05d244ef4c3a03bef8801232f9e5d38b3f8bb46d22dc485ed90a2da",
+        "bytes": 27472,
+        "source_bytes": 27472,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_nor_gl_1k.jpg",
+        "source_md5": "ac08f5c3335c94e1dca986383265c23a",
+        "sha256": "9b57cd67775146b0865f3e5409b54661080625789042846569f7f65ab37258b3",
+        "bytes": 46772,
+        "source_bytes": 46772,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_rough_1k.jpg",
+        "source_md5": "28ebef39e00e260f56659047ef68fe12",
+        "sha256": "c0552d01386202393472797dc4b2afa8debcf5c85754799eb9c7f090c68826b9",
+        "bytes": 151246,
+        "source_bytes": 151246,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_ao_1k.jpg",
+        "source_md5": "dbde4e3551a553fe047a4568bbed6b8f",
+        "sha256": "14467d1899ca28f41bec8dff918afe4037a6d27a21c5fe0b0e03511d64a9e942",
+        "bytes": 120452,
+        "source_bytes": 120452,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_diff_1k.jpg",
+        "source_md5": "afd8871dffcad88170a27b5fce6e3c7d",
+        "sha256": "7743a55a3a646ebdd9969e72594cb8b94e318d38956f2172a5e6934609a68bf4",
+        "bytes": 151897,
+        "source_bytes": 151897,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_metal_1k.jpg",
+        "source_md5": "1c5cc99434a6d34f4f73fe5c9c6bd90f",
+        "sha256": "4e6a3f6e1a06892fc5494e6e4f925024cfb91379f2a89bc3b9c9b3f8f467536e",
+        "bytes": 34335,
+        "source_bytes": 34335,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_nor_gl_1k.jpg",
+        "source_md5": "d284647b39e4ecda93b3ea85f40dc2d7",
+        "sha256": "e30e3f639bea22013149e73bcbaeb95805bf831c7b93b80ab83a33e42672b044",
+        "bytes": 43095,
+        "source_bytes": 43095,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_rough_1k.jpg",
+        "source_md5": "dfa5fa9866d710fa6e873997f5f2e3ff",
+        "sha256": "8447b54a0a7153e3be09990c123531cc33d78fc856f7e17c8693207c121c1432",
+        "bytes": 168163,
+        "source_bytes": 177273,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bar Chair Round 01",
+    "id": "bar_chair_round_01",
+    "type": "model",
+    "category": "cafe",
+    "authors": {
+      "Dairon Sanchez": "All"
+    },
+    "source": "https://polyhaven.com/a/bar_chair_round_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "3a4411b06fb8509e297c299acac13b2e6d5d71b0",
+    "dimensions_mm": [
+      483.1501990556717,
+      485.99570989608765,
+      750.5484623070515
+    ],
+    "source_polycount": 14373,
+    "files": [
+      {
+        "path": "Models/bar_chair_round_01/bar_chair_round_01.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/bar_chair_round_01/bar_chair_round_01_1k.fbx",
+        "source_md5": "02fcae94460d16cedc63301ec7058217",
+        "sha256": "56a56fe25044df5414a38671ddb441d697e6e8e415ca6c9137b78bb064d3c95f",
+        "bytes": 665308,
+        "source_bytes": 665308,
+        "recompressed": false
+      },
+      {
+        "path": "Models/bar_chair_round_01/bar_chair_round_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bar_chair_round_01/bar_chair_round_01_ao_1k.jpg",
+        "source_md5": "942eba35e367f992fa3fdbb1cc571181",
+        "sha256": "7dfea094a63b50f432fa6d3fe459acfb0c796685dcb50eb7e323bf6f7002ae7b",
+        "bytes": 155316,
+        "source_bytes": 347259,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/bar_chair_round_01/bar_chair_round_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bar_chair_round_01/bar_chair_round_01_diff_1k.jpg",
+        "source_md5": "f2f927c0536c4570fddb3825da824f36",
+        "sha256": "b790fc285f5748ea4729887a44f5b6314c41afc506183b6ece22521a222c8352",
+        "bytes": 296754,
+        "source_bytes": 599006,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/bar_chair_round_01/bar_chair_round_01_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bar_chair_round_01/bar_chair_round_01_metal_1k.jpg",
+        "source_md5": "f68eb8d83dd37b666bb75cc97aa5d829",
+        "sha256": "8d1267f19f516915cb0a9c63069618193f6672523ff983cceae7f43ff5d21275",
+        "bytes": 15060,
+        "source_bytes": 15060,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/bar_chair_round_01/bar_chair_round_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bar_chair_round_01/bar_chair_round_01_nor_gl_1k.jpg",
+        "source_md5": "6c93ccdb5df8cf731f52be5a4e0317bb",
+        "sha256": "71470ebf4c76485ab0f4a6098db26481c5805bc1785bae3db0515befee42c60b",
+        "bytes": 218115,
+        "source_bytes": 442193,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/bar_chair_round_01/bar_chair_round_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bar_chair_round_01/bar_chair_round_01_rough_1k.jpg",
+        "source_md5": "5858033755885cec808bc99d57cbd5b8",
+        "sha256": "e71c1e2ebc5d30434bc4f18670bab764b5bc8835f85b4fcd5931ccc3b8027aac",
+        "bytes": 180811,
+        "source_bytes": 564417,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Steel Frame Shelves 01",
+    "id": "steel_frame_shelves_01",
+    "type": "model",
+    "category": "commerce",
+    "authors": {
+      "James Ray Cock": "All"
+    },
+    "source": "https://polyhaven.com/a/steel_frame_shelves_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "07b34991c01f75c3bfe85923ba649bc40de1dd17",
+    "dimensions_mm": [
+      1097.4148511886597,
+      502.1176338195801,
+      2140.5010361922905
+    ],
+    "source_polycount": 4348,
+    "files": [
+      {
+        "path": "Models/steel_frame_shelves_01/steel_frame_shelves_01.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/steel_frame_shelves_01/steel_frame_shelves_01_1k.fbx",
+        "source_md5": "0898f8f157ba8991da239fa0b701961c",
+        "sha256": "fd84dd8f0d2ca2c45bceb361d23fbb5f462004587444115e7e557cdb7599f13c",
+        "bytes": 147676,
+        "source_bytes": 147676,
+        "recompressed": false
+      },
+      {
+        "path": "Models/steel_frame_shelves_01/steel_frame_shelves_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_ao_1k.jpg",
+        "source_md5": "73d4663672ab3d68cc33d9e201242f0a",
+        "sha256": "c2e501230bf043f37c8fc27f98389bc0a13a4c419df3d5c4b14589a2a5c59238",
+        "bytes": 126298,
+        "source_bytes": 269509,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/steel_frame_shelves_01/steel_frame_shelves_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_diff_1k.jpg",
+        "source_md5": "65520a03f0caf855bcb74a7842a0f937",
+        "sha256": "8a942651b2429c78b09031b0d7e67275dcaba51aa42a0505783d96d5fc39aebe",
+        "bytes": 223742,
+        "source_bytes": 477882,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/steel_frame_shelves_01/steel_frame_shelves_01_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_metal_1k.jpg",
+        "source_md5": "0a79580955d2af41acb43f63e2d53ee5",
+        "sha256": "1a3237aecd3985a364aa423eba43286639a04cde77a340e898a80a203b5adc35",
+        "bytes": 146859,
+        "source_bytes": 146859,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/steel_frame_shelves_01/steel_frame_shelves_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_nor_gl_1k.jpg",
+        "source_md5": "a87fd3930fc88524d1f43c23e2725fc0",
+        "sha256": "11075b2dc272d5ae4d025274f99bc789ee2124b1d8ac38a95c864bbab0375e37",
+        "bytes": 109460,
+        "source_bytes": 318836,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/steel_frame_shelves_01/steel_frame_shelves_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_rough_1k.jpg",
+        "source_md5": "eefe0ad06a67b9143b922a720d2fa599",
+        "sha256": "014cde93162911261ba21a7f9bf977d6ecffca3f2ed7bc3582cfe08764335de0",
+        "bytes": 158282,
+        "source_bytes": 539583,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Wooden Display Shelves 01",
+    "id": "wooden_display_shelves_01",
+    "type": "model",
+    "category": "commerce",
+    "authors": {
+      "James Ray Cock": "All"
+    },
+    "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "34b10f61944642400bd3d5686ea27350da9cbb66",
+    "dimensions_mm": [
+      1077.760934829712,
+      371.50970101356506,
+      1556.1838150024414
+    ],
+    "source_polycount": 3174,
+    "files": [
+      {
+        "path": "Models/wooden_display_shelves_01/wooden_display_shelves_01.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wooden_display_shelves_01/wooden_display_shelves_01_1k.fbx",
+        "source_md5": "46fbef666f9548648faef9d82d209eee",
+        "sha256": "3f67888fa441868455820e29b3112eb90d4447173f0ce76090aeeb93abede217",
+        "bytes": 122540,
+        "source_bytes": 122540,
+        "recompressed": false
+      },
+      {
+        "path": "Models/wooden_display_shelves_01/wooden_display_shelves_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_ao_1k.jpg",
+        "source_md5": "db80841302da0de61678f228d2f5afff",
+        "sha256": "533c5218808c51fa0c37683bb744ab35526457335b0599d46fbd8b969e7d1bf0",
+        "bytes": 88958,
+        "source_bytes": 88958,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/wooden_display_shelves_01/wooden_display_shelves_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_diff_1k.jpg",
+        "source_md5": "b3f7519052957a3f0199e5fcd742a0b6",
+        "sha256": "cb57e90d9588ce81e58ff7300e89956a6a3c45119165b858d921a5a2439cbeaf",
+        "bytes": 139254,
+        "source_bytes": 139254,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/wooden_display_shelves_01/wooden_display_shelves_01_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_metal_1k.jpg",
+        "source_md5": "4c525863ded199ddeca76a3d1ed159da",
+        "sha256": "018279e9bfc06b3ceeeb2c1438a18afd9b1bc649d84cfc76105febe417079bcf",
+        "bytes": 12769,
+        "source_bytes": 12769,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/wooden_display_shelves_01/wooden_display_shelves_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_nor_gl_1k.jpg",
+        "source_md5": "696f1c48d08ffcc4bfc90e4aabc91286",
+        "sha256": "04191c25bfb8e76314863b624233807792df64fa1a638c75d20788becb4cbb8c",
+        "bytes": 54739,
+        "source_bytes": 54739,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/wooden_display_shelves_01/wooden_display_shelves_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_rough_1k.jpg",
+        "source_md5": "bc99a6f244c3a2a1b9e669c1be1cc722",
+        "sha256": "2341ef9d1037caa8d2e0df2705c46bbf157b65361125e5440c6796cfdd55cbd2",
+        "bytes": 158293,
+        "source_bytes": 158293,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Metal Office Desk",
+    "id": "metal_office_desk",
+    "type": "model",
+    "category": "office",
+    "authors": {
+      "Ulan Cabanilla": "All"
+    },
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "13ee4406fb7e01400933d6fb6fc0a852faebe799",
+    "dimensions_mm": [
+      2000.0003576278687,
+      947.2135305404663,
+      787.5000089406967
+    ],
+    "source_polycount": 6898,
+    "files": [
+      {
+        "path": "Models/metal_office_desk/metal_office_desk.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/metal_office_desk/metal_office_desk_1k.fbx",
+        "source_md5": "be4c8edbb1b70a70ca7154f94cb65b03",
+        "sha256": "d9fc715d26a7fe321969026572719d033364b793fd7227fafc15a128e99ea427",
+        "bytes": 238732,
+        "source_bytes": 238732,
+        "recompressed": false
+      },
+      {
+        "path": "Models/metal_office_desk/metal_office_desk_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_ao_1k.jpg",
+        "source_md5": "48a8fa84acb0c779cf350772c00bd32f",
+        "sha256": "2f15dad8973a359058f65c0f89bff622cffb9b43d114a1e83c395abdc66ab926",
+        "bytes": 71975,
+        "source_bytes": 184802,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/metal_office_desk/metal_office_desk_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_diff_1k.jpg",
+        "source_md5": "6a27263c95811fa902ddea6476d610e9",
+        "sha256": "e7379d0d1cea43dd5a10f9e1f4106d1e72921a2d352a32a79b48e0e0a13a8dc8",
+        "bytes": 191277,
+        "source_bytes": 470831,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/metal_office_desk/metal_office_desk_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_metal_1k.jpg",
+        "source_md5": "f7e84b92e52e32fef60866181045ea4d",
+        "sha256": "53637ca828805bba0461926c20db040a7b2acc7cf9433ca15c604b75a7d215f9",
+        "bytes": 84883,
+        "source_bytes": 84883,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/metal_office_desk/metal_office_desk_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_nor_gl_1k.jpg",
+        "source_md5": "bcf6793df61d9b5f097f2b9518866c45",
+        "sha256": "f57eb004937e46392151b803e0cb1d88983958d01ad11d93df78a82cfcc6c407",
+        "bytes": 170875,
+        "source_bytes": 170875,
+        "recompressed": false,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/metal_office_desk/metal_office_desk_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_rough_1k.jpg",
+        "source_md5": "42be1dadb1a2cc5726a4726b294dc8c4",
+        "sha256": "539dbf47a1502e781233c19c211ac33dfc83cf40af4969ff764abb069b5e5645",
+        "bytes": 162147,
+        "source_bytes": 596337,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hand Truck",
+    "id": "hand_truck",
+    "type": "model",
+    "category": "industrial",
+    "authors": {
+      "Mutanzom3D": "All"
+    },
+    "source": "https://polyhaven.com/a/hand_truck",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "10f1414a40a97aefe51efb6d91f7138068652659",
+    "dimensions_mm": [
+      593.2528674602509,
+      692.5271153450012,
+      1402.51275151968
+    ],
+    "source_polycount": 13220,
+    "files": [
+      {
+        "path": "Models/hand_truck/hand_truck.fbx",
+        "kind": "mesh",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/hand_truck/hand_truck_1k.fbx",
+        "source_md5": "c270c6687d82212103893a341a5ad9c9",
+        "sha256": "a6361a3d3375a84e510dffbceafe77ddcb92267a038c94cd6503b84ce6dd4ce7",
+        "bytes": 401836,
+        "source_bytes": 401836,
+        "recompressed": false
+      },
+      {
+        "path": "Models/hand_truck/hand_truck_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hand_truck/hand_truck_ao_1k.jpg",
+        "source_md5": "281f8a0aa9a761d38727f9d9ff204131",
+        "sha256": "416473fd1e082a562dc319337668bd1d1d2d1634c4bf4e1b673e5fce42dbdf84",
+        "bytes": 86737,
+        "source_bytes": 259599,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/hand_truck/hand_truck_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hand_truck/hand_truck_diff_1k.jpg",
+        "source_md5": "e9c6cd9441438ab958a12dfb171b2e3c",
+        "sha256": "0665a54223f522dd5a14cca76aec8781463213df451f5c119ceeff8f7c8537b1",
+        "bytes": 400667,
+        "source_bytes": 802329,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/hand_truck/hand_truck_metal.jpg",
+        "kind": "metal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hand_truck/hand_truck_metal_1k.jpg",
+        "source_md5": "954cad10d02e481ad58fbc20357c7ee7",
+        "sha256": "6881352f9c15e05619fe66ea81be7e34557e54c3ac5821a853c1ef23f504d680",
+        "bytes": 239043,
+        "source_bytes": 655581,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/hand_truck/hand_truck_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hand_truck/hand_truck_nor_gl_1k.jpg",
+        "source_md5": "79838fd3b5cca1b279f214dafc1b49c0",
+        "sha256": "7fed13d9186a036d65e50508bc63caec660c140c8bf38fbc2644be81c2015c12",
+        "bytes": 479189,
+        "source_bytes": 944148,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Models/hand_truck/hand_truck_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hand_truck/hand_truck_rough_1k.jpg",
+        "source_md5": "235b85f6b17579a46daede5712cee0f0",
+        "sha256": "9a7e987e41ba1758c69e5bf321c031e6e3643b258a6bf3c1cfd75057b598d5a2",
+        "bytes": 221374,
+        "source_bytes": 734065,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Asphalt 03",
+    "id": "asphalt_03",
+    "type": "material",
+    "category": "surfaces",
+    "authors": {
+      "Dario Barresi": "processing",
+      "Charlotte Baglioni": "photography"
+    },
+    "source": "https://polyhaven.com/a/asphalt_03",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "43fb4f1e6c03b6cff2ae0783f403d5b9e52268be",
+    "dimensions_mm": [
+      2049.999713897705,
+      2049.999713897705
+    ],
+    "source_polycount": null,
+    "files": [
+      {
+        "path": "Materials/asphalt_03/asphalt_03_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_ao_2k.jpg",
+        "source_md5": "695bcae515fdd31f3d347ab6c5b580f2",
+        "sha256": "0a699887076de907896cc74e86e3f094f1d25ad2e655339538c196a733d7550b",
+        "bytes": 411644,
+        "source_bytes": 4234023,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/asphalt_03/asphalt_03_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_diff_2k.jpg",
+        "source_md5": "d7080e625013068e073a799cee3d8deb",
+        "sha256": "1c89079fd1c34d27509484a04eaa49ad6c79fe8543376a1da1c32e775aca47be",
+        "bytes": 227382,
+        "source_bytes": 3723686,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/asphalt_03/asphalt_03_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_nor_gl_2k.jpg",
+        "source_md5": "4bd0ac3bd1067e23edfd8731744bba38",
+        "sha256": "fa5fe7c9d51b820563623188fff7a4a0f9f619e5eda58c5c6392425edd1c4129",
+        "bytes": 472595,
+        "source_bytes": 4336458,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/asphalt_03/asphalt_03_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_03/asphalt_03_rough_2k.jpg",
+        "source_md5": "09b228040ecbd91e889715be7d50582a",
+        "sha256": "7c2037aacab76002177bd93fd4dcebc775af66674fe0d7bce8baad43b5eb0171",
+        "bytes": 108058,
+        "source_bytes": 2918347,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Pavement 01",
+    "id": "pavement_01",
+    "type": "material",
+    "category": "surfaces",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "source": "https://polyhaven.com/a/pavement_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "3ea9fc2ab5ba88ce7627dabe1cf8c9ba07a23f81",
+    "dimensions_mm": [
+      1500,
+      1500
+    ],
+    "source_polycount": null,
+    "files": [
+      {
+        "path": "Materials/pavement_01/pavement_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_ao_2k.jpg",
+        "source_md5": "c9693815e9c1d08c33e86e5a0d02856d",
+        "sha256": "c5471632a9939b56d7f9066d709ce64bd9b859f1a85fa85a274c3af1a05ce837",
+        "bytes": 188938,
+        "source_bytes": 1423310,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/pavement_01/pavement_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_diff_2k.jpg",
+        "source_md5": "3a298e8c8a82f19bd75b9e12e1a6f7ff",
+        "sha256": "d11175a944b6aa6279b236df7d4f8a71bd143b4432a2e2526b23faa29a26d78f",
+        "bytes": 261199,
+        "source_bytes": 1782516,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/pavement_01/pavement_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_nor_gl_2k.jpg",
+        "source_md5": "aa756660d052598a4404c5c88fd8181c",
+        "sha256": "652bdea8053cb7fd7be2f7d1aa748bb33d7f89f05897b6eae91c3fcf9eff38af",
+        "bytes": 372517,
+        "source_bytes": 1834002,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/pavement_01/pavement_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_rough_2k.jpg",
+        "source_md5": "10aff99b72d360035d2b0fc78277a5bf",
+        "sha256": "6004e846a07b30958da152ef3eb1a7311f82c4d387da8f553fcd324a751a2b19",
+        "bytes": 203088,
+        "source_bytes": 1600723,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "White Plaster Rough 01",
+    "id": "white_plaster_rough_01",
+    "type": "material",
+    "category": "surfaces",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "source": "https://polyhaven.com/a/white_plaster_rough_01",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "7a9abe9055d0bd52d808df88ea2d6e48bee9a78f",
+    "dimensions_mm": [
+      1000,
+      1000
+    ],
+    "source_polycount": null,
+    "files": [
+      {
+        "path": "Materials/white_plaster_rough_01/white_plaster_rough_01_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_ao_2k.jpg",
+        "source_md5": "11d67cd611af9e4b0e84fd9cf2a397e6",
+        "sha256": "fbc78e8126ca374b44f05f7dd85873ffb815508e88ac4d83cf17a16a97b2addd",
+        "bytes": 137558,
+        "source_bytes": 1213307,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/white_plaster_rough_01/white_plaster_rough_01_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_diff_2k.jpg",
+        "source_md5": "5e2f38ded72c048cd07e7ce210f577b5",
+        "sha256": "23983003dbff4cbde7fc9a8366e2a2eece21e39a8794d1956c263d33c7826635",
+        "bytes": 355606,
+        "source_bytes": 2771885,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/white_plaster_rough_01/white_plaster_rough_01_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_nor_gl_2k.jpg",
+        "source_md5": "79185ee6ff0a8c6fff704f2234103663",
+        "sha256": "95c93b4cbc6999e7e9f27de63f57d18dc3e1629be50c2ecf45f7b68cfd303af3",
+        "bytes": 238657,
+        "source_bytes": 1287677,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/white_plaster_rough_01/white_plaster_rough_01_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_rough_2k.jpg",
+        "source_md5": "4436f7e604ce6bb2850af88568bf7e8b",
+        "sha256": "d2e1f1f09ba1950c3686ac941dc566317c14538e3ecaf3f20d9d7a4cce941e9c",
+        "bytes": 382152,
+        "source_bytes": 2564358,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Brown Planks 08",
+    "id": "brown_planks_08",
+    "type": "material",
+    "category": "surfaces",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "source": "https://polyhaven.com/a/brown_planks_08",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_revision": "815560354f3c580552226b91a08c65508f38df72",
+    "dimensions_mm": [
+      1000,
+      1000
+    ],
+    "source_polycount": null,
+    "files": [
+      {
+        "path": "Materials/brown_planks_08/brown_planks_08_ao.jpg",
+        "kind": "ao",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_08/brown_planks_08_ao_2k.jpg",
+        "source_md5": "42a6322a2e98b3e061ba1bf7bd3ab4c4",
+        "sha256": "510d2d4550bb2da88e9c7af4a74b8e0c29fcf43d1226f6bf33bdbadd386706fe",
+        "bytes": 49574,
+        "source_bytes": 49574,
+        "recompressed": false,
+        "pixels": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "path": "Materials/brown_planks_08/brown_planks_08_color.jpg",
+        "kind": "color",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_08/brown_planks_08_diff_2k.jpg",
+        "source_md5": "60a151bcb48021217ec92bbac2412e7a",
+        "sha256": "85f0e04bf8061d9e7cb25623bae9f3ef4cd308b77c69e7d3913856abd001c032",
+        "bytes": 264115,
+        "source_bytes": 3015260,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/brown_planks_08/brown_planks_08_normal.jpg",
+        "kind": "normal",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_08/brown_planks_08_nor_gl_2k.jpg",
+        "source_md5": "539b68e112d0efe41b6eac43b55e4505",
+        "sha256": "2bb5ccfcae547076b025261ef3c67e5e949ce94ec4ce901ddfd74f8a4422ea2c",
+        "bytes": 306337,
+        "source_bytes": 3092665,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "path": "Materials/brown_planks_08/brown_planks_08_rough.jpg",
+        "kind": "rough",
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_08/brown_planks_08_rough_2k.jpg",
+        "source_md5": "631fd145da529bcb3724c20ec2e4f7f0",
+        "sha256": "680325977d22375a91e3e95df78b126fa1bfe617d4b6ed070d9e638f74ac9b59",
+        "bytes": 191758,
+        "source_bytes": 2636666,
+        "recompressed": true,
+        "pixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  }
+]
