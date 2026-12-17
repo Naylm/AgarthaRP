@@ -7,3 +7,7 @@ Ce dépôt vient d’être initialisé. Le serveur hébergé existant n’y est 
 ## Développement
 
 Les changements seront proposés sur des branches dédiées avec revue et tests avant fusion.
+
+## Ressources de mapping
+
+- [Catalogue de props, matériaux et bibliothèques S&box](PROPS.md) — liens directs, licences, import et ordre de travail pour Estuaire.
