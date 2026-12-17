@@ -1,0 +1,20 @@
+{
+  "passed": 9,
+  "total": 9,
+  "checks": {
+    "all sector collision meshes": true,
+    "FBX visual exports and collision exports": true,
+    "single connected road surface component": true,
+    "all landmarks placed": true,
+    "collision continuity of curved drive lanes": true,
+    "ground floor doors with free rays": true,
+    "bridge deck samples above water": true,
+    "dock equipment and vessels on intended surfaces": true,
+    "all reusable prop models exported": true
+  },
+  "errors": {},
+  "road_lane_samples": 5667,
+  "bridge_deck_samples": 284,
+  "accessible_door_samples": 1122,
+  "sbox_validated": false
+}

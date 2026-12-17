@@ -1,0 +1,29 @@
+# Estuaire compact 0.4
+
+Variante indépendante de la 0.3. Les axes et les rives ont été rapprochés, les bâtiments et les voies restent à échelle humaine. 1,17 km² avec le fleuve. 451 bâtiments dont 251 avec un seuil traversable et deux vantaux. Les étages et 200 bâtiments restent décoratifs.
+
+## Aperçu et essai
+
+Ouvrir generated/river_city.blend. Les images 1 et 36 montrent respectivement la fermeture et l’ouverture simultanées. Les vues ferme.jpg et ouvert.jpg ajoutent deux lumières de présentation au café. Les 24 cartes PNG de 1024 px sont procédurales. Le fichier Blender les embarque.
+
+## Import expérimental
+
+Importer les 12 paires R*_visual et R*_collision dans une scène séparée, avec origine commune en mètres et collisions statiques triangulées. Vérifier axes et unités sur un secteur. Refaire les matériaux natifs avec les cartes couleur, normale et rugosité. Le CSV donne les placements déjà inclus dans les maillages.
+
+Les fichiers leaf_* sont des modèles indépendants dont le pivot se trouve sur la charnière. doors.json donne pour chaque battant son modèle, sa position en mètres, son angle initial et la rotation à appliquer autour de Z. entry indexe entrances.json à partir de zéro. Ne pas fusionner les battants au décor. Ajouter en jeu collisions mobiles, commande d’usage, réplication et contrôle d’accès. Les exports statiques seuls laissent les passages ouverts. Eau décorative. Aucun test S&box, circulation réelle ou charge réseau. Les rayons vérifient le seuil et non un parcours complet.
+
+## Régénération
+
+Depuis ce dossier dans la branche complète, après génération de QuarterPilot comme indiqué dans RiverCity, utiliser Python avec NumPy et Pillow, GDAL et GEOS 3.13, puis Blender 4.3.
+
+```sh
+python textures.py
+/usr/bin/python3 plan_city.py
+blender -b --python-exit-code 1 -P build.py -- --render
+blender -b --python-exit-code 1 -P validate_river_city.py
+blender -b --python-exit-code 1 -P views.py
+```
+
+## Props et matériaux réalistes
+
+Consulter le [catalogue de ressources AgarthaRP (branche main)](https://github.com/Naylm/AgarthaRP/blob/main/PROPS.md) pour télécharger les modèles natifs et externes, vérifier leurs licences et préparer leur import dans S&box. Commencer par le lot pilote du café.

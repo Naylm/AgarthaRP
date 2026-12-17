@@ -1,0 +1,133 @@
+{
+  "extent_m": [
+    200,
+    200
+  ],
+  "buildings": [
+    {
+      "name": "Halles",
+      "sector": "NW",
+      "door_center_m": [
+        -51,
+        14.0,
+        0.23
+      ],
+      "door_width_m": 1.65,
+      "door_height_m": 2.45,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Residences_Loire",
+      "sector": "NW",
+      "door_center_m": [
+        -56,
+        50.0,
+        0.23
+      ],
+      "door_width_m": 1.65,
+      "door_height_m": 2.45,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Cafe_des_Docks",
+      "sector": "NE",
+      "door_center_m": [
+        24,
+        12.5,
+        0.23
+      ],
+      "door_width_m": 1.65,
+      "door_height_m": 2.45,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Mairie_annexe",
+      "sector": "NE",
+      "door_center_m": [
+        61,
+        18.0,
+        0.23
+      ],
+      "door_width_m": 1.65,
+      "door_height_m": 2.45,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Residence_Marais",
+      "sector": "NE",
+      "door_center_m": [
+        47,
+        57.5,
+        0.23
+      ],
+      "door_width_m": 1.65,
+      "door_height_m": 2.45,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Atelier_Mecanique",
+      "sector": "SE",
+      "door_center_m": [
+        27,
+        -15.0,
+        0.23
+      ],
+      "door_width_m": 3.8,
+      "door_height_m": 2.7,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Concession",
+      "sector": "SE",
+      "door_center_m": [
+        62,
+        -16.5,
+        0.23
+      ],
+      "door_width_m": 3.8,
+      "door_height_m": 2.7,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Entrepot",
+      "sector": "SE",
+      "door_center_m": [
+        53,
+        -58.0,
+        0.23
+      ],
+      "door_width_m": 3.8,
+      "door_height_m": 2.7,
+      "interior": "ground floor only"
+    },
+    {
+      "name": "Maison_du_Parc",
+      "sector": "SW",
+      "door_center_m": [
+        -64,
+        -22.5,
+        0.23
+      ],
+      "door_width_m": 1.65,
+      "door_height_m": 2.45,
+      "interior": "ground floor only"
+    }
+  ],
+  "static_sectors": [
+    "roads",
+    "NW",
+    "NE",
+    "SW",
+    "SE"
+  ],
+  "visual_boxes": 1917,
+  "visual_triangles_excluding_foliage_and_text": 23004,
+  "collision_triangles": 3432,
+  "parking_stalls": 18,
+  "spawn_m": [
+    -12,
+    -11,
+    0.2
+  ],
+  "editor_validation": false
+}

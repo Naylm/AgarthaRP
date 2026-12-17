@@ -1,0 +1,22 @@
+{
+  "passed": 12,
+  "total": 12,
+  "checks": {
+    "30 collision sectors": true,
+    "60 static FBXs": true,
+    "all reusable prop FBXs": true,
+    "all prop collision proxy FBXs": true,
+    "all public road segments connected via network": true,
+    "collision continuity of sampled road lanes": true,
+    "four physical pilot road connections": true,
+    "new ground-floor door passages": true,
+    "no overlapping new building footprints": true,
+    "prop metadata matches placement count": true,
+    "all placement types declared": true,
+    "FBX round-trip corner tile size": true
+  },
+  "failures": {},
+  "lane_samples": 8778,
+  "building_door_samples": 2010,
+  "sbox_validated": false
+}
