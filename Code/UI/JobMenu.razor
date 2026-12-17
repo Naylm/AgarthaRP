@@ -1,0 +1,87 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+
+<root>
+	<div class="window">
+		<div class="header">
+			<div class="heading">
+				<label class="title">Métiers</label>
+				<label class="subtitle">@($"Ton poste · {Player.Job.Faction} / {Player.Grade.Name}")</label>
+			</div>
+			<button class="close" onclick="@OpenRegistry">Personnages</button>
+			<button class="close" onclick="@Close">Fermer</button>
+		</div>
+		<div class="tabs">
+			@foreach ( var faction in JobConfig.Jobs.Select( job => job.Faction ).Distinct() )
+			{
+				<button class="@(Faction == faction ? "selected" : "")" onclick="@(() => Faction = faction)">@faction</button>
+			}
+		</div>
+		<div class="roster">
+			@foreach ( var job in JobConfig.Jobs.Where( job => job.Faction == Faction ) )
+			{
+				var current = Player.JobId == job.Id;
+				var occupied = JobManager.Occupied( Player.Scene, job.Id );
+				var full = !current && job.Slots > 0 && occupied >= job.Slots;
+				var capacity = job.Slots == 0 ? "Places libres" : $"{occupied}/{job.Slots} places";
+				var access = job.RequiresApproval ? "Sur habilitation" : "Accès libre";
+				<div class="job @(current ? "current" : "")">
+					<div class="job-details">
+						<label class="job-name">@job.Name</label>
+						<label class="description">@job.Description</label>
+						<label class="conditions">@($"{SalaryLabel( job )} · {capacity} · {access}")</label>
+					</div>
+					@if (current)
+					{
+						<label class="tag">En poste</label>
+					}
+					else if (full || !Player.Ready)
+					{
+						<label class="tag">@(full ? "Complet" : "Indisponible")</label>
+					}
+					else
+					{
+						<button class="apply" onclick="@(() => Player.RequestJob( job.Id ))">Choisir</button>
+					}
+				</div>
+			}
+		</div>
+		<div class="footer">
+			<label>@(Player.Feedback ?? "Les salaires sont versés toutes les 5 minutes en poste.")</label>
+			<label class="wallet">@Player.Balance cr</label>
+		</div>
+	</div>
+</root>
+
+@code {
+	[Parameter] public PlayerJob Player { get; set; }
+	[Parameter] public System.Action Close { get; set; }
+	[Parameter] public System.Action OpenRegistry { get; set; }
+
+	private string Faction { get; set; } = "Citoyens";
+
+	private static string SalaryLabel( JobDefinition job )
+	{
+		var min = job.Grades.Min( grade => grade.Salary );
+		var max = job.Grades.Max( grade => grade.Salary );
+		return min == max ? $"{min} cr / paie" : $"{min}–{max} cr / paie";
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		hash.Add( Faction );
+		hash.Add( Player?.JobId );
+		hash.Add( Player?.GradeId );
+		hash.Add( Player?.Ready );
+		hash.Add( Player?.Feedback );
+		hash.Add( Player?.Balance );
+		if ( Player.IsValid() )
+		{
+			foreach ( var job in JobConfig.Jobs )
+				hash.Add( JobManager.Occupied( Player.Scene, job.Id ) );
+		}
+		return hash.ToHashCode();
+	}
+}

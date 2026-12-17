@@ -1,0 +1,160 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if (LocalPlayer is { } player)
+	{
+		<div class="status">
+			<div class="name">@(player.Components.Get<ResidentRegistry>()?.FullName ?? "DarkRP France")</div>
+			<div class="account">@player.Role <span>@player.Balance cr</span></div>
+			<div class="objective">@player.Objective</div>
+			@if (player.Gear is { RadioRecent: true } radio)
+			{
+				<div class="notice radio">@($"Radio · {radio.RadioMessage}")</div>
+			}
+			@if (player.Notice is { } notice)
+			{
+				<div class="notice">@notice</div>
+			}
+			@if (player.Employment?.Feedback is { } feedback && feedback != player.Notice)
+			{
+				<div class="notice">@feedback</div>
+			}
+		</div>
+		@if (menuPlayer.IsValid())
+		{
+			@if (registryOpen && menuPlayer.Components.Get<ResidentRegistry>() is { } registry)
+			{
+				<ResidentPanel Registry="@registry" Close="@CloseMenu" />
+			}
+			else
+			{
+				<JobMenu Player="@menuPlayer" Close="@CloseMenu" OpenRegistry="@OpenRegistry" />
+			}
+		}
+		else
+		{
+			<div class="crosshair"></div>
+			@if (player.NearbyStation is { } station)
+			{
+				<div class="prompt">E · @station.Label</div>
+			}
+			@if (player.Gear is { } inventory)
+			{
+				<div class="inventory">
+					@for ( var slot = 0; slot < PlayerGear.Capacity; slot++ )
+					{
+						var item = inventory.ItemAt( slot );
+						<div class="slot @(item is null ? "empty" : item == inventory.ActiveItem ? "held" : "")"
+							style="@($"border-bottom-color: {GearModels.InventoryColor( item )};")">
+							<label class="key">@(slot + 1)</label>
+							<label>@(item?.Name ?? "Libre")</label>
+						</div>
+					}
+				</div>
+			}
+		}
+	}
+</root>
+
+@code {
+	private bool registryOpen;
+	private PlayerJob menuPlayer;
+	private PlayerController menuController;
+	private MouseVisibility previousMouse;
+	private bool previousInput;
+	private bool previousLook;
+
+	private RpPlayer LocalPlayer => Scene.GetAllComponents<RpPlayer>()
+		.FirstOrDefault( player => !player.IsProxy && player.GameObject.Network.Active );
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+		if ( Application.IsDedicatedServer )
+			return;
+
+		var player = LocalPlayer?.Employment;
+		if ( menuPlayer is not null && menuPlayer != player )
+			CloseMenu();
+		var jobsPressed = Input.Pressed( "JobMenu" ) || Input.Pressed( "JobMenuAlternate" )
+			|| Input.Keyboard.Pressed( "F4" );
+		if ( menuPlayer.IsValid() && (Input.EscapePressed || (!registryOpen && jobsPressed)) )
+		{
+			Input.EscapePressed = false;
+			CloseMenu();
+		}
+		else if ( !menuPlayer.IsValid() && player.IsValid() && jobsPressed )
+		{
+			OpenMenu( player );
+		}
+	}
+
+	public void OpenRegistry()
+	{
+		var player = LocalPlayer?.Employment;
+		if ( player?.Ready != true ) return;
+		if ( !menuPlayer.IsValid() ) OpenMenu( player );
+		registryOpen = true;
+		player.Components.Get<ResidentRegistry>()?.RequestList();
+	}
+
+	private void OpenMenu( PlayerJob player )
+	{
+		menuPlayer = player;
+		menuPlayer.MenuOpen = true;
+		menuController = player.Components.Get<PlayerController>();
+		previousMouse = Mouse.Visibility;
+		Mouse.Visibility = MouseVisibility.Visible;
+		if ( menuController.IsValid() )
+		{
+			previousInput = menuController.UseInputControls;
+			previousLook = menuController.UseLookControls;
+			menuController.UseInputControls = false;
+			menuController.UseLookControls = false;
+		}
+	}
+
+	protected override void OnDisabled()
+	{
+		CloseMenu();
+		base.OnDisabled();
+	}
+
+	private void CloseMenu()
+	{
+		if ( menuPlayer is null )
+			return;
+		if ( menuPlayer.IsValid() )
+			menuPlayer.MenuOpen = false;
+		if ( menuController.IsValid() )
+		{
+			menuController.UseInputControls = previousInput;
+			menuController.UseLookControls = previousLook;
+		}
+		Mouse.Visibility = previousMouse;
+		registryOpen = false;
+		menuController = null;
+		menuPlayer = null;
+	}
+
+	protected override int BuildHash()
+	{
+		var player = LocalPlayer;
+		if ( player is null )
+			return 0;
+		var gear = player.Gear;
+		var hash = new System.HashCode();
+		hash.Add( registryOpen );
+		hash.Add( player.Components.Get<ResidentRegistry>()?.FullName );
+		hash.Add( System.HashCode.Combine( player.Balance, player.Role, player.Objective, player.Notice, player.NearbyStation?.Kind ) );
+		hash.Add( System.HashCode.Combine( menuPlayer, player.Employment?.Feedback, gear?.EquippedItemId, gear?.RadioRecent, gear?.RadioMessage ) );
+		if ( gear is not null )
+		{
+			foreach ( var id in gear.ItemIds )
+				hash.Add( id );
+		}
+		return hash.ToHashCode();
+	}
+}
