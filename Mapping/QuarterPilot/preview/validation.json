@@ -1,0 +1,33 @@
+{
+  "passed": 26,
+  "total": 26,
+  "checks": {
+    "roads visual FBX": true,
+    "roads collision FBX": true,
+    "roads collision mesh hidden from rendering": true,
+    "NW visual FBX": true,
+    "NW collision FBX": true,
+    "NW collision mesh hidden from rendering": true,
+    "NE visual FBX": true,
+    "NE collision FBX": true,
+    "NE collision mesh hidden from rendering": true,
+    "SW visual FBX": true,
+    "SW collision FBX": true,
+    "SW collision mesh hidden from rendering": true,
+    "SE visual FBX": true,
+    "SE collision FBX": true,
+    "SE collision mesh hidden from rendering": true,
+    "222 road samples at grade": true,
+    "Halles doorway clearance": true,
+    "Residences_Loire doorway clearance": true,
+    "Cafe_des_Docks doorway clearance": true,
+    "Mairie_annexe doorway clearance": true,
+    "Residence_Marais doorway clearance": true,
+    "Atelier_Mecanique doorway clearance": true,
+    "Concession doorway clearance": true,
+    "Entrepot doorway clearance": true,
+    "Maison_du_Parc doorway clearance": true,
+    "FBX round trip 200 m ground (measured 200.000 x 200.000)": true
+  },
+  "sbox_tested": false
+}

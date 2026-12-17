@@ -1,0 +1,20 @@
+{
+  "name": "Agartha — Quartier des Docks",
+  "version": "0.1.0",
+  "extent_m": [200, 200],
+  "meters_to_inches": 39.37007874015748,
+  "road": {"ring_center": 87, "ring_width": 8, "avenue_width": 14, "cross_width": 8, "sidewalk": 3},
+  "buildings": [
+    {"name":"Halles", "sector":"NW", "center":[-51,25], "size":[46,22], "floors":2, "facade":"brick","front":"south","use":"commerce"},
+    {"name":"Residences_Loire", "sector":"NW", "center":[-56,60], "size":[40,20], "floors":4, "facade":"plaster","front":"south","use":"housing"},
+    {"name":"Cafe_des_Docks", "sector":"NE", "center":[24,21], "size":[20,17], "floors":2, "facade":"plaster","front":"south","use":"cafe"},
+    {"name":"Mairie_annexe", "sector":"NE", "center":[61,31], "size":[28,26], "floors":3, "facade":"brick","front":"south","use":"civic"},
+    {"name":"Residence_Marais", "sector":"NE", "center":[47,65], "size":[48,15], "floors":3, "facade":"plaster","front":"south","use":"housing"},
+    {"name":"Atelier_Mecanique", "sector":"SE", "center":[27,-25], "size":[23,20], "floors":1, "facade":"concrete","front":"north","use":"garage"},
+    {"name":"Concession", "sector":"SE", "center":[62,-30], "size":[27,27], "floors":2, "facade":"concrete","front":"north","use":"showroom"},
+    {"name":"Entrepot", "sector":"SE", "center":[53,-66], "size":[45,16], "floors":1, "facade":"brick","front":"north","use":"industrial"},
+    {"name":"Maison_du_Parc", "sector":"SW", "center":[-64,-30], "size":[23,15], "floors":2, "facade":"brick","front":"north","use":"community"}
+  ],
+  "spawn_m":[-12,-11,0.2],
+  "parking":{"center":[-40,-63],"size":[52,26],"stall_width":2.65,"stall_length":5.2}
+}
