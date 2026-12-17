@@ -1,0 +1,91 @@
+"""Original reusable low-poly RP prop catalogue. Local origin at the base."""
+from geometry import Batch
+from math import pi
+def catalogue():
+    props={}
+    def new(n,category,collision='box',dims=None):
+        b=Batch(); props[n]=(b,category,collision,dims); return b
+    def box(b,x,y,z,w,d,h,m):b.box(x,y,z,w,d,h,m)
+    b=new('lampadaire','route','box',(.45,.45,5.5));b.cylinder(0,0,.16,.24,.32,'concrete');b.cylinder(0,0,2.77,.075,5.2,'metal_dark',12,.045);box(b,0,-.55,5.4,.15,1.15,.12,'metal_dark');box(b,0,-1.15,5.35,.35,.62,.18,'metal_dark');box(b,0,-1.15,5.23,.29,.49,.05,'lamp')
+    b=new('feu_tricolore','route','box',(.24,.24,3.8));b.cylinder(0,0,1.8,.07,3.6,'metal_dark');box(b,0,0,3.4,.36,.25,1,'metal_dark')
+    for z,m in [(3.72,'red'),(3.4,'paint_yellow'),(3.08,'green')]:box(b,0,-.14,z,.22,.07,.22,m);box(b,0,-.2,z+.12,.29,.18,.05,'metal_dark')
+    b=new('borne_beton','route','box',(.35,.35,.85));b.cylinder(0,0,.41,.17,.82,'concrete');b.cylinder(0,0,.74,.177,.10,'paint_white')
+    b=new('barriere','route','box',(2.4,.25,.95));box(b,0,0,.55,2.4,.19,.68,'concrete');box(b,0,-.12,.8,2.35,.08,.15,'paint_white')
+    b=new('panneau_route','route','box',(.16,.16,2.8));b.cylinder(0,0,1.4,.055,2.8,'metal_dark');box(b,0,0,2.45,.95,.08,.5,'sign_blue');box(b,0,-.05,2.45,.7,.04,.055,'paint_white')
+    b=new('abribus','route','box',(3.6,1.4,2.5))
+    for x in [-1.7,1.7]:
+        for y in [-.58,.58]:box(b,x,y,1.22,.10,.10,2.44,'metal_dark')
+    box(b,0,0,2.5,3.8,1.65,.18,'metal_dark');box(b,0,.66,1.37,3.25,.06,2.0,'glass_light');box(b,0,.3,.49,2.4,.43,.12,'wood');box(b,-1.68,0,1.4,.05,1.2,1.8,'glass_light')
+    b=new('banc','urbain','box',(1.9,.65,.95))
+    for x in [-.72,.72]:box(b,x,0,.27,.11,.52,.54,'metal_dark');box(b,x,.25,.72,.10,.1,.77,'metal_dark')
+    for i in range(4):box(b,0,-.25+i*.12,.5,1.9,.10,.08,'wood')
+    for i in range(3):box(b,0,.27,.67+i*.13,1.9,.09,.11,'wood')
+    b=new('poubelle','urbain','box',(.5,.5,.95));b.cylinder(0,0,.45,.24,.88,'metal_dark');b.cylinder(0,0,.91,.26,.08,'metal_dark');box(b,0,-.23,.75,.32,.05,.15,'concrete')
+    b=new('benne','industrie','box',(1.7,.95,1.25));box(b,0,0,.62,1.7,.95,1.12,'green');box(b,0,0,1.2,1.78,1.05,.14,'metal_dark')
+    for x in [-.63,.63]:
+        for y in [-.30,.30]:b.cylinder(x,y,.10,.11,.17,'metal_dark')
+    b=new('borne_incendie','urbain','box',(.35,.35,.8));b.cylinder(0,0,.34,.14,.67,'red');b.cylinder(0,0,.69,.19,.13,'red');box(b,-.19,0,.40,.19,.20,.20,'red');box(b,.19,0,.4,.19,.2,.2,'red')
+    b=new('bac_fleuri','urbain','box',(2.1,.8,.55));box(b,0,0,.25,2.1,.8,.5,'concrete');box(b,0,0,.51,1.95,.68,.08,'soil')
+    for x in [-.7,-.35,0,.35,.7]:b.crown(x,0,.65,.25,.30,.23,'leaf_light')
+    b=new('local_technique','urbain','box',(.9,.55,1.35));box(b,0,0,.68,.9,.55,1.35,'metal_dark');box(b,0,-.29,.70,.78,.08,1.19,'concrete')
+    for z in [.45,.53,.61,.69]:box(b,0,-.34,z,.55,.025,.025,'metal_dark')
+    b=new('arbre_feuillu','vegetation','box',(.34,.34,3.0));b.cylinder(0,0,1.7,.18,3.4,'trunk',10,.09)
+    for x,y,z,rx,ry,rz,m in [(0,0,4.0,1.5,1.3,1.7,'leaf'),(.8,.2,3.9,1,1,1.1,'leaf_light'),(-.65,.25,4.3,1.1,1.0,1.3,'leaf'),(0,-.5,4.7,.95,1,1.2,'leaf_light')]:b.crown(x,y,z,rx,ry,rz,m)
+    b=new('sapin','vegetation','box',(.28,.28,2.3));b.cylinder(0,0,1.8,.14,3.6,'trunk',9,.06)
+    for z,r,h in [(2.4,1.45,2.6),(3.8,1.13,2.45),(5.15,.75,2.4)]:b.cylinder(0,0,z,r,h,'leaf',10,.03)
+    b=new('buisson','vegetation','none');b.crown(0,0,.45,.65,.48,.54,'leaf_light');b.crown(.38,-.1,.38,.45,.5,.41,'leaf')
+    b=new('palette','industrie','box',(1.2,.8,.17))
+    for x in [-.43,0,.43]:box(b,x,0,.065,.13,.8,.13,'wood')
+    for y in [-.33,-.16,0,.16,.33]:box(b,0,y,.145,1.2,.12,.07,'wood')
+    b=new('caisse','industrie','box',(1.2,1,1));box(b,0,0,.5,1.2,1,1,'wood')
+    for x in [-.51,.51]:box(b,x,0,.5,.11,1.04,1.03,'concrete')
+    for z in [.08,.92]:box(b,0,0,z,1.23,1.04,.12,'wood')
+    b=new('conteneur','industrie','box',(6.1,2.44,2.59));box(b,0,0,1.295,6.1,2.44,2.59,'sign_blue')
+    for x in [i*.28-2.8 for i in range(21)]:
+        for y in [-1.24,1.24]:box(b,x,y,1.30,.075,.08,2.36,'metal_dark')
+    for y in [-.60,0,.60]:box(b,3.07,y,1.30,.07,.065,2.4,'metal_dark')
+    b=new('fut','industrie','box',(.59,.59,.9));b.cylinder(0,0,.45,.29,.90,'red',16)
+    for z in [.13,.47,.81]:b.cylinder(0,0,z,.30,.065,'metal_dark',16)
+    b=new('pompe_essence','commerce','box',(.78,.55,1.8));box(b,0,0,.9,.78,.55,1.8,'paint_white');box(b,0,-.3,1.3,.57,.07,.56,'metal_dark');box(b,0,-.35,1.42,.45,.03,.19,'glass_light');box(b,.44,0,1.0,.07,.07,1.2,'metal_dark');box(b,.43,-.16,.85,.08,.25,.25,'metal_dark');box(b,0,0,.23,.8,.57,.25,'red')
+    b=new('table_cafe','commerce','box',(1,1,.75));b.cylinder(0,0,.33,.06,.65,'metal_dark');b.cylinder(0,0,.08,.36,.08,'metal_dark');b.cylinder(0,0,.73,.5,.09,'wood',16)
+    b=new('chaise','interieur','box',(.44,.48,.9));box(b,0,0,.44,.44,.44,.08,'wood')
+    for x in [-.16,.16]:
+        for y in [-.17,.17]:box(b,x,y,.20,.055,.055,.40,'metal_dark')
+        box(b,x,.17,.68,.055,.055,.45,'metal_dark')
+    box(b,0,.19,.84,.42,.055,.15,'wood')
+    b=new('comptoir','interieur','box',(2.2,.72,1.05));box(b,0,0,.50,2.2,.72,1.0,'wood');box(b,0,0,1.02,2.33,.82,.08,'concrete');box(b,.6,0,1.15,.29,.28,.22,'metal_dark')
+    b=new('etagere','interieur','box',(1.55,.50,1.9))
+    for x in [-.74,.74]:box(b,x,0,.95,.06,.5,1.9,'metal_dark')
+    for z in [.12,.56,1,1.44,1.88]:box(b,0,0,z,1.55,.5,.065,'wood')
+    for i in range(4):
+        for j in range(4):box(b,-.54+j*.35,0,.25+i*.44,.2,.28,.23,['sign_blue','green','red','wood'][j])
+    b=new('lit_medical','medical','box',(2.1,.95,1.15));box(b,0,0,.59,2.1,.95,.13,'metal_dark');box(b,0,0,.73,1.95,.86,.19,'paint_white');box(b,-.75,0,.87,.40,.66,.11,'white');box(b,.20,0,.85,1.35,.80,.08,'glass_light')
+    for x in [-.82,.82]:
+        for y in [-.34,.34]:box(b,x,y,.28,.09,.09,.50,'metal_dark')
+    b=new('bureau','interieur','box',(1.55,.72,.82));box(b,0,0,.75,1.55,.72,.10,'wood')
+    for x in [-.65,.65]:box(b,x,0,.35,.1,.58,.7,'metal_dark')
+    box(b,.25,.15,.96,.48,.07,.31,'metal_dark');box(b,.25,.105,.96,.43,.015,.25,'glass_light')
+    b=new('armoire','interieur','box',(1,.52,1.85));box(b,0,0,.92,1,.52,1.84,'metal_dark')
+    for x in [-.24,.24]:box(b,x,-.28,.92,.44,.05,1.72,'concrete');box(b,x+.12,-.33,1,.05,.08,.14,'metal_dark')
+    b=new('climatisation','toit','none');box(b,0,0,.35,1.4,.9,.7,'concrete')
+    for x in [-.38,.38]:b.cylinder(x,0,.71,.24,.035,'metal_dark',12)
+    b=new('vehicule_civile_decor','vehicule','box',(4.4,1.8,1.5));box(b,0,0,.62,4.4,1.8,.58,'sign_blue');box(b,-.17,0,1.03,2.05,1.66,.47,'glass_blue');box(b,-.17,0,1.30,1.76,1.48,.10,'sign_blue')
+    for x in [-1.35,1.35]:
+        for y in [-.90,.90]:box(b,x,y,.34,.63,.24,.63,'metal_dark')
+    for y in [-.65,.65]:box(b,2.23,y,.62,.05,.30,.17,'paint_white');box(b,-2.23,y,.62,.05,.30,.17,'red')
+    b=new('ambulance_decor','vehicule','box',(5.6,2.1,2.6));box(b,-.6,0,1.38,4.1,2.1,2.15,'paint_white');box(b,1.9,0,.92,1.5,2.1,1.2,'white');box(b,1.75,0,1.65,1.45,2.02,.52,'glass_blue')
+    for y in [-1.07,1.07]:box(b,-.5,y,1.13,3.8,.05,.18,'red');box(b,-.5,y,1.76,.7,.05,.65,'glass_blue')
+    for x in [-1.65,1.6]:
+        for y in [-1.05,1.05]:box(b,x,y,.40,.72,.26,.74,'metal_dark')
+    box(b,1,0,2.51,.42,1.5,.16,'sign_blue')
+    b=new('rack_velo','urbain','box',(1.8,.7,.65))
+    for x in [-.65,0,.65]:
+        for y in [-.29,.29]:box(b,x,y,.3,.07,.07,.6,'metal_dark')
+        box(b,x,0,.61,.07,.65,.07,'metal_dark')
+    b=new('portique_ferme','campagne','box',(3.6,.15,1.3))
+    for x in [-1.7,1.7]:box(b,x,0,.7,.14,.14,1.4,'wood')
+    for z in [.40,.92]:box(b,0,0,z,3.4,.10,.15,'wood')
+    b=new('but_sport','loisirs','none')
+    for x in [-3.6,3.6]:box(b,x,0,1.2,.12,.12,2.4,'paint_white')
+    box(b,0,0,2.4,7.3,.12,.12,'paint_white')
+    return props

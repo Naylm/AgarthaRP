@@ -1,0 +1,215 @@
+{
+  "name": "Agartha City — territoire pilote",
+  "version": "0.2.0",
+  "bounds_m": [
+    -1000,
+    -1000,
+    1000,
+    1000
+  ],
+  "tile_size_m": 400,
+  "seed": 20261217,
+  "pilot_bounds_m": [
+    -100,
+    -100,
+    100,
+    100
+  ],
+  "spawn_m": [
+    -12,
+    -11,
+    0.2
+  ],
+  "horizontal": [
+    [
+      -900,
+      -750,
+      0,
+      8,
+      "local"
+    ],
+    [
+      -750,
+      -750,
+      750,
+      18,
+      "ring"
+    ],
+    [
+      -500,
+      -750,
+      750,
+      12,
+      "arterial"
+    ],
+    [
+      -300,
+      -750,
+      750,
+      12,
+      "arterial"
+    ],
+    [
+      -115,
+      -500,
+      500,
+      8,
+      "local"
+    ],
+    [
+      0,
+      -980,
+      -95,
+      14,
+      "avenue"
+    ],
+    [
+      0,
+      95,
+      980,
+      14,
+      "avenue"
+    ],
+    [
+      115,
+      -500,
+      500,
+      8,
+      "local"
+    ],
+    [
+      300,
+      -750,
+      750,
+      12,
+      "arterial"
+    ],
+    [
+      500,
+      -750,
+      750,
+      12,
+      "arterial"
+    ],
+    [
+      750,
+      -750,
+      750,
+      18,
+      "ring"
+    ],
+    [
+      900,
+      -750,
+      500,
+      8,
+      "local"
+    ]
+  ],
+  "vertical": [
+    [
+      -900,
+      -500,
+      0,
+      8,
+      "local"
+    ],
+    [
+      -750,
+      -750,
+      900,
+      18,
+      "ring"
+    ],
+    [
+      -500,
+      -900,
+      900,
+      10,
+      "arterial"
+    ],
+    [
+      -300,
+      -750,
+      750,
+      10,
+      "arterial"
+    ],
+    [
+      -115,
+      -500,
+      500,
+      8,
+      "local"
+    ],
+    [
+      0,
+      -980,
+      -95,
+      14,
+      "avenue"
+    ],
+    [
+      0,
+      95,
+      980,
+      14,
+      "avenue"
+    ],
+    [
+      115,
+      -500,
+      500,
+      8,
+      "local"
+    ],
+    [
+      300,
+      -750,
+      750,
+      10,
+      "arterial"
+    ],
+    [
+      500,
+      -950,
+      900,
+      10,
+      "arterial"
+    ],
+    [
+      750,
+      -750,
+      750,
+      18,
+      "ring"
+    ]
+  ],
+  "extra_horizontal": [
+    [
+      -500,
+      -900,
+      -750,
+      8,
+      "local"
+    ],
+    [
+      -900,
+      0,
+      500,
+      8,
+      "local"
+    ]
+  ],
+  "districts": {
+    "Centre": "commerces, bureaux, banque et hôtel de ville",
+    "Docks": "quartier v0.1 préservé et connecté",
+    "Services": "hôpital, police, pompiers et justice",
+    "Résidentiel": "immeubles, maisons, commerces de proximité",
+    "Industrie": "entrepôts, garages, ateliers, dépôts",
+    "Commerce": "supermarché, concession, station-service",
+    "Loisirs": "parcs, terrain de sport, promenade",
+    "Campagne": "hameau, fermes, bois et routes secondaires",
+    "Logistique": "port sec, stockage et aire de livraison"
+  }
+}
