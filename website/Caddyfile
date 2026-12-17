@@ -1,0 +1,31 @@
+# Ubuntu : installer ce fichier dans /etc/caddy/Caddyfile.
+# Le DNS d’agartha.cc doit pointer vers le serveur (ports 80 et 443).
+# Copier uniquement les fichiers web dans /srv/agartha, en lecture seule pour Caddy.
+agartha.cc {
+	root * /srv/agartha
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		X-DNS-Prefetch-Control off
+		-Server
+	}
+
+	@resources {
+		method GET HEAD
+		path / /index.html /informations.html /style.css /config.js /script.js /Public/images/*.jpg /Public/images/*.webp /Public/images/*.png /Public/images/*.svg /Public/fonts/*.woff2 /Public/fonts/*-LICENSE.txt
+	}
+	handle @resources {
+		file_server
+	}
+	handle {
+		respond 404
+	}
+}
