@@ -23,3 +23,7 @@ blender -b --python-exit-code 1 -P build.py -- --render
 blender -b --python-exit-code 1 -P validate_river_city.py
 blender -b --python-exit-code 1 -P views.py
 ```
+
+## Props et matériaux réalistes
+
+Consulter le [catalogue de ressources AgarthaRP (branche main)](https://github.com/Naylm/AgarthaRP/blob/main/PROPS.md) pour télécharger les modèles natifs et externes, vérifier leurs licences et préparer leur import dans S&box. Commencer par le lot pilote du café.
