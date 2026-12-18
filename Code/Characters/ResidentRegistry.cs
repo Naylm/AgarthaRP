@@ -63,7 +63,7 @@ public sealed class ResidentRegistry : Component
 		{ SendList( "Opération expirée. Présente-toi au guichet et vérifie ton solde." ); return; }
 		int available = deposit ? current.Cash : current.Bank;
 		int destination = deposit ? current.Bank : current.Cash;
-		if ( amount <= 0 || amount > available || amount > int.MaxValue - destination )
+		if ( !Money.CanMove( available, destination, amount ) )
 		{ SendList( "Montant invalide ou fonds insuffisants." ); return; }
 		int change = deposit ? amount : -amount;
 		var updated = current.Record( deposit ? "Dépôt" : "Retrait", -change, change );

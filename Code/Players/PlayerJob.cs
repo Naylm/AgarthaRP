@@ -85,7 +85,7 @@ public sealed class PlayerJob : Component
 
 	public bool TryCredit( int amount, bool delivered = false )
 	{
-		if ( !Networking.IsHost || !Ready || amount <= 0 || amount > int.MaxValue - Balance )
+		if ( !Networking.IsHost || !Ready || !Money.CanCredit( Balance, amount ) )
 			return false;
 
 		var balance = Balance + amount;
