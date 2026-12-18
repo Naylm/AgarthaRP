@@ -1,6 +1,6 @@
 using static RpStation.StationKind;
 
-public sealed class RpPlayer : Component
+public sealed partial class RpPlayer : Component
 {
 	private const float InteractionDistance = 104f;
 	private const int DeliveryPay = 45;
@@ -43,7 +43,13 @@ public sealed class RpPlayer : Component
 
 	protected override void OnUpdate()
 	{
-		if ( IsProxy || Employment?.MenuOpen == true || !Input.Pressed( "use" ) || NearbyStation is not { } point ) return;
+		if ( IsProxy || Employment?.MenuOpen == true ) return;
+		if ( Input.Pressed( "reload" ) || PrefersDoor )
+		{
+			UpdateDoorInput();
+			return;
+		}
+		if ( NearbyStation is not { } point || !Input.Pressed( "use" ) ) return;
 		if ( point.Kind == EtatCivil )
 			Scene.GetAllComponents<QuartierHud>().FirstOrDefault()?.OpenRegistry();
 		else

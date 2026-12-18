@@ -14,3 +14,9 @@ Résultats de la session sur Downtown avant rapprochement GitHub : création et 
 Les 69 fichiers de ressources repris de GitHub ont été comparés aux empreintes du manifeste source. Les tests de charge, les tests bancaires avec deux vrais clients, le crash réel du processus, la restauration sur le VPS et le contrôle multi-résolutions restent à exécuter.
 
 Après récupération des six branches, une nouvelle instance s&box 26.12.17 a compilé le jeu et le module éditeur avec zéro erreur et zéro avertissement. Le test du registre a reproduit les soldes 347/60 et la récupération 8 → 7. Il a aussi refusé l’écriture d’une ancienne révision. Après un redémarrage du mode Play, le test `Tests/inventory.cs` a confirmé les touches 1–6, le bouclage de la molette dans les deux sens, un écart nul entre la prise en main et l’objet et les trois relais décorés.
+
+## Portes
+
+Le test `Tests/doors.cs` se lance comme celui du registre, sur toute scène qui contient le joueur RP et une porte achetable libre à 300 cr ou moins. Il crée un compte synthétique avec 300 crédits, achète la première porte trouvée après double confirmation, contrôle le titre dans le registre, la clé dans l’inventaire, le verrou, l’ouverture, le refus pour un second personnage du même compte, la reconstruction de l’index puis la revente. Il nettoie ses fichiers à la fin.
+
+Ce code a été écrit sans moteur s&box disponible. Il n’a pas encore été compilé ni joué.

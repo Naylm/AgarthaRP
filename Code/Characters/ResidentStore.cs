@@ -8,6 +8,7 @@ public sealed record Resident( Guid Id, string First, string Last, string Outfit
 	public bool Parcel { get; init; }
 	public bool ToCafe { get; init; }
 	public AccountEntry[] History { get; init; } = [];
+	public DoorDeed[] Doors { get; init; } = [];
 
 	public Resident Record( string reason, int cash, int bank ) => this with
 	{
@@ -51,7 +52,7 @@ public static class ResidentStore
 			}
 			if ( entry?.Schema > 1 ) throw new InvalidOperationException( "Version du registre plus récente que le serveur." );
 			if ( entry?.Schema != 1 || entry.Revision <= 0 || entry.Revision % 2 != i || entry.People is not { Length: > 0 and <= 6 }
-				|| entry.People.Any( p => p is null || p.Id == Guid.Empty || p.Cash < 0 || p.Bank < 0 || p.History is null || !ValidName( p.First ) || !ValidName( p.Last ) )
+				|| entry.People.Any( p => p is null || p.Id == Guid.Empty || p.Cash < 0 || p.Bank < 0 || p.History is null || !DoorDeed.ValidList( p.Doors ) || !ValidName( p.First ) || !ValidName( p.Last ) )
 				|| entry.People.Select( p => p.Id ).Distinct().Count() != entry.People.Length || entry.Current is null )
 			{
 				Log.Warning( $"Registre RP · copie {i} invalide." );

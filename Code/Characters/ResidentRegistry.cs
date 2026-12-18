@@ -1,6 +1,6 @@
 using System;
 
-public sealed class ResidentRegistry : Component
+public sealed partial class ResidentRegistry : Component
 {
 	[Sync( SyncFlags.FromHost )] public Guid ActiveId { get; private set; }
 	[Sync( SyncFlags.FromHost )] public string FullName { get; private set; }

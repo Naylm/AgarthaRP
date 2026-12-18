@@ -11,7 +11,7 @@ public static class GearModels
 	private const string Paper = "#e9e4d7";
 	private const string Ink = "#667986";
 
-	public static string InventoryColor( KitItem item ) => item?.Id switch
+	public static string InventoryColor( KitItem item ) => DoorKeys.IsKey( item?.Id ) ? "#c9a24a" : item?.Id switch
 	{
 		"radio" or "commandes" => "#83ca9c",
 		"soins" or "extincteur" or "outils" => "#f08c96",
@@ -41,7 +41,7 @@ public static class GearModels
 			return true;
 		}
 
-		var parts = PartsFor( item.Id );
+		var parts = DoorKeys.IsKey( item.Id ) ? DoorKeyParts : PartsFor( item.Id );
 		foreach ( var part in parts )
 		{
 			var child = new GameObject( mount, true, part.Name );
@@ -54,6 +54,15 @@ public static class GearModels
 		}
 		return parts.Length > 0;
 	}
+
+	[SkipHotload]
+	private static readonly Part[] DoorKeyParts =
+	[
+		Ring( "Anneau", 1.6f, 0, 0, 1.3f, 1.3f, 0.4f, Steel ),
+		Case( "Tête de clé", 0.5f, 0, 0, 1.2f, 1.0f, 0.22f, "#c9a24a" ),
+		Case( "Tige", -1.0f, 0, 0, 2.2f, 0.32f, 0.16f, "#c9a24a" ),
+		Case( "Dents", -1.6f, -0.3f, 0, 0.9f, 0.35f, 0.16f, "#c9a24a" )
+	];
 
 	private static Part[] PartsFor( string id ) => id switch
 	{
