@@ -12,6 +12,7 @@ public sealed class QuartierServer : Component, Component.INetworkListener
 		if ( Scene.IsEditor || Networking.IsActive )
 			return;
 
+		DoorDeeds.Reset();
 		await Task.DelayRealtimeSeconds( 0.1f );
 		if ( !Networking.IsActive )
 		{

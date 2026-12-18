@@ -40,6 +40,10 @@
 			{
 				<div class="prompt">E · @station.Label</div>
 			}
+			else if (player.DoorPrompt is { } doorPrompt)
+			{
+				<div class="prompt">@doorPrompt</div>
+			}
 			@if (player.Gear is { } inventory)
 			{
 				<div class="inventory">
@@ -149,6 +153,7 @@
 		hash.Add( registryOpen );
 		hash.Add( player.Components.Get<ResidentRegistry>()?.FullName );
 		hash.Add( System.HashCode.Combine( player.Balance, player.Role, player.Objective, player.Notice, player.NearbyStation?.Kind ) );
+		hash.Add( player.NearbyStation is null ? player.DoorPrompt : null );
 		hash.Add( System.HashCode.Combine( menuPlayer, player.Employment?.Feedback, gear?.EquippedItemId, gear?.RadioRecent, gear?.RadioMessage ) );
 		if ( gear is not null )
 		{
