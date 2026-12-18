@@ -75,7 +75,7 @@ public static class JobLoadouts
 	private static readonly Dictionary<string, KitItem> Items = Uniforms.Values.SelectMany( kit => kit.Items )
 		.Append( DeliveryParcel ).DistinctBy( item => item.Id ).ToDictionary( item => item.Id );
 
-	public static KitItem FindItem( string id ) => id is null ? null : Items.GetValueOrDefault( id );
+	public static KitItem FindItem( string id ) => id is null ? null : DoorKeys.IsKey( id ) ? DoorKeys.Item( id ) : Items.GetValueOrDefault( id );
 
 	public static JobLoadout For( string jobId, string gradeId = null ) =>
 		jobId == "police" && gradeId == "cadet" ? Cadet

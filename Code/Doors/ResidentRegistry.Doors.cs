@@ -16,6 +16,8 @@ public sealed partial class ResidentRegistry
 		if ( door.IsOwned || DoorDeeds.Find( door.Key ) is not null ) return "Cette porte appartient déjà à quelqu’un.";
 		var limit = RpSettings.Current.DoorsPerResident;
 		if ( current.Doors.Length >= limit ) return $"Ce personnage possède déjà {limit} porte(s).";
+		var gear = Components.Get<PlayerGear>();
+		if ( gear?.HasFreeSlot != true ) return "Libère une case de l’inventaire pour recevoir la clé.";
 		var price = Math.Max( 0, door.Price );
 		if ( current.Cash < price ) return $"Il te faut {price} cr en espèces.";
 
@@ -27,7 +29,8 @@ public sealed partial class ResidentRegistry
 		Job.RefreshCash( updated.Cash );
 		DoorDeeds.Set( steam, updated );
 		door.ApplyTitle( DoorDeeds.Find( door.Key ) );
-		return $"{door.Label} t’appartient · -{price} cr. R pour déverrouiller.";
+		gear.SyncDoorKeys();
+		return $"Clé de {door.Label} reçue · -{price} cr. R devant la porte pour déverrouiller.";
 	}
 
 	/// <summary>Revend la porte. Le remboursement et la suppression du titre sont écrits ensemble.</summary>
@@ -48,6 +51,7 @@ public sealed partial class ResidentRegistry
 		Job.RefreshCash( updated.Cash );
 		DoorDeeds.Set( steam, updated );
 		door.ApplyTitle( null );
+		Components.Get<PlayerGear>()?.SyncDoorKeys();
 		return $"{door.Label} revendue · +{refund} cr.";
 	}
 }

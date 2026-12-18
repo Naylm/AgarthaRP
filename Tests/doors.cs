@@ -4,6 +4,7 @@ var scene = Game.ActiveScene;
 var player = scene.GetAllComponents<PlayerJob>().Single(x=>!x.IsProxy);
 var rp = player.Components.Get<RpPlayer>();
 var reg = player.Components.Get<ResidentRegistry>();
+var gear = player.Components.Get<PlayerGear>();
 var door = scene.GetAllComponents<RpDoor>().FirstOrDefault(x=>x.IsLeader && x.CanBeBought && x.HasValidKey && x.Price<=300)
  ?? throw new Exception("Aucune porte achetable libre à 300 cr ou moins dans la scène.");
 if (!player.Ready || reg == null) throw new Exception("Joueur indisponible.");
@@ -31,6 +32,7 @@ try
  rp.UseDoor(RpPlayer.DoorRequest.Key); await Pause();
  Check(door.IsOwned && door.OwnerResident==first && door.IsLocked && player.Balance==300-door.Price,"Achat confirmé");
  Check(ResidentStore.Load(fixture).Current.Doors.Single().Key==door.Key,"Titre enregistré avec le débit");
+ Check(gear.HasKey(door.Key) && JobLoadouts.FindItem(DoorKeys.ItemId(door.Key))?.Name=="Clé · "+door.Label,"Clé dans l’inventaire");
  rp.UseDoor(RpPlayer.DoorRequest.Toggle); await Pause();
  Check(!door.IsOpen,"Ouverture verrouillée");
  rp.UseDoor(RpPlayer.DoorRequest.Key); await Pause();
@@ -39,8 +41,9 @@ try
  reg.CreateResident("Bruno","Voisin","veste"); await Pause();
  AtDoor();
  rp.UseDoor(RpPlayer.DoorRequest.Key); await Pause();
- Check(!door.IsLocked && door.OwnerResident==first,"Verrou refusé à un autre personnage");
+ Check(!gear.HasKey(door.Key) && !door.IsLocked && door.OwnerResident==first,"Sans clé pour un autre personnage");
  reg.SelectResident(first.ToString()); await Pause();
+ Check(gear.HasKey(door.Key),"Clé rendue au propriétaire");
  DoorDeeds.Reset();
  Check(DoorDeeds.Find(door.Key)?.Resident==first,"Index reconstruit depuis le registre");
  AtDoor();
@@ -48,7 +51,7 @@ try
  rp.UseDoor(RpPlayer.DoorRequest.Sell); await Pause();
  var refund=door.ResalePrice(door.Price);
  Check(!door.IsOwned && player.Balance==300-door.Price+refund,"Revente");
- Check(ResidentStore.Load(fixture).Current.Doors.Length==0,"Titre retiré");
+ Check(ResidentStore.Load(fixture).Current.Doors.Length==0 && !gear.HasKey(door.Key),"Titre et clé retirés");
  return new {Door=door.Label, Key=door.Key, Price=door.Price, Refund=refund, Cash=player.Balance};
 }
 finally

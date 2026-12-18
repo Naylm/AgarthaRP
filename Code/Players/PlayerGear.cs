@@ -1,4 +1,4 @@
-public sealed class PlayerGear : Component
+public sealed partial class PlayerGear : Component
 {
 	public const int Capacity = 6;
 	[Sync( SyncFlags.FromHost )] public NetList<string> ItemIds { get; private set; } = new();
@@ -144,6 +144,7 @@ public sealed class PlayerGear : Component
 		LampOn = false;
 		ItemIds.Clear();
 		ItemIds.AddRange( JobLoadouts.For( job.Id, grade.Id ).Items.Select( item => item.Id ) );
+		SyncDoorKeys();
 	}
 
 	public bool TryTakeDeliveryParcel()

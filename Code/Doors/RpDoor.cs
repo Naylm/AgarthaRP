@@ -70,7 +70,10 @@ public sealed class RpDoor : Component
 		}
 	}
 
-	/// <summary>Vérification côté hôte : personnage actif et compte Steam du titre.</summary>
+	/// <summary>Le verrou s’ouvre avec la clé de la porte, présente dans l’inventaire.</summary>
+	public bool OpensWith( PlayerGear gear ) => IsOwned && gear.IsValid() && gear.HasKey( Key );
+
+	/// <summary>Titulaire du titre, pour la revente. Côté hôte : personnage actif et compte Steam.</summary>
 	public bool IsHeldBy( ResidentRegistry registry ) => Networking.IsHost && IsOwned && registry.IsValid()
 		&& registry.ActiveId == OwnerResident && registry.AccountId == ownerAccount;
 

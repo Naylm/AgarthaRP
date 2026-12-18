@@ -1,6 +1,6 @@
 # Brancher RpDoor sur Estuaire
 
-RpDoor reprend le modèle des battants générés par `Mapping/Compact/sbox/pack_sbox.py`. Le pivot du battant est sur la charnière, et les battants d’une même entrée partagent un numéro. RpDoor peut donc remplacer EstuaireDoor composant pour composant. Il ajoute l’achat, le verrou et l’autorité de l’hôte. EstuaireDoor bascule ses battants par un Rpc.Broadcast et ignore donc tout verrou.
+RpDoor reprend le modèle des battants générés par `Mapping/Compact/sbox/pack_sbox.py`. Le pivot du battant est sur la charnière, et les battants d’une même entrée partagent un numéro. RpDoor peut donc remplacer EstuaireDoor composant pour composant. Il ajoute l’achat contre une clé d’inventaire, le verrou et l’autorité de l’hôte. EstuaireDoor bascule ses battants par un Rpc.Broadcast et ignore donc tout verrou.
 
 | EstuaireDoor | RpDoor | Remarque |
 | --- | --- | --- |

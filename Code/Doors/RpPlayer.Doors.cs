@@ -45,8 +45,9 @@ public sealed partial class RpPlayer
 			var action = door.IsOpen ? "fermer" : "ouvrir";
 			if ( door.Kind == RpDoor.DoorKind.Publique ) return $"E · {action} · {door.Label}";
 			if ( door.CanBeBought ) return $"E · {action} · R · acheter {door.Price} cr · {door.Label}";
-			if ( Registry is { } registry && registry.ActiveId == door.OwnerResident )
-				return $"E · {action} · R · {(door.IsLocked ? "déverrouiller" : "verrouiller")} · Maj+R · revendre · {door.Label}";
+			if ( door.OpensWith( Gear ) )
+				return $"E · {action} · R · {(door.IsLocked ? "déverrouiller" : "verrouiller")}"
+					+ (Registry?.ActiveId == door.OwnerResident ? " · Maj+R · revendre" : "") + $" · {door.Label}";
 			return door.IsLocked ? $"{door.Label} · verrouillée · {door.OwnerName}" : $"E · {action} · {door.Label} · {door.OwnerName}";
 		}
 	}
@@ -65,7 +66,8 @@ public sealed partial class RpPlayer
 		timeSinceInteraction = 0;
 		if ( NearbyDoor is not { } door ) return;
 		var registry = Registry;
-		var owner = door.IsHeldBy( registry );
+		var hasKey = door.OpensWith( Gear );
+		var titled = door.IsHeldBy( registry );
 
 		switch ( request )
 		{
@@ -80,11 +82,11 @@ public sealed partial class RpPlayer
 				if ( Confirm( door, request, $"Appuie encore sur R pour acheter {door.Label} · {door.Price} cr." ) )
 					Notice = registry?.BuyDoor( door ) ?? "Achat indisponible.";
 				break;
-			case DoorRequest.Key when owner:
+			case DoorRequest.Key when hasKey:
 				door.SetLocked( !door.IsLocked );
 				Notice = door.IsLocked ? $"{door.Label} verrouillée." : $"{door.Label} déverrouillée.";
 				break;
-			case DoorRequest.Sell when owner:
+			case DoorRequest.Sell when titled:
 				var deed = registry.ActiveResident?.Doors.FirstOrDefault( d => d.Key == door.Key );
 				var refund = door.ResalePrice( deed?.Price ?? 0 );
 				if ( Confirm( door, request, $"Appuie encore sur Maj+R pour revendre {door.Label} · +{refund} cr." ) )
