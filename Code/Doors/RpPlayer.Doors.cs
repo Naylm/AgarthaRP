@@ -16,6 +16,7 @@ public sealed partial class RpPlayer
 	public ResidentRegistry Registry => Components.Get<ResidentRegistry>();
 
 	public RpDoor NearbyDoor => Scene.GetAllComponents<RpDoor>()
+		.Where( door => door.IsLeader )
 		.Select( door => (door, distance: (door.HandlePosition - WorldPosition).WithZ( 0 ).Length,
 			height: System.Math.Abs( door.HandlePosition.z - WorldPosition.z )) )
 		.Where( x => x.distance <= DoorReach && x.height <= 110f )

@@ -1,11 +1,12 @@
-// Test d’intégration de la porte pilote. Downtown en Play avec un seul client local.
+// Test d’intégration des portes, sur n’importe quelle scène qui contient une porte achetable libre
+// et le joueur RP (RpPlayer, PlayerJob, ResidentRegistry). Play avec un seul client local.
 var scene = Game.ActiveScene;
 var player = scene.GetAllComponents<PlayerJob>().Single(x=>!x.IsProxy);
 var rp = player.Components.Get<RpPlayer>();
 var reg = player.Components.Get<ResidentRegistry>();
-var door = scene.GetAllComponents<RpDoor>().Single(x=>x.DeedKey=="downtown-porte-pilote-01");
+var door = scene.GetAllComponents<RpDoor>().FirstOrDefault(x=>x.IsLeader && x.CanBeBought && x.HasValidKey && x.Price<=300)
+ ?? throw new Exception("Aucune porte achetable libre à 300 cr ou moins dans la scène.");
 if (!player.Ready || reg == null) throw new Exception("Joueur indisponible.");
-if (door.IsOwned) throw new Exception("La porte pilote a déjà un propriétaire.");
 var account = typeof(PlayerJob).GetField("accountId",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 var original = (ulong)account.GetValue(player);
 var position = player.WorldPosition;
@@ -14,7 +15,7 @@ var paths = new[] { $"darkrp-jobs/{fixture}.json", $"darkrp-residents/{fixture}.
 if(paths.Any(p=>FileSystem.Data.FileExists(p))) throw new Exception("Compte de test déjà présent.");
 async Task Pause() => await Task.Delay(500,cancellationToken);
 void Check(bool ok,string detail) { if (!ok) throw new Exception(detail); }
-void AtDoor() { player.WorldPosition=door.HandlePosition.WithZ(door.WorldPosition.z)+door.WorldRotation.Forward*40; player.Components.Get<Rigidbody>().Velocity=Vector3.Zero; }
+void AtDoor() { player.WorldPosition=door.HandlePosition.WithZ(door.WorldPosition.z); player.Components.Get<Rigidbody>().Velocity=Vector3.Zero; }
 try
 {
  account.SetValue(player,fixture);
@@ -48,7 +49,7 @@ try
  var refund=door.ResalePrice(door.Price);
  Check(!door.IsOwned && player.Balance==300-door.Price+refund,"Revente");
  Check(ResidentStore.Load(fixture).Current.Doors.Length==0,"Titre retiré");
- return new {Price=door.Price, Refund=refund, Cash=player.Balance};
+ return new {Door=door.Label, Key=door.Key, Price=door.Price, Refund=refund, Cash=player.Balance};
 }
 finally
 {

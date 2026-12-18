@@ -17,6 +17,6 @@ Après récupération des six branches, une nouvelle instance s&box 26.12.17 a c
 
 ## Portes
 
-Le test `Tests/doors.cs` se lance comme celui du registre. Il crée un compte synthétique avec 300 crédits, achète la porte pilote après double confirmation, contrôle le titre dans le registre, le verrou, l’ouverture, le refus pour un second personnage du même compte, la reconstruction de l’index puis la revente. Il nettoie ses fichiers à la fin et refuse de démarrer si la porte pilote a déjà un propriétaire.
+Le test `Tests/doors.cs` se lance comme celui du registre, sur toute scène qui contient le joueur RP et une porte achetable libre à 300 cr ou moins. Il crée un compte synthétique avec 300 crédits, achète la première porte trouvée après double confirmation, contrôle le titre dans le registre, le verrou, l’ouverture, le refus pour un second personnage du même compte, la reconstruction de l’index puis la revente. Il nettoie ses fichiers à la fin.
 
 Ce code a été écrit sans moteur s&box disponible. Il n’a pas encore été compilé ni joué.

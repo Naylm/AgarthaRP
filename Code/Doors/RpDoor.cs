@@ -1,8 +1,12 @@
 using System;
 
 /// <summary>
-/// Porte de roleplay. Le GameObject porteur sert de charnière : son modèle et son collider
-/// sont placés en enfant, décalés pour que la rotation se fasse autour du bord de la porte.
+/// Porte de roleplay. Le GameObject porteur est le battant, avec son pivot sur la charnière,
+/// comme les battants générés pour Estuaire.
+/// Une entrée à plusieurs battants partage un même numéro <see cref="Entry"/> : le battant
+/// <see cref="Primary"/> porte le titre, le verrou et l’état ouvert, les autres le suivent.
+/// Le GameObject doit être un objet réseau (NetworkMode Object) : l’hôte anime la porte
+/// et la transformation est répliquée aux clients.
 /// Règles inspirées de DarkRP 2 (MIT), voir NOTICE-DarkRP.md.
 /// </summary>
 public sealed class RpDoor : Component
@@ -15,12 +19,17 @@ public sealed class RpDoor : Component
 
 	[Property] public DoorKind Kind { get; set; } = DoorKind.Achetable;
 	[Property] public string DoorName { get; set; }
-	/// <summary>Clé stable du titre de propriété. Vide : l’identifiant du GameObject dans la scène.</summary>
+	/// <summary>Clé stable du titre de propriété. Vide : l’identifiant du GameObject. À fixer pour une scène régénérée.</summary>
 	[Property] public string DeedKey { get; set; }
 	[Property, Range( 0, 100000 )] public int Price { get; set; } = 500;
 	[Property, Range( -180, 180 )] public float OpenAngle { get; set; } = 90f;
-	/// <summary>Position de la poignée, dans le repère de la charnière.</summary>
-	[Property] public Vector3 HandleOffset { get; set; } = new( 0, 40, 48 );
+	[Property] public float Speed { get; set; } = 2.5f;
+	/// <summary>Numéro d’entrée partagé par les battants d’une même porte. 0 : battant seul.</summary>
+	[Property] public int Entry { get; set; }
+	/// <summary>Battant qui porte le titre et reçoit les interactions de son entrée.</summary>
+	[Property] public bool Primary { get; set; } = true;
+	/// <summary>Point d’interaction dans le repère du battant. Zéro : centre de l’entrée, calculé depuis les modèles.</summary>
+	[Property] public Vector3 HandleOffset { get; set; }
 
 	[Sync( SyncFlags.FromHost )] public bool IsOpen { get; private set; }
 	[Sync( SyncFlags.FromHost )] public bool IsLocked { get; private set; }
@@ -30,7 +39,12 @@ public sealed class RpDoor : Component
 	private ulong ownerAccount;
 	private Rotation closedRotation;
 	private float openness;
+	private RpDoor leader;
+	private Vector3? entranceCenter;
 
+	public bool IsLeader => Entry == 0 || Primary;
+	public RpDoor[] Leaves => Entry == 0 ? [this]
+		: Scene.GetAllComponents<RpDoor>().Where( door => door.Entry == Entry ).ToArray();
 	public string Key => string.IsNullOrWhiteSpace( DeedKey ) ? GameObject.Id.ToString() : DeedKey.Trim();
 	/// <summary>Le registre refuse les clés vides ou de plus de 64 caractères.</summary>
 	public bool HasValidKey => Key.Length <= 64;
@@ -38,7 +52,23 @@ public sealed class RpDoor : Component
 	public bool IsOwned => OwnerResident != Guid.Empty;
 	public bool CanBeBought => Kind == DoorKind.Achetable && !IsOwned;
 	public int ResalePrice( int paid ) => (int)Math.Min( int.MaxValue, (long)Math.Max( 0, paid ) * RpSettings.Current.DoorResalePercent / 100 );
-	public Vector3 HandlePosition => WorldTransform.PointToWorld( HandleOffset );
+
+	public Vector3 HandlePosition
+	{
+		get
+		{
+			if ( HandleOffset != Vector3.Zero ) return WorldTransform.PointToWorld( HandleOffset );
+			// Calculé une fois, au premier usage : le centre ne suit pas l’ouverture des battants.
+			if ( entranceCenter is null )
+			{
+				var leaves = Leaves;
+				var sum = Vector3.Zero;
+				foreach ( var door in leaves ) sum += door.GameObject.GetBounds().Center;
+				entranceCenter = sum / leaves.Length;
+			}
+			return entranceCenter.Value;
+		}
+	}
 
 	/// <summary>Vérification côté hôte : personnage actif et compte Steam du titre.</summary>
 	public bool IsHeldBy( ResidentRegistry registry ) => Networking.IsHost && IsOwned && registry.IsValid()
@@ -47,7 +77,19 @@ public sealed class RpDoor : Component
 	protected override void OnStart()
 	{
 		closedRotation = LocalRotation;
-		if ( Networking.IsHost )
+		if ( !IsLeader )
+		{
+			leader = Scene.GetAllComponents<RpDoor>().FirstOrDefault( door => door.Entry == Entry && door.Primary );
+			if ( leader is null )
+			{
+				Log.Warning( $"Portes RP · entrée {Entry} sans battant principal, {GameObject.Name} devient principal." );
+				Primary = true;
+			}
+		}
+		if ( !Networking.IsHost ) return;
+		if ( GameObject.NetworkMode != NetworkMode.Object )
+			Log.Warning( $"Portes RP · {GameObject.Name} n’est pas un objet réseau, les clients ne verront pas son ouverture." );
+		if ( IsLeader )
 			ApplyTitle( Kind == DoorKind.Achetable ? DoorDeeds.Find( Key ) : null );
 	}
 
@@ -78,11 +120,11 @@ public sealed class RpDoor : Component
 
 	protected override void OnUpdate()
 	{
-		// La transformation est répliquée depuis l’hôte.
+		// La transformation est répliquée depuis l’hôte. Les battants secondaires suivent leur principal.
 		if ( !Networking.IsHost ) return;
-		var target = IsOpen ? 1f : 0f;
+		var target = (leader.IsValid() ? leader.IsOpen : IsOpen) ? 1f : 0f;
 		if ( openness == target ) return;
-		var step = Time.Delta * 2.5f;
+		var step = Time.Delta * Speed;
 		openness = target > openness ? Math.Min( target, openness + step ) : Math.Max( target, openness - step );
 		var eased = openness * openness * (3f - 2f * openness);
 		LocalRotation = closedRotation * Rotation.FromYaw( OpenAngle * eased );
