@@ -724,6 +724,7 @@ exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
 exec(compile((ROOT/'dressing_extra.py').read_text(),'dressing_extra.py','exec'))
 exec(compile((ROOT/'underpass.py').read_text(),'underpass.py','exec'))
 exec(compile((ROOT/'railway.py').read_text(),'railway.py','exec'))
+exec(compile((ROOT/'street_parking.py').read_text(),'street_parking.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
