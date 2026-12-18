@@ -6,7 +6,7 @@ Serveur roleplay urbain francophone pour **s&box**, développé en C#. Le projet
 
 [Site communautaire](website/) · [Catalogue 3D](PROPS.md) · [Discord](https://discord.gg/fWsfGmDaDz)
 
-> **Serveur en activité** — Les sources complètes du serveur hébergé restent à importer et à vérifier avant tout déploiement du jeu.
+Ouvrir [quartier_rp.sbproj](quartier_rp.sbproj) pour lancer le projet jouable sur Downtown. [Démarrage et commandes](JEU.md)
 
 ## Explorer le projet
 

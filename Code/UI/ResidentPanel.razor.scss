@@ -1,0 +1,17 @@
+ResidentPanel {
+	position: absolute; width: 100%; height: 100%; align-items: center; justify-content: center;
+	background-color: rgba(15, 21, 22, .76); pointer-events: all; font-family: Roboto; color: #233834;
+	.sheet { width: 580px; max-width: 90%; max-height: 92%; overflow: scroll; background-color: #edece2; padding: 28px; gap: 12px; flex-direction: column; border-top: 5px solid #29705d; }
+	.head, .row, .fields { flex-direction: row; align-items: center; gap: 10px; }
+	.head, .row { justify-content: space-between; }
+	.row { border-bottom: 1px solid #c5cdc2; padding: 6px 0; }
+	.city, .section { font-size: 15px; font-weight: 700; }
+	.title { font-size: 34px; font-weight: 700; }
+	.hint { color: #50605a; font-size: 15px; white-space: normal; }
+	.active { color: #226248; font-weight: 700; white-space: normal; }
+	TextEntry { flex-grow: 1; width: 45%; font-size: 18px; padding: 8px; background-color: #fffef7; border-bottom: 2px solid #8a9c92; color: #172d28; }
+	button { background-color: #d3dbcf; padding: 7px 12px; cursor: pointer; }
+	button:hover { background-color: #bdccbf; }
+	button.chosen, button.submit { background-color: #215844; color: white; }
+	button.submit { justify-content: center; padding: 11px; }
+}

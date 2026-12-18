@@ -1,0 +1,76 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+
+<root>
+	<div class="sheet">
+		<div class="head"><div class="city">QUARTIER RP  /  ÉTAT CIVIL</div><button onclick="@Close">Fermer</button></div>
+		<label class="title">Registre des habitants</label>
+		@if (Registry.Limit == 0)
+		{
+			<label>Ouverture du registre…</label>
+		}
+		else
+		{
+			@if (Registry.Names.Length == 0)
+			{
+				<label class="hint">Ton premier personnage reprend ton métier et tes crédits actuels.</label>
+			}
+			@for (var index = 0; index < Registry.Ids.Length; index++)
+			{
+				var id = Registry.Ids[index];
+				<div class="row"><label>@Registry.Names[index]</label>
+				@if (id == Registry.ActiveId.ToString())
+				{
+					<label class="active">En ville</label>
+				}
+				else
+				{
+					<button onclick="@(() => Registry.SelectResident(id))">Incarner</button>
+				}
+				</div>
+			}
+			@if (Registry.Names.Length < Registry.Limit)
+			{
+				<label class="section">Nouvelle carte d’identité</label>
+<div class="fields"><TextEntry Placeholder="Prénom" MaxLength="@(24)" Value:bind="@First" />
+<TextEntry Placeholder="Nom de famille" MaxLength="@(24)" Value:bind="@Last" /></div>
+				<div class="row"><label>Tenue civile</label><div class="fields">
+				<button class="@(Outfit == "polo" ? "chosen" : "")" onclick="@ChoosePolo">Polo et jean</button>
+				<button class="@(Outfit == "veste" ? "chosen" : "")" onclick="@ChooseJacket">Sweat et baskets</button></div></div>
+				<button class="submit" onclick="@Create">Enregistrer et incarner</button>
+			}
+			<label class="hint">@Registry.Names.Length / @Registry.Limit emplacements</label>
+			@if (Registry.ActiveId != System.Guid.Empty && Registry.AtCounter)
+			{
+				<label class="section">Caisse municipale · @Registry.BankShown cr en compte</label>
+				<div class="fields">
+					<TextEntry Placeholder="Montant en crédits" MaxLength="@(10)" Value:bind="@Amount" />
+					<button onclick="@Deposit">Déposer</button><button onclick="@Withdraw">Retirer</button>
+				</div>
+				@foreach ( var line in Registry.Statement ) { <label class="hint">@line</label> }
+			}
+			@if (!string.IsNullOrEmpty(Registry.Message)) { <label class="active">@Registry.Message</label> }
+		}
+	</div>
+</root>
+
+@code {
+	[Parameter] public ResidentRegistry Registry { get; set; }
+	[Parameter] public System.Action Close { get; set; }
+	private string First { get; set; } = "";
+	private string Last { get; set; } = "";
+	private string Outfit { get; set; } = "polo";
+	private void ChoosePolo() => Outfit = "polo";
+	private void ChooseJacket() => Outfit = "veste";
+	private void Create() => Registry.CreateResident( First, Last, Outfit );
+	private string Amount { get; set; }
+	private void Deposit() => MoveMoney( true );
+	private void Withdraw() => MoveMoney( false );
+	private void MoveMoney( bool deposit )
+	{
+		int.TryParse( Amount, out var value );
+		Registry.MoveMoney( Registry.ActiveId, Registry.StatementRevision, value, deposit );
+	}
+	protected override int BuildHash() => System.HashCode.Combine( Registry.Names, Registry.Message, Registry.Limit, Registry.ActiveId, Outfit, Registry.AtCounter, Registry.StatementRevision );
+}
