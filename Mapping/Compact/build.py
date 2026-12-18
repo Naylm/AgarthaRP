@@ -79,13 +79,20 @@ def polygon_strip(b,p1,p2,za,zb,low,mat):
     b.face([a,a+1,a+2,a+3],mat,uv)
     # back-facing bank remains solid/rendered from either side
     b.face([a+3,a+2,a+1,a],mat,uv[::-1])
-layers={'land':('grass',-.045,True,12),'water':('water',-2.45,False,18),'road':('asphalt',.065,True,5),'bridge':('asphalt',.065,True,5),'walk':('paving',.17,True,2),'park':('grass',.015,True,6),'plaza':('paving',.038,True,2),'yard':('concrete',.04,True,5),'parking':('asphalt',.04,True,4),'promenade':('paving',.025,True,3)}
+layers={'land':('grass',-.045,True,2.5),'water':('water',-1.0,False,18),'road':('asphalt',.065,True,4.04),'bridge':('asphalt',.065,True,4.04),'walk':('paving',.17,True,1.85),'park':('grass',.015,True,2.0),'plaza':('plaza_stone',.038,True,4.0),'yard':('concrete',.04,True,2.0),'parking':('asphalt',.04,True,4.04),'promenade':('promenade_stone',.025,True,2.0)}
+material('plaza_stone',(.80,.78,.74),.85,0,'paving');material('promenade_stone',(.78,.74,.68),.85,0,'paving')
 for s,ls in plan['surfaces'].items():
     for k,tris in ls.items():
         mat,z,col,uv=layers[k]
         for t in tris:
             pts=[(x,y,z if k=='water' else H(x,y)+z) for x,y in t];tri(visual[s],pts,mat,uv)
             if col:tri(collision[s],pts,mat,uv)
+# Lit du fleuve : fond solide sous toute l'eau, pour nager au lieu de tomber dans le vide.
+material('riverbed',(.16,.15,.11),.95,0,'soil')
+water_cells=[]
+for s_,ls in plan['surfaces'].items():
+    for t in ls.get('water',[]):
+        pts=[(x,y,-3.15) for x,y in t];tri(visual[s_],pts,'riverbed',4);tri(collision[s_],pts,'riverbed',4)
 for a,b in plan['banks']:
     x,y=(a[0]+b[0])/2,(a[1]+b[1])/2;s=tile(x,y);za,zb=H(*a)-.045,H(*b)-.045
     polygon_strip(visual[s],a,b,za,zb,-3.15,'stone');polygon_strip(collision[s],a,b,za,zb,-3.15,'concrete')
@@ -101,7 +108,12 @@ def label(name,x,y,z,angle,size=.42,material='paint_white'):
     d=bpy.data.curves.new('sign_'+name,'FONT');d.body=name.upper();d.align_x='CENTER';d.align_y='CENTER';d.size=size;d.extrude=.01
     o=bpy.data.objects.new('sign_'+name,d);scene.collection.objects.link(o);o.data.materials.append(materials[material]);o.location=(x,y,z);o.rotation_euler=(math.pi/2,0,angle);labels[tile(x,y)].append(o)
 # Continuous local-tangent lane/parking markings, metal tram lines represented as static deco.
-for x,y,a,length,width,m in plan['markings']:box(x,y,H(x,y)+.082,length,width,.028,m,a)
+from shapely.geometry import LineString as _ML,Point as _MP
+_TRAM=[_ML([tuple(q[:2]) for q in r['points']]) for r in plan['routes'] if r['kind']=='tram']
+for x,y,a,length,width,m in plan['markings']:
+    # the tram corridor gets real double track (street.py); no centre dashes between the tracks
+    if m=='metal_dark' or any(t.distance(_MP(x,y))<4.2 for t in _TRAM):continue
+    box(x,y,H(x,y)+.082,length,width,.028,m,a)
 # Bridge deck fascias, guardrails, bridge piers and overhead truss details on long spans.
 from shapely.geometry import Polygon as _Poly,Point as _Pt
 from shapely.ops import unary_union as _union
@@ -175,15 +187,16 @@ dressing=[];drng=random.Random(2026)
 from shapely.geometry import Polygon as _WP,Point as _WPt
 from shapely.ops import unary_union as _wu
 _WATER=_wu([_WP(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if _WP(t).area>1e-6])
-def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False):
-    # nothing planted in or overhanging the river and canals
-    if _WATER.distance(_WPt(x,y))<(CROWN.get(kind,1.2)*scale+.8 if 'CROWN' in globals() else 1.5):return
-    dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid})
+def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False,h=0,arm=False,long=False,street=False):
+    # nothing planted in or overhanging the river and canals (street furniture may stand on quays)
+    if not street and _WATER.distance(_WPt(x,y))<(CROWN.get(kind,1.2)*scale+.8 if 'CROWN' in globals() else 1.5):return
+    dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid,'h':h,'arm':arm,'long':long})
 # Trees only where a real town would plant them: crown clear of facades and roads, spaced out,
 # big oaks in parks, small ones along streets and quays.
 from shapely.geometry import Polygon as _TP,Point as _TPt
 from shapely.ops import unary_union as _tu
 from shapely.strtree import STRtree as _Tree
+from shapely.ops import nearest_points as _tnp
 def _fp(bb):
     cx,cy=bb['center'];a=bb['angle'];hw,hd=bb['w']/2,bb['d']/2
     return _TP([(cx+math.cos(a)*u-math.sin(a)*v,cy+math.sin(a)*u+math.cos(a)*v) for u,v in [(-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd)]])
@@ -214,7 +227,15 @@ for p in plan['placements']:
         dress(k,p['x'],p['y'],p['z']);
         for _ in range(2):dress(drng.choice(['summer_flowers_01','summer_flowers_02','summer_flowers_03','summer_flowers_04']),p['x']+drng.uniform(-1.6,1.6),p['y']+drng.uniform(-1.6,1.6),p['z'])
         continue
-    if n=='lampadaire' and p['district']=='Centre historique':n='lanterne_historique'
+    if n in ('lampadaire','poubelle','banc'):
+        # Street furniture from the s&box catalogue, oriented against the nearest carriageway.
+        q=_tnp(_roads,_TPt(p['x'],p['y']))[0];toroad=math.degrees(math.atan2(q.y-p['y'],q.x-p['x']))
+        if n=='lampadaire':
+            hist=p['district']=='Centre historique'
+            dress('street_lamp_short' if hist else 'street_lamp_tall',p['x'],p['y'],p['z'],toroad,1,True,4.6 if hist else 7.5,True,street=True)
+        elif n=='poubelle':dress('eurorp_bin',p['x'],p['y'],p['z'],toroad,1,True,1.05,street=True)
+        else:dress('old_bench',p['x'],p['y'],p['z'],toroad+90,1,True,.9,long=True,street=True)
+        continue
     prop(n,p['x'],p['y'],p['z'],p['angle'],p['scale'],p['district'])
 # Grass tufts and wild flowers scattered in parks and lawns (sampled on real park triangles).
 for s_,ls in plan['surfaces'].items():
@@ -232,8 +253,12 @@ for x,y,a in [(-435,419,.15),(-427,428,.14),(-386,425,-.15),(-380,417,-.12)]:pro
 # Actual fixed positions on west island near the point, and water vessels in open Loire.
 for x,y,a in [(-710,-152,.28),(-680,-144,.23),(-650,-130,.15)]:
     # Crane placement reserved in Esplanade des Forges; rendered as static waterfront landmarks.
-    prop('grue_portique',x*.48,y*.48,.04,a,.65,'Chantiers')
-for x,y,a in [(-800,-145,.12),(30,-275,.05),(810,-190,-.15),(-215,35,.12)]:prop('navette_fluviale_decor',x*.48,y*.48,-2.36,a,.6,'Fleuve')
+    # zone portuaire : piles de conteneurs maritimes du catalogue s&box à la place des grues
+    for k in range(3):
+        for lvl in range(1+(k+int(x))%2):
+            cx_,cy_=x*.48-math.sin(a)*k*2.9,y*.48+math.cos(a)*k*2.9
+            dress(drng.choice(['shippingcontainer','shippingcontainer02','shippingcontainer03','shippingcontainer04','shippingcontainer05','shippingcontainer06']),cx_,cy_,.04+lvl*2.6,math.degrees(a),1,True,2.6,long=True,street=True)
+for x,y,a in [(-800,-145,.12),(30,-275,.05),(810,-190,-.15),(-215,35,.12)]:prop('navette_fluviale_decor',x*.48,y*.48,-.91,a,.6,'Fleuve')
 # Solid roof shapes, optional original pitched/mansard, dormers and spire.
 def hip(b,w,d,z,rise,m):
     a=len(b.v);ridge=max(0,(w-d)/2)
@@ -650,7 +675,8 @@ for i,b in enumerate(plan['buildings']):building(b,i)
 for p in plan['placements']:
     if p['district']=='Centre historique' and p['name']=='poubelle' and rng.random()<.14:
         # small low detail bench adjacent to the existing sidewalk prop.
-        xx=p['x']+1.2*math.cos(p['angle']);yy=p['y']+1.2*math.sin(p['angle']);prop('banc',xx,yy,p['z'],p['angle'],1,'Centre historique')
+        xx=p['x']+1.2*math.cos(p['angle']);yy=p['y']+1.2*math.sin(p['angle'])
+        q=_tnp(_roads,_TPt(xx,yy))[0];dress('old_bench',xx,yy,p['z'],math.degrees(math.atan2(q.y-yy,q.x-xx))+90,1,True,.9,long=True,street=True)
 exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
@@ -659,6 +685,7 @@ def export(path,obs):
     bpy.context.view_layer.objects.active=obs[0]
     bpy.ops.export_scene.fbx(filepath=str(path),use_selection=True,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='-Z',axis_up='Y',object_types={'MESH','OTHER'},add_leaf_bones=False,bake_anim=False,path_mode='AUTO')
 stats={'visual_triangles':sum(m.triangles for m in visual.values()),'collision_triangles':sum(m.triangles for m in collision.values()),'sectors':sorted(visual)}
+sector_bounds={}
 for s in sorted(visual):
     vb=visual.pop(s);keep,gl=Batch(),Batch()
     remap={id(keep):{},id(gl):{}}
@@ -669,6 +696,8 @@ for s in sorted(visual):
             idx.append(rm[k])
         t.face(idx,m,uv)
     del vb
+    xs=[v[0] for v in keep.v];ys=[v[1] for v in keep.v];zs=[v[2] for v in keep.v]
+    sector_bounds[s]=[min(xs),min(ys),min(zs),max(xs),max(ys),max(zs)]
     obj=keep.mesh(s+'_visual',materials);export(OUT/'models'/f'{s}_visual.fbx',[obj]+labels[s])
     if gl.f:
         go=gl.mesh(s+'_glass',materials);export(OUT/'models'/f'{s}_glass.fbx',[go]);go.hide_viewport=True
@@ -723,7 +752,7 @@ cameras={
 scene.render.engine='CYCLES';scene.cycles.samples=5;scene.cycles.use_denoising=False;scene.render.resolution_x=1120;scene.render.resolution_y=720;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=87;scene.view_settings.view_transform='AgX';scene.camera=cameras['overview']
 bpy.context.preferences.filepaths.save_version=0;bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'river_city.blend'),compress=True)
 manifest={**plan['manifest'],**stats,'accessible_ground_floors':counts['accessible'],'decorative_buildings':counts['decorative'],'prop_types':len(props),'physical_prop_placements':len(placed)}
-(OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2));(OUT/'entrances.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2));(OUT/'props_catalogue.json').write_text(json.dumps({n:{'category':cat,'collision':co,'collision_dimensions_m':dim,'triangles':b.triangles}for n,(b,cat,co,dim) in props.items()},indent=2))
+manifest['sector_bounds']=sector_bounds;(OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2));(OUT/'entrances.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2));(OUT/'props_catalogue.json').write_text(json.dumps({n:{'category':cat,'collision':co,'collision_dimensions_m':dim,'triangles':b.triangles}for n,(b,cat,co,dim) in props.items()},indent=2))
 with (OUT/'placements.csv').open('w',newline='') as f:
     writer=csv.writer(f);writer.writerow(['prop','x_m','y_m','z_m','angle_radians','scale','district']);writer.writerows(placed)
 print('RIVER_CITY_MANIFEST',json.dumps(manifest,ensure_ascii=False),flush=True)

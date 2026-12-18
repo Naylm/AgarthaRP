@@ -1,39 +1,70 @@
 /// <summary>
-/// Décor d'Estuaire tiré du catalogue officiel s&box (paquets cloud Facepunch, CC0 ou libres d'usage).
-/// Le générateur de carte pose un GameObject par élément avec seulement le nom du modèle (Kind) ;
-/// ce composant charge le modèle cloud correspondant dans le ModelRenderer et le ModelCollider.
+/// Décor d'Estuaire tiré du catalogue s&box (paquets cloud Facepunch et communauté).
+/// Le générateur ne connaît ni la taille ni le pivot des modèles du catalogue : ce composant
+/// les ajuste une fois le modèle chargé, à partir de ses bornes :
+/// - posé au sol (bas du modèle sur BasePosition) ;
+/// - mis à la hauteur réelle voulue (TargetHeight, en mètres) ;
+/// - grand côté dans l'axe de BaseYaw (LongAlong), ou bras tourné vers BaseYaw (ArmToward, lampadaires).
 /// </summary>
 public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 {
 	[Property] public string Kind { get; set; }
+	[Property] public Vector3 BasePosition { get; set; }
+	[Property] public float BaseYaw { get; set; }
+	[Property] public float BaseScale { get; set; } = 1f;
+	[Property] public float TargetHeight { get; set; }
+	[Property] public bool ArmToward { get; set; }
+	[Property] public bool LongAlong { get; set; }
 
-	private string loadedKind;
+	bool applied;
 
 	protected override void OnEnabled()
 	{
+		applied = false;
 		Apply();
 	}
 
 	protected override void OnUpdate()
 	{
-		if ( loadedKind != Kind )
-			Apply();
+		if ( !applied ) Apply();
 	}
 
-	private void Apply()
+	void Apply()
 	{
-		loadedKind = Kind;
 		var model = Resolve( Kind );
-		if ( model is null )
-			return;
+		if ( model is null ) return;
 
-		if ( Components.Get<ModelRenderer>() is { } renderer )
-			renderer.Model = model;
-		if ( Components.Get<ModelCollider>() is { } collider )
-			collider.Model = model;
+		var renderer = GetComponent<ModelRenderer>();
+		if ( renderer is not null && renderer.Model != model ) renderer.Model = model;
+		var collider = GetComponent<ModelCollider>();
+		if ( collider is not null && collider.Model != model ) collider.Model = model;
+
+		if ( !model.IsValid() || model.IsError ) return;
+		var b = model.Bounds;
+		var size = b.Size;
+		if ( size.z <= 0.01f ) return;
+
+		float scale = BaseScale <= 0 ? 1f : BaseScale;
+		if ( TargetHeight > 0 )
+			scale = (TargetHeight * 39.37f / size.z).Clamp( 0.25f, 4f );
+
+		float yaw = BaseYaw;
+		if ( LongAlong && size.y > size.x ) yaw -= 90f;
+		if ( ArmToward )
+		{
+			var c = b.Center;
+			var horizontal = new Vector2( c.x, c.y );
+			if ( horizontal.Length > 0.15f * MathF.Max( size.x, size.y ) )
+				yaw -= MathF.Atan2( c.y, c.x ) * 180f / MathF.PI;
+		}
+
+		LocalRotation = Rotation.FromYaw( yaw );
+		LocalScale = scale;
+		LocalPosition = BasePosition - Vector3.Up * (b.Mins.z * scale);
+		applied = true;
 	}
 
-	public static Model Resolve( string kind ) => kind switch
+	static Model Resolve( string kind ) => kind switch
 	{
 		"tree_oak_big_a" => Cloud.Model( "facepunch.tree_oak_big_a" ),
 		"tree_oak_big_b" => Cloud.Model( "facepunch.tree_oak_big_b" ),
@@ -60,6 +91,22 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		"tallgrass_b" => Cloud.Model( "facepunch.tallgrass_b" ),
 		"tallgrass_c" => Cloud.Model( "facepunch.tallgrass_c" ),
 		"planter_01" => Cloud.Model( "facepunch.planter_01" ),
+		"street_lamp_tall" => Cloud.Model( "facepunch.street_lamp_tall" ),
+		"street_lamp_short" => Cloud.Model( "facepunch.street_lamp_short" ),
+		"old_bench" => Cloud.Model( "facepunch.old_bench" ),
+		"eurorp_bin" => Cloud.Model( "eurorp.bin" ),
+		"eurorp_bollard" => Cloud.Model( "eurorp.bollard" ),
+		"eurorp_hydrant" => Cloud.Model( "eurorp.hydrant" ),
+		"eurorp_manhole" => Cloud.Model( "eurorp.manhole" ),
+		"eurorp_bus_stop" => Cloud.Model( "eurorp.bus_stop" ),
+		"eurorp_speedcamera" => Cloud.Model( "eurorp.speedcamera" ),
+		"azka_traffic_light" => Cloud.Model( "azka.traffic_light" ),
+		"shippingcontainer" => Cloud.Model( "facepunch.shippingcontainer" ),
+		"shippingcontainer02" => Cloud.Model( "facepunch.shippingcontainer02" ),
+		"shippingcontainer03" => Cloud.Model( "facepunch.shippingcontainer03" ),
+		"shippingcontainer04" => Cloud.Model( "facepunch.shippingcontainer04" ),
+		"shippingcontainer05" => Cloud.Model( "facepunch.shippingcontainer05" ),
+		"shippingcontainer06" => Cloud.Model( "facepunch.shippingcontainer06" ),
 		_ => null
 	};
 }

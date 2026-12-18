@@ -337,13 +337,9 @@ for j in junctions:
     sx, sy = P[0] - dx * (ow / 2 + 2.2), P[1] - dy * (ow / 2 + 2.2)
     spot = on_walk(sx + rx * (w / 2 + .9), sy + ry * (w / 2 + .9), rx, ry, 3.5)
     if rk >= 3 and ok >= 3:
-        if spot:  # feux tricolores
-            b, c = Batch(), Batch(); pole(b, c, 3.2, .06)
-            b.box(0, -.05, 2.75, .32, .26, .95, 'light_box')
-            for k, m in enumerate(['light_red', 'light_amber', 'light_green']):
-                b.cylinder(0, -.19, 3.05 - k * .3, .1, .02, m, 12) if False else b.box(0, -.185, 3.05 - k * .3, .2, .02, .2, m)
-            b.box(0, -.08, 1.15, .18, .12, .26, 'light_box')  # boîtier bouton piéton
-            occupied.append((spot[0], spot[1], .6)); place(b, spot[0], spot[1], H(*spot) + .17, face_rot(-dx, -dy), c); stats['feux'] += 1
+        if spot:  # feux tricolores du catalogue s&box (face au trafic qui arrive)
+            occupied.append((spot[0], spot[1], .6))
+            dress('azka_traffic_light', spot[0], spot[1], H(*spot) + .17, math.degrees(math.atan2(-dy, -dx)), 1, True, 3.6, street=True); stats['feux'] += 1
     elif rk < ok or (rk == ok and rk == 1 and r['name'] < o['name']):
         if spot:
             stop = ok >= 4 or (rk == 1 and ok >= 3 and srng.random() < .5)
@@ -377,8 +373,7 @@ for j in junctions:
                 for k2 in (-1.2, 0, 1.2):
                     bx_, by_ = cx + rx * sgn * (w / 2 + .45) + dx * k2, cy + ry * sgn * (w / 2 + .45) + dy * k2; pt = SPt(bx_, by_)
                     if WALK.contains(pt) and not ROAD.contains(pt) and free(bx_, by_, .3):
-                        b, c = Batch(), Batch(); b.cylinder(0, 0, .45, .06, .9, 'bollard_dark', 8); b.cylinder(0, 0, .93, .07, .06, 'paint_white', 8); c.box(0, 0, .45, .14, .14, .9, 'concrete')
-                        occupied.append((bx_, by_, .2)); place(b, bx_, by_, H(bx_, by_) + .17, 0, c); stats['potelets'] += 1
+                        occupied.append((bx_, by_, .2)); dress('eurorp_bollard', bx_, by_, H(bx_, by_) + .17, 0, 1, True, .9, street=True); stats['potelets'] += 1
     # limitation de vitesse en sortie de carrefour (dans le sens qui s'éloigne)
     if r['kind'] != 'pont':
         lim = '30' if (r['district'] in CENTER_DISTRICTS and rk <= 3) else '50'
@@ -423,10 +418,12 @@ for r in routes:
         dx, dy = p2.x - p1.x, p2.y - p1.y; n_ = math.hypot(dx, dy) or 1; dx, dy = dx / n_, dy / n_; rx, ry = dy, -dx
         side = 1 if int(d0 / 90) % 2 == 0 else -1
         sp = on_walk(p1.x + rx * side * (w / 2 + .7), p1.y + ry * side * (w / 2 + .7), rx * side, ry * side, 2.5)
-        if sp:  # bouche à incendie
-            b, c = Batch(), Batch(); b.cylinder(0, 0, .3, .11, .6, 'hydrant_red', 10); b.cylinder(0, 0, .64, .13, .08, 'hydrant_red', 10)
-            b.box(0, 0, .42, .34, .08, .08, 'hydrant_red'); c.box(0, 0, .35, .26, .26, .7, 'concrete')
-            occupied.append((sp[0], sp[1], .3)); place(b, sp[0], sp[1], H(*sp) + .17, math.atan2(dy, dx), c); stats['incendie'] += 1
+        if sp:  # bouche à incendie (catalogue s&box)
+            occupied.append((sp[0], sp[1], .3)); dress('eurorp_hydrant', sp[0], sp[1], H(*sp) + .17, math.degrees(math.atan2(dy, dx)), 1, True, .8, street=True); stats['incendie'] += 1
+        if RANK[r['kind']] >= 2 and int(d0 / 45) % 2 == 0:  # plaque d'égout sur la chaussée
+            mx, my = p1.x + rx * (w / 4), p1.y + ry * (w / 4)
+            if ROAD.contains(SPt(mx, my)):
+                dress('eurorp_manhole', mx, my, H(mx, my) + .066, math.degrees(math.atan2(dy, dx)), 1, False, street=True); stats['egouts'] += 1
         if RANK[r['kind']] >= 3 and int(d0 / 90) % 3 == 1:
             sp = on_walk(p1.x - rx * side * (w / 2 + .7) + dx * 6, p1.y - ry * side * (w / 2 + .7) + dy * 6, -rx * side, -ry * side, 2.5)
             if sp:  # horodateur
@@ -481,3 +478,93 @@ for pk in parkings:
             c_ = pk.centroid; sign_post(*sp, sp[0] - c_.x, sp[1] - c_.y, [(shape('square', .3), 'sg_p')], 2.4); stats['parking'] += 1
             break
 print('STREET', dict(stats), flush=True)
+
+# ---------------------------------------------------------------- tramway (ligne 1, Cours des Tilleuls)
+# Double voie à écartement normal (1,435 m) noyée dans la chaussée, axe des voies à ±2,6 m du centre,
+# quai central de 2,9 m aux stations avec abribus, totem TRAM et bandes podotactiles.
+GAUGE = 1.435
+tram_stats = Counter()
+for r in [x for x in routes if x['kind'] == 'tram']:
+    ln = lines[r['name']]; L = ln.length
+    stations = [18.0, L / 2, L - 18.0]
+
+    def frame(d):
+        p1 = ln.interpolate(max(0, min(L, d))); p2 = ln.interpolate(max(0, min(L, d + .5)))
+        if d + .5 > L:
+            p2, p1 = p1, ln.interpolate(L - .5)
+        dx, dy = p2.x - p1.x, p2.y - p1.y; n_ = math.hypot(dx, dy) or 1
+        return p1.x, p1.y, dx / n_, dy / n_
+
+    step = 3.0; d = 0.0
+    while d < L:
+        x, y, dx, dy = frame(d); nx, ny = -dy, dx; ang = math.atan2(dy, dx); seg = min(step, L - d)
+        cx, cy = x + dx * seg / 2, y + dy * seg / 2
+        near_station = any(abs(d + seg / 2 - st) < 17 for st in stations)
+        for track in (-2.6, 2.6):
+            tx, ty = cx + nx * track, cy + ny * track
+            bed = Batch(); bed.box(0, 0, 0, seg + .02, 2.3, .02, 'grey'); visual[tile(tx, ty)].add(bed, tx, ty, H(tx, ty) + .075, ang)
+            for rail in (-GAUGE / 2, GAUGE / 2):
+                rx_, ry_ = tx + nx * rail, ty + ny * rail
+                t = Batch(); t.box(0, 0, 0, seg + .02, .075, .03, 'tram_rail'); t.box(0, -.06, -.005, seg + .02, .035, .02, 'metal_dark')
+                visual[tile(rx_, ry_)].add(t, rx_, ry_, H(rx_, ry_) + .09, ang)
+        if near_station:
+            # quai central surélevé de 30 cm avec bordure blanche et bande podotactile
+            q = Batch(); qc = Batch()
+            q.box(0, 0, .15, seg + .02, 2.9, .3, 'paving'); qc.box(0, 0, .15, seg + .02, 2.9, .3, 'concrete')
+            for sgn in (-1, 1):
+                q.box(0, sgn * 1.38, .305, seg + .02, .14, .012, 'quai_edge'); q.box(0, sgn * 1.05, .305, seg + .02, .4, .01, 'tactile')
+            place(q, cx, cy, H(cx, cy) + .065, ang, qc); tram_stats['quai_m'] += seg
+        d += step
+    names = ['Tilleuls', 'Beffroi', 'Halles'] if True else []
+    for k, st in enumerate(stations):
+        x, y, dx, dy = frame(st); ang = math.atan2(dy, dx); z0 = H(x, y) + .065 + .3
+        # abribus du catalogue s&box sur le quai, dans l'axe des voies
+        dress('eurorp_bus_stop', x, y, z0, math.degrees(ang), 1, True, 2.6, long=True, street=True)
+        # totem TRAM + nom de station
+        t, tc = Batch(), Batch(); pole(t, tc, 2.9, .05); panel(t, shape('square', .3), 2.6, 'sg_tram')
+        nm = tex_material(f'st_{names[k].lower()}', img_plate(f'Station {names[k]}'), .35); panel(t, rect(.9, .25), 2.1, nm)
+        sx, sy = x + dx * 9, y + dy * 9; place(t, sx, sy, H(sx, sy) + .065 + .3, face_rot(-dx, -dy), tc)
+        tram_stats['stations'] += 1
+    # rame de tram stationnée au terminus nord (décor, avec collision)
+    x, y, dx, dy = frame(L - 24); ang = math.atan2(dy, dx); nx, ny = -dy, dx; tx, ty = x + nx * 2.6, y + ny * 2.6
+    b, c = Batch(), Batch()
+    b.box(0, 0, 1.95, 30, 2.25, 2.9, 'whitewash'); b.box(0, 0, 3.5, 28, 2.1, .25, 'metal_skin')
+    for u in range(-13, 14, 2):
+        for sgn in (-1, 1):
+            b.box(u, sgn * 1.13, 2.25, 1.6, .02, 1.15, 'glass_tint')
+    for sgn in (-1, 1):
+        b.box(sgn * 15.02, 0, 2.3, .05, 2.0, 1.4, 'glass_tint'); b.box(0, sgn * 1.135, .95, 30, .02, .28, 'flag_blue')
+        b.box(sgn * 6, sgn * 1.14, 1.6, 1.3, .02, 2.1, 'metal_dark')
+    b.box(0, 0, 3.9, 3, .1, .6, 'metal_dark'); b.box(0, 0, 4.35, .06, .06, .7, 'metal_dark')
+    for u in (-10, 0, 10):
+        b.box(u, 0, .35, 2.2, 2.0, .5, 'metal_dark')
+    c.box(0, 0, 1.95, 30, 2.25, 3.6, 'concrete')
+    place(b, tx, ty, H(tx, ty) + .1, ang, c); tram_stats['rames'] += 1
+    # ligne aérienne de contact : poteaux entre les voies tous les 30 m
+    d = 10
+    while d < L - 5:
+        x, y, dx, dy = frame(d); nx, ny = -dy, dx; ang = math.atan2(dy, dx)
+        if not any(abs(d - st) < 17 for st in stations):
+            b, c = Batch(), Batch(); b.cylinder(0, 0, 3.3, .09, 6.6, 'pole_grey', 10); b.box(0, 0, 6.2, .08, 6.2, .08, 'pole_grey')
+            for sgn in (-1, 1):
+                b.box(0, sgn * 2.6, 6.0, .05, .05, .3, 'metal_dark')
+            c.box(0, 0, 3.3, .3, .3, 6.6, 'concrete'); place(b, x, y, H(x, y) + .065, ang, c); tram_stats['poteaux'] += 1
+        d += 30
+    # fil de contact continu au-dessus de chaque voie
+    d = 0
+    while d < L:
+        x, y, dx, dy = frame(d); nx, ny = -dy, dx; ang = math.atan2(dy, dx); seg = min(6, L - d)
+        for track in (-2.6, 2.6):
+            wx, wy = x + dx * seg / 2 + nx * track, y + dy * seg / 2 + ny * track
+            t = Batch(); t.box(0, 0, 0, seg + .02, .02, .02, 'metal_dark'); visual[tile(wx, wy)].add(t, wx, wy, H(wx, wy) + 5.85, ang)
+        d += 6
+print('TRAM', dict(tram_stats), flush=True)
+
+# radars fixes sur les deux boulevards périphériques
+for r in [x for x in routes if x['kind'] == 'périphérique']:
+    ln = lines[r['name']]; p1 = ln.interpolate(ln.length * .35); p2 = ln.interpolate(ln.length * .35 + 1)
+    dx, dy = p2.x - p1.x, p2.y - p1.y; n_ = math.hypot(dx, dy) or 1; dx, dy = dx / n_, dy / n_; rx, ry = dy, -dx
+    sp = on_walk(p1.x + rx * (r['width'] / 2 + 1), p1.y + ry * (r['width'] / 2 + 1), rx, ry, 4)
+    if sp:
+        dress('eurorp_speedcamera', sp[0], sp[1], H(*sp) + .17, math.degrees(math.atan2(-dy, -dx)), 1, True, 0, street=True); stats['radars'] += 1
+print('STREET2', {k: v for k, v in stats.items() if k in ('radars', 'egouts')}, flush=True)

@@ -8,12 +8,23 @@ SCALE=39.37
 mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
-PH={'asphalt':'asphalt_02','paving':'pavement_02','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
+PH={'asphalt':'asphalt_04','paving':'concrete_tiles','plaza_stone':'cobblestone_large_01','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
  'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'roof_slates_02','terracotta':'clay_roof_tiles_02',
  'grass':'leafy_grass','soil':'leafy_grass','field':'sparse_grass','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_stucco'}
 PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
 TINTED={'brick_dark','stone'}|PLASTER
 (MAT/'ph').mkdir(exist_ok=True)
+GROUND={'asphalt','paving','plaza_stone','promenade_stone','grass','field','soil','concrete','grey'}
+# Large-scale wear/variation (mod2x, neutral grey 128): periodic low-frequency noise + stains, breaks visible tiling.
+import numpy as _np
+_r=_np.random.default_rng(7);_n=1024
+_f=_np.fft.fftfreq(_n);_k=_np.sqrt(_f[:,None]**2+_f[None,:]**2);_k[0,0]=1
+_acc=_np.zeros((_n,_n))
+for _p,_amp in ((1.6,1.0),(1.2,.45)):
+    _spec=(_r.normal(size=(_n,_n))+1j*_r.normal(size=(_n,_n)))/_k**_p;_spec[0,0]=0
+    _v=_np.real(_np.fft.ifft2(_spec));_acc+=_amp*(_v-_v.mean())/_v.std()
+_img=_np.clip(128+_acc*17,70,185).astype(_np.uint8)
+Image.fromarray(_np.stack([_img]*3,-1)).save(MAT/'ph'/'ground_variation_detail.png')
 def vmat(name,info):
     c=info['color'];imgs=info['imgs']
     slug=PH.get(name) or ('painted_plaster_wall' if name in PLASTER else None)
@@ -28,6 +39,24 @@ def vmat(name,info):
            f'\t"TextureRoughness"\t\t"materials/estuaire/ph/{slug}_rough.jpg"','\t"g_flModelTintAmount"\t\t"1.000000"',
            '\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"'%tuple(tint),'\t"g_flMetalness"\t\t"0.000000"','\t"g_flRoughnessScaleFactor"\t\t"1.000000"',
            '\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[1.000 1.000]"','}']
+        if name in GROUND:
+            L=L[:-1]+['\t"F_DETAIL_TEXTURE"\t\t"1"','\t"TextureDetail"\t\t"materials/estuaire/ph/ground_variation_detail.png"',
+               '\t"g_flDetailBlendFactor"\t\t"1.000"','\t"g_flDetailBlendToFull"\t\t"0.000"','\t"g_flDetailTexCoordRotation"\t\t"0.000"',
+               '\t"g_vDetailTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vDetailTexCoordScale"\t\t"[0.071 0.071]"','}']
+        (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n');return
+    if name=='water':
+        # Eau : légèrement translucide (on devine le lit), très lisse, normal map de vaguelettes périodique.
+        _r2=_np.random.default_rng(11);_n2=512;_f2=_np.fft.fftfreq(_n2);_k2=_np.sqrt(_f2[:,None]**2+_f2[None,:]**2);_k2[0,0]=1
+        _sp=(_r2.normal(size=(_n2,_n2))+1j*_r2.normal(size=(_n2,_n2)))*_np.exp(-((_k2-.035)/.02)**2);_sp[0,0]=0
+        _h=_np.real(_np.fft.ifft2(_sp));_h/=_h.std()
+        _gx=(_np.roll(_h,-1,1)-_np.roll(_h,1,1))*.9;_gy=(_np.roll(_h,-1,0)-_np.roll(_h,1,0))*.9
+        _nz=1/_np.sqrt(1+_gx**2+_gy**2);_nm=_np.stack([(-_gx*_nz+1)*127.5,(_gy*_nz+1)*127.5,_nz*255],-1).clip(0,255).astype(_np.uint8)
+        Image.fromarray(_nm).save(MAT/'solid'/'water_normal.png')
+        Image.new('RGB',(4,4),(22,58,66)).save(MAT/'solid'/'water_color.png');Image.new('RGB',(4,4),(200,200,200)).save(MAT/'solid'/'water_trans.png')
+        L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',
+           '\t"TextureColor"\t\t"materials/estuaire/solid/water_color.png"','\t"TextureNormal"\t\t"materials/estuaire/solid/water_normal.png"',
+           '\t"TextureTranslucency"\t\t"materials/estuaire/solid/water_trans.png"','\t"g_flOpacityScale"\t\t"0.880000"',
+           '\t"TextureRoughness"\t\t"[0.040000 0.040000 0.040000 0.000000]"','\t"g_flMetalness"\t\t"0.100000"','\t"g_bFogEnabled"\t\t"1"','}']
         (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n');return
     if name.startswith('glass'):
         srgb=tuple(int(round(255*min(1,x)**(1/2.2))) for x in c)
@@ -225,7 +254,8 @@ for dd in json.load(open(SRC/'dressing.json')):
     yaw=_m.radians(dd['yaw']) if False else dd['yaw']*3.14159265/180
     comps=[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"RenderType":"On","Tint":"1,1,1,1"}]
     if dd['solid']:comps.append({"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Static":True})
-    comps.append({"__type":"EstuaireCloudProp","__guid":G(),"Kind":dd['kind']})
+    comps.append({"__type":"EstuaireCloudProp","__guid":G(),"Kind":dd['kind'],"BasePosition":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
+                  "BaseYaw":dd['yaw'],"BaseScale":dd['scale'],"TargetHeight":dd.get('h',0),"ArmToward":dd.get('arm',False),"LongAlong":dd.get('long',False)})
     sc=dd['scale']
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":dd['kind'],"Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
       "Rotation":f"0,0,{__import__('math').sin(yaw/2):.6f},{__import__('math').cos(yaw/2):.6f}","Scale":f"{sc},{sc},{sc}","Tags":"vegetation","Enabled":True,"Components":comps})
@@ -249,6 +279,31 @@ for c in cam['Components']:
 objs.append(cam)
 for o in objs:
     if o['Name']=='Sun':o['Components'][0]['SkyColor']="0.45,0.55,0.65,1"
+# Volume d'eau nageable (MoveModeSwim cherche des déclencheurs tagués « water ») : cases de 6 m fusionnées en bandes.
+_wat=_U([_P(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if _P(t).area>1e-6])
+_minx,_miny,_maxx,_maxy=_wat.bounds;_cell=6.0;_boxes=[]
+_yy=_miny
+while _yy<_maxy:
+    _xx=_minx;_run=None
+    while _xx<_maxx+_cell:
+        _in=_xx<_maxx and _wat.contains(_Pt(_xx+_cell/2,_yy+_cell/2))
+        if _in and _run is None:_run=_xx
+        if not _in and _run is not None:_boxes.append((_run,_yy,_xx-_run));_run=None
+        _xx+=_cell
+    _yy+=_cell
+water={"__guid":G(),"Flags":0,"Name":"Eau nageable (fleuve et canaux)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"water","Enabled":True,"NetworkMode":2,
+  "Components":[{"__type":"Sandbox.BoxCollider","__guid":G(),"IsTrigger":True,"Static":True,"Center":f"{(x0+L/2)*39.37:.1f},{(y0+_cell/2)*39.37:.1f},{-2.1*39.37:.1f}",
+  "Scale":f"{L*39.37:.1f},{_cell*39.37:.1f},{2.2*39.37:.1f}"} for x0,y0,L in _boxes],"Children":[]}
+objs.append(water);print('water boxes',len(_boxes))
+# Everything placed from plan coordinates goes under one anchor that re-aligns itself on the imported sector geometry.
+_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP') or o['Name'].startswith('Estuaire R') or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
+_sb=json.load(open(SRC/'manifest.json'))['sector_bounds'];_ref='R11' if 'R11' in _sb else sorted(_sb)[0];_b=_sb[_ref]
+anchor={"__guid":G(),"Flags":0,"Name":"Ancrage Estuaire (recalage automatique)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,"NetworkMode":2,
+  "Components":[{"__type":"EstuaireAnchor","__guid":G(),"ReferenceModel":f"models/estuaire/{_ref}.vmdl",
+  "ExpectedMins":",".join(f"{v*39.37:.1f}" for v in _b[:3]),"ExpectedMaxs":",".join(f"{v*39.37:.1f}" for v in _b[3:])}],
+  "Children":[o for o in objs if not _top(o)]}
+objs=[o for o in objs if _top(o)]+[anchor]
+print('anchor children',len(anchor['Children']),'ref',_ref,_b)
 sc=dict(base);sc['__guid']=G();sc['GameObjects']=objs;sc['Title']='estuaire';sc['Description']='Estuaire, 12 secteurs, 64 joueurs'
 (SC/'estuaire.scene').write_text(json.dumps(sc,indent=2,ensure_ascii=False))
 shutil.copytree('/tmp/pkg_code/Code',OUT/'Code',dirs_exist_ok=True)
