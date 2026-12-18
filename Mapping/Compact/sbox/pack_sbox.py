@@ -254,6 +254,7 @@ for ch in byname['Tournée des coursiers · trois relais']['Children']:
     put(ch,{'Marche':'Marché des Verriers','Garage':'Garage du Pont','Cafe':'Boulangerie des Halles'}[next(c['Kind'] for c in ch['Components'] if c['__type']=='RpStation')],2.4)
 put(byname['Guichet municipal · état civil'],'Mairie',-3.5)
 objs+=dtobjs+[group]
+_me,_mfx,_mfy=front('Mairie');_mx,_my=_me['door'][0],_me['door'][1]
 veg={"__guid":G(),"Flags":0,"Name":"Végétation (catalogue s&box)","Enabled":True,"Components":[],"Children":[]}
 for dd in json.load(open(SRC/'dressing.json')):
     yaw=_m.radians(dd['yaw']) if False else dd['yaw']*3.14159265/180
@@ -261,6 +262,11 @@ for dd in json.load(open(SRC/'dressing.json')):
     if dd['solid']:comps.append({"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Static":True})
     comps.append({"__type":"EstuaireCloudProp","__guid":G(),"Kind":dd['kind'],"BasePosition":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
                   "BaseYaw":dd['yaw'],"BaseScale":dd['scale'],"TargetHeight":dd.get('h',0),"ArmToward":dd.get('arm',False),"LongAlong":dd.get('long',False),"TargetWidth":dd.get('w',0),"TargetDepth":dd.get('dp',0)})
+    if dd['kind'] in ('vista_car','vista_pickup') and (dd['x']-_mx)**2+(dd['y']-_my)**2<160**2 and globals().get('_nveh',0)<10:
+        globals()['_nveh']=globals().get('_nveh',0)+1
+        for c_ in comps:
+            if c_['__type']=='Sandbox.ModelCollider':c_['Static']=False
+        comps.append({"__type":"EstuaireVehicle","__guid":G(),"Label":"Dépanneuse" if dd['kind']=='vista_pickup' else "Voiture","MaxSpeedKmh":70,"UseDistance":160,"FlipForward":False})
     sc=dd['scale']
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":dd['kind'],"Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
       "Rotation":f"0,0,{__import__('math').sin(yaw/2):.6f},{__import__('math').cos(yaw/2):.6f}","Scale":f"{sc},{sc},{sc}","Tags":"vegetation","Enabled":True,"Components":comps})
@@ -272,7 +278,7 @@ for dd in json.load(open(SRC/'dressing.json')):
 for lx,ly,lz in (json.load(open(SRC/'extra_lights.json')) if (SRC/'extra_lights.json').exists() else []):
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière passage souterrain","Position":f"{lx*39.37:.1f},{ly*39.37:.1f},{lz*39.37:.1f}",
       "Tags":"tunnel","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"0.9,0.95,1,1","Intensity":3,"Temperature":5200,"Radius":400,"Attenuation":1,"Shadows":False}]})
-objs.append(veg)
+objs.append(veg);print('vehicules',globals().get('_nveh',0))
 import math as _m
 doors=json.load(open(SRC/'doors.json'))
 # Les battants sont des FBX importés avec la même rotation que les secteurs (recalage mesuré : +90°) :
