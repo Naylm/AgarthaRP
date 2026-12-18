@@ -264,17 +264,20 @@ for dd in json.load(open(SRC/'dressing.json')):
     sc=dd['scale']
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":dd['kind'],"Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
       "Rotation":f"0,0,{__import__('math').sin(yaw/2):.6f},{__import__('math').cos(yaw/2):.6f}","Scale":f"{sc},{sc},{sc}","Tags":"vegetation","Enabled":True,"Components":comps})
-    if dd['kind'].startswith('street_lamp') and (_lampn:=globals().get('_lampn',0)+1) and globals().__setitem__('_lampn',_lampn) is None and _lampn%3==0:
+    if dd['kind'].startswith('street_lamp') and (_lampn:=globals().get('_lampn',0)+1) and globals().__setitem__('_lampn',_lampn) is None and _lampn%2==0:
         lz=dd['z']+dd.get('h',5)-.7
         veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière lampadaire","Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{lz*39.37:.1f}",
-          "Tags":"light","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"1,0.8,0.55,1","Radius":650,"Attenuation":1.5,
+          "Tags":"light","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"1,0.82,0.62,1","Intensity":10,"Temperature":3400,"Radius":1100,"Attenuation":1,
           "Shadows":False,"FogMode":"Enabled","FogStrength":1}]})
 objs.append(veg)
 import math as _m
 doors=json.load(open(SRC/'doors.json'))
+# Les battants sont des FBX importés avec la même rotation que les secteurs (recalage mesuré : +90°) :
+# on la compense ici puisque l'ancrage tourne déjà tout le groupe.
+DOOR_IMPORT_FIX=-90
 seen=set()
 for dd in doors:
-    hx,hy,hz=dd['hinge_m'];yaw=_m.radians(dd['closed_deg'])
+    hx,hy,hz=dd['hinge_m'];yaw=_m.radians(dd['closed_deg']+DOOR_IMPORT_FIX)
     prim=dd['entry'] not in seen;seen.add(dd['entry'])
     objs.append({"__guid":G(),"Flags":0,"Name":f"Porte {dd['entry']:03d}","Position":f"{hx*39.37:.2f},{hy*39.37:.2f},{hz*39.37:.2f}",
       "Rotation":f"0,0,{_m.sin(yaw/2):.7f},{_m.cos(yaw/2):.7f}","Tags":"door","Enabled":True,"Components":[
@@ -305,8 +308,10 @@ water={"__guid":G(),"Flags":0,"Name":"Eau nageable (fleuve et canaux)","Position
   "Components":[{"__type":"Sandbox.BoxCollider","__guid":G(),"IsTrigger":True,"Static":True,"Center":f"{(x0+L/2)*39.37:.1f},{(y0+_cell/2)*39.37:.1f},{-2.1*39.37:.1f}",
   "Scale":f"{L*39.37:.1f},{_cell*39.37:.1f},{2.2*39.37:.1f}"} for x0,y0,L in _boxes],"Children":[]}
 objs.append(water);print('water boxes',len(_boxes))
+objs.append({"__guid":G(),"Flags":0,"Name":"Cycle jour/nuit","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,
+  "Components":[{"__type":"EstuaireDayNight","__guid":G(),"DayLengthMinutes":48,"StartHour":10,"Running":True,"Hour":10}],"Children":[]})
 # Everything placed from plan coordinates goes under one anchor that re-aligns itself on the imported sector geometry.
-_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP') or o['Name'].startswith('Estuaire R') or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
+_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP','Cycle jour/nuit') or o['Name'].startswith('Estuaire R') or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
 _sb=json.load(open(SRC/'manifest.json'))['sector_bounds'];_ref='R11' if 'R11' in _sb else sorted(_sb)[0];_b=_sb[_ref]
 anchor={"__guid":G(),"Flags":0,"Name":"Ancrage Estuaire (recalage automatique)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,"NetworkMode":2,
   "Components":[{"__type":"EstuaireAnchor","__guid":G(),"ReferenceModel":f"models/estuaire/{_ref}.vmdl",
