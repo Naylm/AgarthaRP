@@ -87,6 +87,21 @@ for s,ls in plan['surfaces'].items():
         for t in tris:
             pts=[(x,y,z if k=='water' else H(x,y)+z) for x,y in t];tri(visual[s],pts,mat,uv)
             if col:tri(collision[s],pts,mat,uv)
+# Bordures : chaque surface surélevée reçoit un flanc vertical, sinon on voit le ciel entre deux niveaux.
+from shapely.geometry import Polygon as _SP
+from shapely.ops import unary_union as _SU
+_skirts=0
+for _k,_km in (('walk','stone'),('road','asphalt'),('plaza','plaza_stone'),('promenade','promenade_stone'),('park','grass'),('yard','concrete'),('parking','asphalt')):
+    _z=layers[_k][1]
+    _u=_SU([_SP(t).buffer(.01) for ls_ in plan['surfaces'].values() for t in ls_.get(_k,[]) if _SP(t).area>1e-6])
+    for _g in getattr(_u,'geoms',[_u]):
+        for _ring in [_g.exterior,*_g.interiors]:
+            _c=list(_ring.coords)
+            for _a,_b in zip(_c,_c[1:]):
+                if math.dist(_a,_b)<.05:continue
+                _za,_zb=H(*_a)+_z,H(*_b)+_z
+                polygon_strip(visual[tile((_a[0]+_b[0])/2,(_a[1]+_b[1])/2)],_a,_b,_za,_zb,min(_za,_zb)-.25,_km);_skirts+=1
+print('SKIRTS',_skirts,flush=True)
 # Lit du fleuve : fond solide sous toute l'eau, pour nager au lieu de tomber dans le vide.
 material('riverbed',(.16,.15,.11),.95,0,'soil')
 water_cells=[]
