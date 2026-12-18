@@ -150,6 +150,15 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		"street_cabinet_small" => Cloud.Model( "facepunch.street_cabinet_small" ),
 		"street_cabinet_medium" => Cloud.Model( "facepunch.street_cabinet_medium" ),
 		"wall_letter_box_body" => Cloud.Model( "facepunch.wall_letter_box_body" ),
+		"train_dv12" => Cloud.Model( "eurorp.train_dv12" ),
+		"compactcara" => Cloud.Model( "rust.compactcara" ),
+		"compactcarb" => Cloud.Model( "rust.compactcarb" ),
+		"compactcarc" => Cloud.Model( "rust.compactcarc" ),
+		"compactcard" => Cloud.Model( "rust.compactcard" ),
+		"sedana" => Cloud.Model( "rust.sedana" ),
+		"vista_car" => Cloud.Model( "facepunch.vista_car" ),
+		"vista_pickup" => Cloud.Model( "facepunch.vista_pickup" ),
+		"covered_car" => Cloud.Model( "polyhaven.covered_car" ),
 		_ => null
 	};
 }
