@@ -49,8 +49,11 @@ public sealed class EstuaireVehicle : Component
 		if ( driver is null )
 		{
 			if ( Occupied ) return;
-			if ( Input.Pressed( "use" ) && TryFindPassenger() is { } p && Measure() )
-				Enter( p );
+			var passenger = TryFindPassenger();
+			if ( passenger is null ) return;
+			Hint( $"E : prendre le volant ({Label})" );
+			if ( Input.Pressed( "use" ) && Measure() )
+				Enter( passenger );
 			return;
 		}
 
@@ -61,6 +64,7 @@ public sealed class EstuaireVehicle : Component
 		}
 
 		Drive();
+		Hint( $"{Label} · {System.MathF.Abs( speed ) / InchesPerMetre * 3.6f:0} km/h · avancer/reculer, tourner, Maj pour accélérer, E pour descendre" );
 		if ( driver.IsValid() )
 			driver.GameObject.WorldPosition = WorldPosition;
 		FollowCamera();
@@ -201,6 +205,12 @@ public sealed class EstuaireVehicle : Component
 		}
 
 		WorldPosition = next.WithZ( targetZ );
+	}
+
+	void Hint( string text )
+	{
+		var size = Screen.Size;
+		Scene.DebugOverlay.ScreenText( new Vector2( size.x * 0.5f, size.y * 0.82f ), text, 22, TextFlag.Center, Color.White );
 	}
 
 	RealTimeSince lastReport;
