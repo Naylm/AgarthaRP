@@ -23,6 +23,18 @@ public sealed partial class RpPlayer
 		.Select( x => x.door )
 		.FirstOrDefault();
 
+	/// <summary>Vrai quand une porte est à portée et plus proche que le guichet voisin : E s’adresse alors à la porte.</summary>
+	public bool PrefersDoor
+	{
+		get
+		{
+			if ( NearbyDoor is not { } door ) return false;
+			if ( NearbyStation is not { } station ) return true;
+			var self = WorldPosition.WithZ( 0 );
+			return (door.HandlePosition.WithZ( 0 ) - self).Length < (station.WorldPosition.WithZ( 0 ) - self).Length;
+		}
+	}
+
 	/// <summary>Texte d’aide affiché par le HUD local.</summary>
 	public string DoorPrompt
 	{

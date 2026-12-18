@@ -32,6 +32,8 @@ public sealed class RpDoor : Component
 	private float openness;
 
 	public string Key => string.IsNullOrWhiteSpace( DeedKey ) ? GameObject.Id.ToString() : DeedKey.Trim();
+	/// <summary>Le registre refuse les clés vides ou de plus de 64 caractères.</summary>
+	public bool HasValidKey => Key.Length <= 64;
 	public string Label => string.IsNullOrWhiteSpace( DoorName ) ? "Porte" : DoorName;
 	public bool IsOwned => OwnerResident != Guid.Empty;
 	public bool CanBeBought => Kind == DoorKind.Achetable && !IsOwned;

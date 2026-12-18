@@ -10,6 +10,7 @@ public sealed partial class ResidentRegistry
 	{
 		if ( !Networking.IsHost || account is null || !door.IsValid() ) return "Achat indisponible.";
 		if ( door.Kind != RpDoor.DoorKind.Achetable ) return "Cette porte est publique.";
+		if ( !door.HasValidKey ) return "Cette porte est mal configurée (clé de titre trop longue).";
 		if ( steam == 0 || account.Current is not { } current ) return "Crée d’abord un personnage au guichet de l’état civil.";
 		if ( !DoorDeeds.Available ) return "Le cadastre est indisponible. Préviens un administrateur.";
 		if ( door.IsOwned || DoorDeeds.Find( door.Key ) is not null ) return "Cette porte appartient déjà à quelqu’un.";

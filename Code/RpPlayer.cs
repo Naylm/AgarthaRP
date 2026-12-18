@@ -44,12 +44,12 @@ public sealed partial class RpPlayer : Component
 	protected override void OnUpdate()
 	{
 		if ( IsProxy || Employment?.MenuOpen == true ) return;
-		if ( NearbyStation is not { } point )
+		if ( Input.Pressed( "reload" ) || PrefersDoor )
 		{
 			UpdateDoorInput();
 			return;
 		}
-		if ( !Input.Pressed( "use" ) ) return;
+		if ( NearbyStation is not { } point || !Input.Pressed( "use" ) ) return;
 		if ( point.Kind == EtatCivil )
 			Scene.GetAllComponents<QuartierHud>().FirstOrDefault()?.OpenRegistry();
 		else
