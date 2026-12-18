@@ -32,7 +32,7 @@ for sx in (26.5,33.5):box(sx,PY1-.15,hq+1.4,.1,.1,2.8,'metal_dark',0,True)
 box(PX0-4,(PY0+PY1)/2,H(PX0-4,RY)+.1,8,PY1-PY0,.2,'paving',0,True)
 dress('train_dv12',35,RY,H(35,RY)+.41,0,1.0,True,4.3,long=True,street=True)
 # voitures garées sur les parkings du plan
-_CARS=['vista_car','vista_car','vista_car','vista_pickup','covered_car']
+_CARS=['vista_car','vista_car','vista_car','vista_pickup']
 from shapely.geometry import Polygon as _CP,Point as _CPt
 from shapely.ops import unary_union as _CU
 _park=_CU([_CP(t).buffer(.02) for ls_ in plan['surfaces'].values() for t in ls_.get('parking',[]) if _CP(t).area>1e-6])
@@ -49,7 +49,7 @@ for g in getattr(_park,'geoms',[_park]):
         k=-Lu/2+1.4
         while k<Lu/2-1.4:
             px,py=cx+ux*k+vx*rv,cy+uy*k+vy*rv
-            if g.buffer(-1.0).contains(_CPt(px,py)) and _cr.random()<.6:
+            if g.buffer(-1.0).contains(_CPt(px,py)) and _cr.random()<.45:
                 kind=_cr.choice(_CARS)
                 # rangées : voitures en épi perpendiculaires à l'allée ; une seule file : en long
                 yaw=math.degrees(math.atan2(uy,ux))+(90 if len(rows)>1 else 0)+_cr.choice((0,180))

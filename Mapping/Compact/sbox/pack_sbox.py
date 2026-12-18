@@ -257,8 +257,8 @@ objs+=dtobjs+[group]
 _hubs={h_:(front(h_)[0]['door'][0],front(h_)[0]['door'][1]) for h_ in ['Mairie','Gare routière','Hôpital du Levant','Gendarmerie']};_hubn={h_:0 for h_ in _hubs}
 _vcars=[(d_['x'],d_['y']) for d_ in json.load(open(SRC/'dressing.json')) if d_['kind'] in ('vista_car','vista_pickup')]
 _drivable={}
-for h_,(hx_,hy_) in _hubs.items():
-    for c_ in sorted(_vcars,key=lambda c_:(c_[0]-hx_)**2+(c_[1]-hy_)**2)[:12]:_drivable.setdefault(c_,h_)
+# Toutes les voitures de la carte sont jouables (aucune voiture de décor), rattachées au point d'arrivée le plus proche.
+for c_ in _vcars:_drivable[c_]=min(_hubs,key=lambda h_:(c_[0]-_hubs[h_][0])**2+(c_[1]-_hubs[h_][1])**2)
 veg={"__guid":G(),"Flags":0,"Name":"Végétation (catalogue s&box)","Enabled":True,"Components":[],"Children":[]}
 for dd in json.load(open(SRC/'dressing.json')):
     yaw=_m.radians(dd['yaw']) if False else dd['yaw']*3.14159265/180
