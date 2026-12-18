@@ -11,7 +11,7 @@ public sealed class EstuaireVehicle : Component
 	[Property] public string Label { get; set; } = "Voiture";
 	/// <summary>Vitesse maximale en km/h.</summary>
 	[Property] public float MaxSpeedKmh { get; set; } = 70f;
-	[Property] public float UseDistance { get; set; } = 160f;
+	[Property] public float UseDistance { get; set; } = 300f;
 	/// <summary>Inverse l'avant et l'arrière si le modèle est tourné à l'envers.</summary>
 	[Property] public bool FlipForward { get; set; }
 
@@ -89,20 +89,33 @@ public sealed class EstuaireVehicle : Component
 		return true;
 	}
 
+	/// <summary>Centre de la carrosserie au sol : point de pose d'EstuaireCloudProp tant que la voiture
+	/// n'a pas roulé, sinon centre des bornes du modèle.</summary>
+	Vector3 Centre()
+	{
+		if ( !moved && GetComponent<EstuaireCloudProp>() is { } prop && GameObject.Parent is { } parent )
+			return parent.WorldTransform.PointToWorld( prop.BasePosition );
+		var renderer = GetComponent<ModelRenderer>();
+		return renderer is not null ? renderer.Bounds.Center : WorldPosition;
+	}
+
+	bool moved;
+
 	PlayerController TryFindPassenger()
 	{
 		var local = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy && x.Enabled );
 		if ( local is null )
 			return null;
 
-		var distance = local.WorldPosition.Distance( WorldPosition );
+		// Distance au centre de la carrosserie (et non au pivot du modèle, parfois à une extrémité).
+		var distance = (local.WorldPosition - Centre()).WithZ( 0 ).Length;
 		if ( distance > UseDistance + halfLength )
 			return null;
 
 		// Seule la voiture libre la plus proche répond à la touche.
 		var nearest = Scene.GetAllComponents<EstuaireVehicle>()
 			.Where( v => !v.Occupied )
-			.OrderBy( v => v.WorldPosition.Distance( local.WorldPosition ) )
+			.OrderBy( v => v.Centre().WithZ( 0 ).Distance( local.WorldPosition.WithZ( 0 ) ) )
 			.FirstOrDefault();
 
 		return nearest == this ? local : null;
@@ -205,6 +218,7 @@ public sealed class EstuaireVehicle : Component
 		}
 
 		WorldPosition = next.WithZ( targetZ );
+		moved = true;
 	}
 
 	void Hint( string text )
