@@ -1,3 +1,5 @@
+using System;
+
 /// <summary>
 /// Décor d'Estuaire tiré du catalogue s&box (paquets cloud Facepunch et communauté).
 /// Le générateur ne connaît ni la taille ni le pivot des modèles du catalogue : ce composant
@@ -15,6 +17,10 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 	[Property] public float TargetHeight { get; set; }
 	[Property] public bool ArmToward { get; set; }
 	[Property] public bool LongAlong { get; set; }
+	/// <summary>Largeur et épaisseur voulues (m) : le modèle est alors étiré pour remplir exactement
+	/// ce gabarit (encadrements de portes ajustés à l'ouverture), grand côté dans l'axe de BaseYaw.</summary>
+	[Property] public float TargetWidth { get; set; }
+	[Property] public float TargetDepth { get; set; }
 
 	bool applied;
 
@@ -44,9 +50,28 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		var size = b.Size;
 		if ( size.z <= 0.01f ) return;
 
+		if ( TargetWidth > 0 )
+		{
+			bool alongY = size.y > size.x;
+			float sl = alongY ? size.y : size.x;
+			float ss = System.MathF.Max( alongY ? size.x : size.y, 0.01f );
+			float sw = TargetWidth * 39.37f / sl;
+			float sh = TargetHeight > 0 ? TargetHeight * 39.37f / size.z : sw;
+			float sd = TargetDepth > 0 ? TargetDepth * 39.37f / ss : sw;
+			var sc = alongY ? new Vector3( sd, sw, sh ) : new Vector3( sw, sd, sh );
+			var rot = Rotation.FromYaw( BaseYaw - (alongY ? 90f : 0f) );
+			var centre = b.Center;
+			var offset = new Vector3( centre.x * sc.x, centre.y * sc.y, b.Mins.z * sc.z );
+			LocalRotation = rot;
+			LocalScale = sc;
+			LocalPosition = BasePosition - rot * offset;
+			applied = true;
+			return;
+		}
+
 		float scale = BaseScale <= 0 ? 1f : BaseScale;
 		if ( TargetHeight > 0 )
-			scale = (TargetHeight * 39.37f / size.z).Clamp( 0.25f, 4f );
+			scale = System.Math.Clamp( TargetHeight * 39.37f / size.z, 0.25f, 4f );
 
 		float yaw = BaseYaw;
 		if ( LongAlong && size.y > size.x ) yaw -= 90f;
@@ -54,8 +79,8 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		{
 			var c = b.Center;
 			var horizontal = new Vector2( c.x, c.y );
-			if ( horizontal.Length > 0.15f * MathF.Max( size.x, size.y ) )
-				yaw -= MathF.Atan2( c.y, c.x ) * 180f / MathF.PI;
+			if ( horizontal.Length > 0.15f * System.MathF.Max( size.x, size.y ) )
+				yaw -= System.MathF.Atan2( c.y, c.x ) * 180f / System.MathF.PI;
 		}
 
 		LocalRotation = Rotation.FromYaw( yaw );
@@ -107,6 +132,24 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		"shippingcontainer04" => Cloud.Model( "facepunch.shippingcontainer04" ),
 		"shippingcontainer05" => Cloud.Model( "facepunch.shippingcontainer05" ),
 		"shippingcontainer06" => Cloud.Model( "facepunch.shippingcontainer06" ),
+		"wooden_door_frame_single_01a" => Cloud.Model( "facepunch.wooden_door_frame_single_01a" ),
+		"wooden_door_frame_single_02a" => Cloud.Model( "facepunch.wooden_door_frame_single_02a" ),
+		"wooden_door_frame_double_01a" => Cloud.Model( "facepunch.wooden_door_frame_double_01a" ),
+		"wooden_door_frame_double_02a" => Cloud.Model( "facepunch.wooden_door_frame_double_02a" ),
+		"doorframe_double_metal_a" => Cloud.Model( "facepunch.doorframe_double_metal_a" ),
+		"advertising_board" => Cloud.Model( "facepunch.advertising_board" ),
+		"advertising_board_bank" => Cloud.Model( "facepunch.advertising_board_bank" ),
+		"advertising_board_burger" => Cloud.Model( "facepunch.advertising_board_burger" ),
+		"advertising_board_orange" => Cloud.Model( "facepunch.advertising_board_orange" ),
+		"bench_table_01" => Cloud.Model( "facepunch.bench_table_01" ),
+		"tablerounda" => Cloud.Model( "facepunch.tablerounda" ),
+		"bike_rack" => Cloud.Model( "facepunch.bike_rack" ),
+		"mountainbike" => Cloud.Model( "facepunch.mountainbike" ),
+		"telephone_box" => Cloud.Model( "facepunch.telephone_box" ),
+		"star_bin" => Cloud.Model( "facepunch.star_bin" ),
+		"street_cabinet_small" => Cloud.Model( "facepunch.street_cabinet_small" ),
+		"street_cabinet_medium" => Cloud.Model( "facepunch.street_cabinet_medium" ),
+		"wall_letter_box_body" => Cloud.Model( "facepunch.wall_letter_box_body" ),
 		_ => null
 	};
 }

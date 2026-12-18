@@ -19,6 +19,7 @@ def font(size, bold=True):
 
 
 def tex_material(name, img, rough=.45, metal=0.0):
+    import unicodedata as _ud; name=''.join(ch for ch in _ud.normalize('NFKD', name) if ch.isascii() and (ch.isalnum() or ch=='_'))
     """Save a PIL image as <name>_color.png (+ flat normal/rough) and create a textured material."""
     if name in materials:
         return name

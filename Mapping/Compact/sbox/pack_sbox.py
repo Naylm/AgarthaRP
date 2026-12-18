@@ -10,7 +10,11 @@ ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
 PH={'asphalt':'asphalt_04','paving':'concrete_tiles','plaza_stone':'cobblestone_large_01','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
  'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'roof_slates_02','terracotta':'clay_roof_tiles_02',
- 'grass':'leafy_grass','soil':'leafy_grass','field':'sparse_grass','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_stucco'}
+ 'grass':'leafy_grass','soil':'leafy_grass','field':'sparse_grass','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
+ 'cream':'painted_plaster_wall','ochre':'yellow_plaster','rose':'plastered_wall_02','sage':'worn_plaster_wall','bluegrey':'grey_plaster_02','whitewash':'plastered_wall_02',
+ 'sun_yellow':'yellow_plaster','ochre_wall':'worn_plaster_wall','plaster':'plastered_wall_02','white':'plastered_wall_02',
+ 'facade_green':'worn_plaster_wall','police_blue':'grey_plaster_02','poste_yellow':'yellow_plaster','fire_red':'plastered_wall_02'}
+COLORTINT={'white','facade_green','police_blue','poste_yellow','fire_red','metal_dark','door_steel','quai_edge'}
 PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
 TINTED={'brick_dark','stone'}|PLASTER
 (MAT/'ph').mkdir(exist_ok=True)
@@ -33,6 +37,7 @@ def vmat(name,info):
         k=info.get('k',0);tc=info.get('tint') or c
         if name in TINTED and k:tint=[min(1,((1-k)+k*x)**(1/1.4)) for x in tc]
         elif name=='brick_dark':tint=[.55,.45,.42]
+        elif name in COLORTINT:tint=[min(1,x**(1/1.6)) for x in c]
         else:tint=[1,1,1]
         L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',
            f'\t"TextureColor"\t\t"materials/estuaire/ph/{slug}_color.jpg"',f'\t"TextureNormal"\t\t"materials/estuaire/ph/{slug}_normal.jpg"',
@@ -255,10 +260,15 @@ for dd in json.load(open(SRC/'dressing.json')):
     comps=[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"RenderType":"On","Tint":"1,1,1,1"}]
     if dd['solid']:comps.append({"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Static":True})
     comps.append({"__type":"EstuaireCloudProp","__guid":G(),"Kind":dd['kind'],"BasePosition":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
-                  "BaseYaw":dd['yaw'],"BaseScale":dd['scale'],"TargetHeight":dd.get('h',0),"ArmToward":dd.get('arm',False),"LongAlong":dd.get('long',False)})
+                  "BaseYaw":dd['yaw'],"BaseScale":dd['scale'],"TargetHeight":dd.get('h',0),"ArmToward":dd.get('arm',False),"LongAlong":dd.get('long',False),"TargetWidth":dd.get('w',0),"TargetDepth":dd.get('dp',0)})
     sc=dd['scale']
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":dd['kind'],"Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
       "Rotation":f"0,0,{__import__('math').sin(yaw/2):.6f},{__import__('math').cos(yaw/2):.6f}","Scale":f"{sc},{sc},{sc}","Tags":"vegetation","Enabled":True,"Components":comps})
+    if dd['kind'].startswith('street_lamp') and (_lampn:=globals().get('_lampn',0)+1) and globals().__setitem__('_lampn',_lampn) is None and _lampn%3==0:
+        lz=dd['z']+dd.get('h',5)-.7
+        veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière lampadaire","Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{lz*39.37:.1f}",
+          "Tags":"light","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"1,0.8,0.55,1","Radius":650,"Attenuation":1.5,
+          "Shadows":False,"FogMode":"Enabled","FogStrength":1}]})
 objs.append(veg)
 import math as _m
 doors=json.load(open(SRC/'doors.json'))

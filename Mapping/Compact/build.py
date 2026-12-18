@@ -187,10 +187,10 @@ dressing=[];drng=random.Random(2026)
 from shapely.geometry import Polygon as _WP,Point as _WPt
 from shapely.ops import unary_union as _wu
 _WATER=_wu([_WP(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if _WP(t).area>1e-6])
-def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False,h=0,arm=False,long=False,street=False):
+def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False,h=0,arm=False,long=False,street=False,w=0,dp=0):
     # nothing planted in or overhanging the river and canals (street furniture may stand on quays)
     if not street and _WATER.distance(_WPt(x,y))<(CROWN.get(kind,1.2)*scale+.8 if 'CROWN' in globals() else 1.5):return
-    dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid,'h':h,'arm':arm,'long':long})
+    dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid,'h':h,'arm':arm,'long':long,'w':w,'dp':dp})
 # Trees only where a real town would plant them: crown clear of facades and roads, spaced out,
 # big oaks in parks, small ones along streets and quays.
 from shapely.geometry import Polygon as _TP,Point as _TPt
@@ -319,7 +319,7 @@ def sign(rec,text,u,v,z,size,mat='paint_white'):
     x,y=rec['center'];xx,yy=transform(x,y,rec['angle'],u,v);label(text,xx,yy,z,rec['angle'],size,mat)
 def flag(bx,u,v,z0):
     bx(u,v,z0+3.5,.08,.08,7.0,'metal_rail')
-    for k,m in enumerate(['flag_blue','white','flag_red']):bx(u+.35+k*.5,v,z0+6.4,.5,.03,1.0,m)
+    for k,m in enumerate(['flag_blue','canopy_white','flag_red']):bx(u+.35+k*.5,v,z0+6.4,.5,.03,1.0,m)
 def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
     use=rec['use'];front=-d/2
     if use=='civic' and rec['name']=='Mairie':
@@ -678,6 +678,7 @@ for p in plan['placements']:
         xx=p['x']+1.2*math.cos(p['angle']);yy=p['y']+1.2*math.sin(p['angle'])
         q=_tnp(_roads,_TPt(xx,yy))[0];dress('old_bench',xx,yy,p['z'],math.degrees(math.atan2(q.y-yy,q.x-xx))+90,1,True,.9,long=True,street=True)
 exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
+exec(compile((ROOT/'dressing_extra.py').read_text(),'dressing_extra.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
