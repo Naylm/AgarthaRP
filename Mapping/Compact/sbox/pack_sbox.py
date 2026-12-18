@@ -8,8 +8,34 @@ SCALE=39.37
 mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
+PH={'asphalt':'asphalt_02','paving':'pavement_02','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
+ 'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'roof_slates_02','terracotta':'clay_roof_tiles_02',
+ 'grass':'leafy_grass','soil':'leafy_grass','field':'sparse_grass','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_stucco'}
+PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
+TINTED={'brick_dark','stone'}|PLASTER
+(MAT/'ph').mkdir(exist_ok=True)
 def vmat(name,info):
     c=info['color'];imgs=info['imgs']
+    slug=PH.get(name) or ('painted_plaster_wall' if name in PLASTER else None)
+    if slug:
+        for suf in ('color','normal','rough'):shutil.copy(f'/tmp/phcache/{slug}_{suf}.jpg',MAT/'ph'/f'{slug}_{suf}.jpg')
+        k=info.get('k',0);tc=info.get('tint') or c
+        if name in TINTED and k:tint=[min(1,((1-k)+k*x)**(1/1.4)) for x in tc]
+        elif name=='brick_dark':tint=[.55,.45,.42]
+        else:tint=[1,1,1]
+        L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',
+           f'\t"TextureColor"\t\t"materials/estuaire/ph/{slug}_color.jpg"',f'\t"TextureNormal"\t\t"materials/estuaire/ph/{slug}_normal.jpg"',
+           f'\t"TextureRoughness"\t\t"materials/estuaire/ph/{slug}_rough.jpg"','\t"g_flModelTintAmount"\t\t"1.000000"',
+           '\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"'%tuple(tint),'\t"g_flMetalness"\t\t"0.000000"','\t"g_flRoughnessScaleFactor"\t\t"1.000000"',
+           '\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[1.000 1.000]"','}']
+        (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n');return
+    if name.startswith('glass'):
+        srgb=tuple(int(round(255*min(1,x)**(1/2.2))) for x in c)
+        Image.new('RGB',(4,4),srgb).save(MAT/'solid'/f'{name}_color.png');Image.new('RGB',(4,4),(90,90,90)).save(MAT/'solid'/'glass_trans.png')
+        L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',
+           f'\t"TextureColor"\t\t"materials/estuaire/solid/{name}_color.png"','\t"TextureTranslucency"\t\t"materials/estuaire/solid/glass_trans.png"',
+           '\t"g_flOpacityScale"\t\t"0.450000"','\t"TextureRoughness"\t\t"[0.080000 0.080000 0.080000 0.000000]"','\t"g_flMetalness"\t\t"0.200000"','}']
+        (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n');return
     if imgs:
         base=imgs[0].split('_color')[0]
         col=f'materials/estuaire/{base}_color.png';nrm=f'materials/estuaire/{base}_normal.png';rgh=f'materials/estuaire/{base}_rough.png'

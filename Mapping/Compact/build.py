@@ -317,22 +317,33 @@ def fuel_station(rec,index):
     entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':sw,'d':sd,'door':[round(dx,3),round(dy,3),round(base,3)],'width':dw,'height':2.4})
     counts['accessible']+=1
 
-STEP_RUN=.27
-def stair_flight(b,c,u,v0,v1,z0,z1,width,mat='stone'):
-    """Straight flight from (v0,z0) to (v1,z1) along local y; visual steps, smooth ramp collision."""
-    nsteps=max(2,round((z1-z0)/.18));rise=(z1-z0)/nsteps;run=(v1-v0)/nsteps
+STEP_RISE=.17;STEP_RUN=.28
+def bar_yz(b,u,p0,p1,t,mat):
+    """Square bar of half-size t between (v,z) points p0,p1 at fixed local u."""
+    (v0,z0),(v1,z1)=p0,p1;dv,dz=v1-v0,z1-z0;L=math.hypot(dv,dz) or 1;nv,nz=-dz/L*t,dv/L*t
+    a=len(b.v)
+    for (vv,zz) in ((v0,z0),(v1,z1)):
+        for su,sn in ((-1,-1),(1,-1),(1,1),(-1,1)):b.v.append((u+su*t,vv+sn*nv,zz+sn*nz))
+    for f in [(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(0,3,2,1),(4,5,6,7)]:b.face([a+i for i in f],mat)
+def stair_flight(b,c,u,v_start,direction,z0,z1,width,rail_u=None,mat='stone'):
+    """Real steps (rise ~17 cm, tread 28 cm) from v_start along direction (+1/-1); returns end v."""
+    nsteps=max(2,round((z1-z0)/STEP_RISE));rise=(z1-z0)/nsteps;run=STEP_RUN*direction
     for k in range(nsteps):
-        vv=v0+run*(k+.5);top=z0+rise*(k+1)
-        b.box(u,vv,(top+z0)/2 if k<3 else top-.11,width,abs(run)+.01,(top-z0) if k<3 else .22,mat)
-        b.box(u,vv,top+.004,width,abs(run)+.012,.008,'floor_dark')
-    # stringer under the flight
+        vv=v_start+run*(k+.5);top=z0+rise*(k+1)
+        b.box(u,vv,top-rise/2,width,STEP_RUN+.005,rise,mat)
+        b.box(u,vv+run*.45,top+.004,width,.03,.008,'metal_dark')  # nosing
+        c.box(u,vv,top-rise/2,width,STEP_RUN+.005,rise,'concrete')
+    v_end=v_start+run*nsteps
+    # sloped soffit under the flight
     a=len(b.v);hw=width/2
-    for uu in (u-hw,u+hw):b.v.extend([(uu,v0,z0),(uu,v1,z1),(uu,v1,z1-.35),(uu,v0+(v1-v0)*.12,z0)])
-    b.face([a,a+1,a+2,a+3],'concrete');b.face([a+7,a+6,a+5,a+4],'concrete')
-    # collision ramp (prism)
-    a=len(c.v)
-    for uu in (u-hw,u+hw):c.v.extend([(uu,v0,z0),(uu,v1,z1),(uu,v1,z0)])
-    c.face([a,a+1,a+2],'concrete');c.face([a+5,a+4,a+3],'concrete');c.face([a,a+3,a+4,a+1],'concrete');c.face([a+1,a+4,a+5,a+2],'concrete');c.face([a,a+2,a+5,a+3],'concrete')
+    for uu in (u-hw,u+hw):b.v.extend([(uu,v_start,z0),(uu,v_end,z1-rise),(uu,v_end,z1-rise-.22),(uu,v_start+run*1.2,z0)])
+    b.face([a,a+1,a+2,a+3],'concrete');b.face([a+7,a+6,a+5,a+4],'concrete');b.face([a+3,a+2,a+6,a+7],'int_white')
+    if rail_u is not None:
+        # handrail at 0.9 m with balusters every second step
+        for k in range(0,nsteps,2):
+            vv=v_start+run*(k+.5);top=z0+rise*(k+1);b.box(rail_u,vv,top+.45,.035,.035,.9,'metal_dark');c.box(rail_u,vv,top+.45,.05,.05,.9,'concrete')
+        bar_yz(b,rail_u,(v_start,z0+rise+.9),(v_end,z1+.9),.03,'wood')
+    return v_end
 def wall_holes(bx,axis,pos,span0,span1,z0,z1,holes,hz0,hz1,t,mat):
     """Wall slab with rectangular window holes; axis 'x' = wall along local x at y=pos."""
     def piece(a0,a1,zz0,zz1):
@@ -365,13 +376,13 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
         for side in (-1,1):wall_holes(lambda *a:b.box(*a[:7]),'y',side*(w/2-.33),-d/2+.3,d/2-.3,z0,z1-.26,sy,zz-.86,zz+.86,.02,wall)
         for face in (-1,1):
             for cc,wd in fx:bx(cc,face*(d/2-.14),zz-.9,wd,t+.06,.05,'stone')
-    # stairwell: two lanes along the right wall, alternating direction, landings at both ends
+    # stairwell: two lanes along the right wall, alternating direction, real steps, landings at both ends
     lw=1.1;uA=w/2-.34-lw/2;uB=uA-lw;inner=uB-lw/2
-    land=1.2;vf=-d/2+.34+land;vb=d/2-.34-land
+    vb=d/2-.34-1.2;holes={}
     for k in range(n-1):
-        z0,z1=levels[k],levels[k+1]
-        if k%2==0:stair_flight(b,c,uA,vf,vb,z0,z1,lw)
-        else:stair_flight(b,c,uB,vb,vf,z0,z1,lw)
+        z0,z1=levels[k],levels[k+1];L=max(2,round((z1-z0)/STEP_RISE))*STEP_RUN
+        if k%2==0:stair_flight(b,c,uA,vb-L,1,z0,z1,lw,rail_u=uA-lw/2+.06);holes[k+1]=(uA,vb-L,vb)
+        else:stair_flight(b,c,uB,vb,-1,z0,z1,lw,rail_u=inner+.06);holes[k+1]=(uB,vb-L,vb)
     # floors/ceilings: slab top at each level, hole over the flight arriving from below
     floormat=rr.choice(['parquet','floor_tile','parquet'])
     for k in range(1,n+1):
@@ -382,9 +393,9 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
                 if not top:b.box((max(u0,-w/2+.34)+min(u1,w/2-.34))/2,(max(v0,-d/2+.31)+min(v1,d/2-.31))/2,z+.006,min(u1,w/2-.34)-max(u0,-w/2+.34),min(v1,d/2-.31)-max(v0,-d/2+.31),.012,floormat)
         U0,U1,V0,V1=-w/2+.3,w/2-.3,-d/2+.28,d/2-.28
         if top:slab(U0,U1,V0,V1);continue
-        lane=uA if (k-1)%2==0 else uB
+        lane,vf,vbb=holes[k]
         h0,h1=lane-lw/2,lane+lw/2
-        slab(U0,h0,V0,V1);slab(h1,U1,V0,V1);slab(h0,h1,V0,vf);slab(h0,h1,vb,V1)
+        slab(U0,h0,V0,V1);slab(h1,U1,V0,V1);slab(h0,h1,V0,vf);slab(h0,h1,vbb,V1)
         # one partition with a doorway on some floors, kept clear of the stairwell
         if rr.random()<.6 and d>11:
             pv=rr.uniform(-d*.1,d*.2);gap=rr.uniform(-w/2+2,inner-1.5);t2=.14
@@ -393,8 +404,8 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
             bx(gap,pv,z+2.15+(fh-.26-2.15)/2,1.0,t2,fh-.26-2.15,wall,True)
         # guard rails: room side of the stairwell and lane divider beside the hole
         for uu in (inner,):
-            bx(uu,(vf+vb)/2,z+.5,.06,vb-vf,1.0,'metal_rail',True)
-        bx((h0 if lane==uA else h1),(vf+vb)/2,z+.5,.05,vb-vf,1.0,'metal_rail',True)
+            bx(uu,(vf+vbb)/2,z+.5,.06,vbb-vf,1.0,'metal_rail',True)
+        bx((h0 if lane==uA else h1),(vf+vbb)/2,z+.5,.05,vbb-vf,1.0,'metal_rail',True)
     return inner
 
 def building(rec,index):
@@ -410,13 +421,14 @@ def building(rec,index):
     # Elevate grade against sloped outskirts; foundations continue down so buildings don't float.
     corners=[H(*transform(x,y,rot,u,v)) for u in [-w/2,w/2] for v in [-d/2,d/2]]
     base=max(corners)+.14 if accessible else max(corners)+.11;bottom=min(corners)-.2
-    gh=4.4 if industrial else (3.15 if house else 3.75);fh=3.0 if house else 3.25;ht=gh+(n-1)*fh
+    shopfront=use in ('commerce','cafe','pharmacy','bakery','bank','post','civic','police','gendarmerie','hospital','school','market','theatre','hotel','community')
+    gh=4.4 if industrial else (3.5 if shopfront else 2.96);fh=2.96;ht=gh+(n-1)*fh
     b=Batch();c=Batch()
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
         b.box(u,v,z,ww,dd,hh,m,tileuv)
         if coll:c.box(u,v,z,ww,dd,hh,m,tileuv)
     bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
-    doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.42
+    doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.15
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
     if stair:
         limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr)
