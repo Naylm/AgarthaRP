@@ -1,32 +1,5 @@
 using System;
 
-public sealed record AccountEntry( DateTime At, string Reason, int CashChange, int BankChange );
-
-public sealed record Resident( Guid Id, string First, string Last, string Outfit, string JobId, int Cash, DateTime Registered )
-{
-	public int Bank { get; init; }
-	public bool Parcel { get; init; }
-	public bool ToCafe { get; init; }
-	public AccountEntry[] History { get; init; } = [];
-
-	public Resident Record( string reason, int cash, int bank ) => this with
-	{
-		Cash = checked(Cash + cash), Bank = checked(Bank + bank),
-		History = History.TakeLast( 99 ).Append( new AccountEntry( DateTime.UtcNow, reason, cash, bank ) ).ToArray()
-	};
-}
-public sealed record ResidentAccount( int Schema, long Revision, Guid Active, Resident[] People )
-{
-	[System.Text.Json.Serialization.JsonIgnore]
-	public Resident Current => People.FirstOrDefault( p => p.Id == Active );
-	public static ResidentAccount Empty => new( 1, 0, Guid.Empty, [] );
-
-	public ResidentAccount Update( Resident person ) => this with
-	{
-		People = People.Select( existing => existing.Id == person.Id ? person : existing ).ToArray()
-	};
-}
-
 public static class ResidentStore
 {
 	public const string Folder = "darkrp-residents";
@@ -50,9 +23,7 @@ public static class ResidentStore
 				continue;
 			}
 			if ( entry?.Schema > 1 ) throw new InvalidOperationException( "Version du registre plus récente que le serveur." );
-			if ( entry?.Schema != 1 || entry.Revision <= 0 || entry.Revision % 2 != i || entry.People is not { Length: > 0 and <= 6 }
-				|| entry.People.Any( p => p is null || p.Id == Guid.Empty || p.Cash < 0 || p.Bank < 0 || p.History is null || !ValidName( p.First ) || !ValidName( p.Last ) )
-				|| entry.People.Select( p => p.Id ).Distinct().Count() != entry.People.Length || entry.Current is null )
+			if ( entry?.IsValidCopy( i ) != true )
 			{
 				Log.Warning( $"Registre RP · copie {i} invalide." );
 				continue;
@@ -79,8 +50,5 @@ public static class ResidentStore
 		return saved;
 	}
 
-	public static bool ValidName( string name ) => name is { Length: >= 2 and <= 24 }
-		&& char.IsLetter( name[0] ) && char.IsLetter( name[^1] )
-		&& name.All( c => char.IsLetter( c ) || c is ' ' or '-' or '\'' or '’' )
-		&& !name.Zip( name.Skip( 1 ), (a,b) => !char.IsLetter( a ) && !char.IsLetter( b ) ).Any( repeat => repeat );
+	public static bool ValidName( string name ) => Resident.ValidName( name );
 }

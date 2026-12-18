@@ -14,3 +14,13 @@ Résultats de la session sur Downtown avant rapprochement GitHub : création et 
 Les 69 fichiers de ressources repris de GitHub ont été comparés aux empreintes du manifeste source. Les tests de charge, les tests bancaires avec deux vrais clients, le crash réel du processus, la restauration sur le VPS et le contrôle multi-résolutions restent à exécuter.
 
 Après récupération des six branches, une nouvelle instance s&box 26.12.17 a compilé le jeu et le module éditeur avec zéro erreur et zéro avertissement. Le test du registre a reproduit les soldes 347/60 et la récupération 8 → 7. Il a aussi refusé l’écriture d’une ancienne révision. Après un redémarrage du mode Play, le test `Tests/inventory.cs` a confirmé les touches 1–6, le bouclage de la molette dans les deux sens, un écart nul entre la prise en main et l’objet et les trois relais décorés.
+
+## Tests .NET de l’économie
+
+Les règles d’argent sans dépendance au moteur (`Code/Economy/Money.cs`, `Code/Characters/Resident.cs`, catalogue des métiers) sont testées hors de l’éditeur, et automatiquement par GitHub Actions à chaque modification.
+
+```bash
+dotnet run --configuration Release --project Tests/AgarthaRP.Core.Tests/AgarthaRP.Core.Tests.csproj
+```
+
+Couvert : crédits et montants invalides, plafond de 100 000 000 crédits par solde, dépôt et retrait sans création d’argent, mouvements sans effet de bord sur l’état d’origine, historique borné à 100 lignes, dépassement arithmétique, noms de personnage, refus des copies de sauvegarde corrompues, aller-retour JSON du registre, cohérence du catalogue des métiers. Le stockage disque (`ResidentStore`) et le réseau restent couverts par `Tests/residents.cs` dans l’éditeur.

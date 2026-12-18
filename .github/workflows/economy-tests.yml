@@ -1,0 +1,29 @@
+name: Tests économie
+on:
+  push:
+    paths:
+      - "Code/Economy/**"
+      - "Code/Characters/Resident.cs"
+      - "Code/Jobs/JobDefinition.cs"
+      - "Code/Jobs/JobConfig.cs"
+      - "Tests/AgarthaRP.Core.Tests/**"
+      - ".github/workflows/economy-tests.yml"
+  pull_request:
+    paths:
+      - "Code/Economy/**"
+      - "Code/Characters/Resident.cs"
+      - "Code/Jobs/JobDefinition.cs"
+      - "Code/Jobs/JobConfig.cs"
+      - "Tests/AgarthaRP.Core.Tests/**"
+      - ".github/workflows/economy-tests.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet run --configuration Release --project Tests/AgarthaRP.Core.Tests/AgarthaRP.Core.Tests.csproj
