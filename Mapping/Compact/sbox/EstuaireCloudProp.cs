@@ -155,6 +155,7 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		"compactcarb" => Cloud.Model( "rust.compactcarb" ),
 		"compactcarc" => Cloud.Model( "rust.compactcarc" ),
 		"compactcard" => Cloud.Model( "rust.compactcard" ),
+		"old_window" => Cloud.Model( "facepunch.old_window" ),
 		"sedana" => Cloud.Model( "rust.sedana" ),
 		"vista_car" => Cloud.Model( "facepunch.vista_car" ),
 		"vista_pickup" => Cloud.Model( "facepunch.vista_pickup" ),

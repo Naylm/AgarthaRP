@@ -65,7 +65,7 @@ for m in materials.values():
             if '_color' not in path.name:node.image.colorspace_settings.name='Non-Color'
 (OUT/'models').mkdir(exist_ok=True);(OUT/'props').mkdir(exist_ok=True)
 props=catalogue()
-visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter()
+visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[]
 def tile(x,y):return f'R{int((x+1500)//500)}{int((y+1250)//500)}'
 def H(x,y):
     r=max(abs(x)*.86,abs(y))
@@ -582,10 +582,14 @@ def building(rec,index):
             if house or historic:
                 winw=min(w/divide*.68,1.65);winh=1.6 if house else 1.95
             else:winw=min(w/divide*.86,2.5);winh=2.35
-            bx(xx,yy,1.65,winw+.18,.15,winh+.19,'metal_dark')
-            bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
-            for dx in [-winw*.44,0,winw*.44]:bx(xx+dx,yy+face*.15,1.65,.048,.045,winh,'wood')
-            bx(xx,yy+face*.15,1.65+.23*winh,winw,.05,.058,'wood')
+            if face==-1 and (house or historic):
+                wx,wy=transform(x,y,rot,xx,yy+face*.14);cat_windows.append((wx,wy,base+1.65-(winh+.19)/2,math.degrees(rot),winw+.18,winh+.19))
+                bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
+            else:
+                bx(xx,yy,1.65,winw+.18,.15,winh+.19,'metal_dark')
+                bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
+                for dx in [-winw*.44,0,winw*.44]:bx(xx+dx,yy+face*.15,1.65,.048,.045,winh,'wood')
+                bx(xx,yy+face*.15,1.65+.23*winh,winw,.05,.058,'wood')
             if historic:bx(xx,yy+face*.12,1.65-winh/2-.05,winw+.40,.25,.13,'stone')
     if not accessible:bx(0,-d/2-.05,doorh/2,doorw,.13,doorh,'wood' if historic or house else 'metal_dark')
     for side in [-1,1]:bx(side*(doorw/2+.13),-d/2-.08,doorh/2,.21,.23,doorh,'stone')
@@ -632,10 +636,14 @@ def building(rec,index):
                 if stair:
                     for su in (-1,1):bx(xx+su*(ww/2+.05),yy+face*.025,zz,.1,.14,1.98,'metal_dark')
                     for sz in (-1,1):bx(xx,yy+face*.025,zz+sz*.94,ww+.2,.14,.1,'metal_dark')
+                elif face==-1 and use in ('housing','house','commerce','cafe','bakery','pharmacy','hotel') :
+                    # vraie fenêtre du catalogue s&box (facepunch.old_window) ajustée à la baie
+                    wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot),ww+.2,1.98))
                 else:bx(xx,yy+face*.025,zz,ww+.2,.14,1.98,'metal_dark')
                 bx(xx,yy+face*.115,zz,ww,.075,1.75,'glass_light' if (j+level)%7==0 else 'glass_blue')
-                bx(xx,yy+face*.17,zz,.056,.05,1.75,'cream')
-                bx(xx,yy+face*.17,zz+.31,ww,.05,.054,'cream')
+                if not(face==-1 and not stair and use in ('housing','house','commerce','cafe','bakery','pharmacy','hotel')):
+                    bx(xx,yy+face*.17,zz,.056,.05,1.75,'cream')
+                    bx(xx,yy+face*.17,zz+.31,ww,.05,.054,'cream')
                 if historic:
                     bx(xx,yy+face*.16,zz-.99,ww+.37,.25,.15,'stone')
                     if (index+j)%4==0:

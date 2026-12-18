@@ -37,3 +37,5 @@ for idx,bb in enumerate(plan['buildings']):
         if _free(ax,ay,.9):
             dress(('advertising_board','advertising_board_bank','advertising_board_burger','advertising_board_orange')[idx%4],ax,ay,H(ax,ay)+.17,yaw+90,1.0,True,2.6,long=True,street=True);boards+=1
 print('EXTRA DRESSING',{'frames':frames,'terraces':terr,'racks':racks,'cabinets':cabs,'boards':boards})
+for wx,wy,wz,wyaw,wwid,wh in cat_windows:dress('old_window',wx,wy,wz,wyaw,1.0,False,wh,street=True,w=wwid,dp=.2)
+print('CATALOGUE WINDOWS',len(cat_windows))
