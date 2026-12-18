@@ -181,21 +181,30 @@ def try_build(r,t,side,w,d,use,n,name=None,extra=0):
     if not land.Contains(fp) or fp.Intersects(blocked):return False
     if any(fp.Intersects(g) for k in buckets(fp) for g in occup[k]):return False
     for k in buckets(fp):occup[k].append(fp)
-    rec={'name':name or f'{r["district"]} {len(building_list)+1:03d}','use':use,'district':r['district'],'center':[round(bx,3),round(by,3)],'w':round(w,2),'d':round(d,2),'angle':round(rot,6),'floors':n,'road':r['name'],'style':rng.choice(['cream','stone','brick','plaster'])}
-    if use in ('industrial','garage','showroom','fire','supermarket','port'):rec['style']=rng.choice(['brick','grey','metal_skin'])
+    rec={'name':name or f'{r["district"]} {len(building_list)+1:03d}','use':use,'district':r['district'],'center':[round(bx,3),round(by,3)],'w':round(w,2),'d':round(d,2),'angle':round(rot,6),'floors':n,'road':r['name'],'style':rng.choice(FACADES)}
+    if use in ('industrial','garage','showroom','fire','supermarket','port','mechanic','fuel'):rec['style']=rng.choice(['brick','grey','metal_skin','brick_dark','bluegrey'])
     building_list.append(rec);positions.append((bx,by));return True
+FACADES=['cream','stone','brick','plaster','ochre','rose','sage','bluegrey','whitewash','sun_yellow','brick_dark','cream','stone']
 # Important RP spaces are placed first, target their own suitable road and approximate point.
 major=[
- ('Hôtel de ville','civic',3,29,25,'Rue de la Bourse',(-390,350)),
+ ('Mairie','civic',3,29,25,'Rue de la Bourse',(-390,350)),
  ('Banque du Fleuve','bank',4,24,17,'Rue des Carmes',(-420,350)),
  ('Palais de justice','civic',3,34,25,'Boulevard des Horizons',(-450,800)),
  ('Hôpital du Levant','hospital',4,27,14,'Avenue de l’Île',(400,-140)),
- ('Commissariat central','police',3,32,24,'Montée des Cèdres',(240,480)),
+ ('Commissariat de police','police',3,32,24,'Montée des Cèdres',(240,480)),
  ('Caserne des pompiers','fire',1,32,22,'Rue de la Gare',(0,-750)),
  ('Gare routière','station',2,42,19,'Cours des Tilleuls',(-15,480)),
  ('Marché des Verriers','market',2,26,18,'Quai des Verriers',(-550,180)),
  ('Agartha Motors','showroom',1,37,23,'Rue de la Roseraie',(880,-520)),
- ('Station-service du Sud','garage',1,25,16,'Route des Maraîchers',(570,-620)),
+ ('Station-service du Sud','fuel',1,34,28,'Route des Maraîchers',(570,-620)),
+ ('Gendarmerie','gendarmerie',2,30,22,'Rue de la Gare',(8,-560)),
+ ('Garage du Pont','mechanic',1,26,18,'Rue des Halles Sud',(256,-571)),
+ ('Garage des Cèdres','mechanic',1,24,17,'Montée des Cèdres',(420,560)),
+ ('Station-service du Nord','fuel',1,34,28,'Route de la Prairie',(520,420)),
+ ('École des Tilleuls','school',2,36,20,'Rue des Jardins',(-150,640)),
+ ('Bureau de poste','post',2,20,15,'Rue des Arts',(-314,275)),
+ ('Pharmacie du Fleuve','pharmacy',3,14,13,'Quai des Verriers',(-200,130)),
+ ('Boulangerie des Halles','bakery',3,13,12,'Rue de la Bourse',(60,330)),
  ('Supermarché des Aulnes','supermarket',1,38,25,'Route de la Prairie',(600,350)),
  ('Ateliers de l’Estuaire','port',1,19,11,'Avenue de l’Île',(-440,-170)),
  ('Logistique des Fonderies','industrial',1,48,28,'Route des Chantiers',(-680,-530)),
@@ -255,7 +264,7 @@ for block in polygon_parts(blocks):
             fp=oriented(xx,yy,ww+3,dd+3,angle)
             if not inner.Contains(fp) or fp.Intersects(blocked) or any(fp.Intersects(g) for k in buckets(fp) for g in occup[k]):continue
             for k in buckets(fp):occup[k].append(fp)
-            building_list.append({'name':f'Cour des Arcades {len(building_list)+1:03d}','use':'courtyard','district':'Centre historique','center':[round(xx,3),round(yy,3)],'w':round(ww,2),'d':round(dd,2),'angle':round(angle,6),'floors':rng.choice([3,4,5]),'road':'Cour intérieure','style':rng.choice(['cream','stone','plaster'])});added+=1
+            building_list.append({'name':f'Cour des Arcades {len(building_list)+1:03d}','use':'courtyard','district':'Centre historique','center':[round(xx,3),round(yy,3)],'w':round(ww,2),'d':round(dd,2),'angle':round(angle,6),'floors':rng.choice([3,4,5]),'road':'Cour intérieure','style':rng.choice(['cream','stone','plaster','ochre','rose','whitewash'])});added+=1
             if added>=min(5,int(area/5000)):break
     # Urban courtyards, pocket gardens and usable open land. A setback means no road clipping.
     # No fake box perimeter: use the enclosed polygon shapefile itself.

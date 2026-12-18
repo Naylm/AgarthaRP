@@ -14,7 +14,7 @@ bpy.ops.wm.open_mainfile(filepath=str(PILOT/'quarter.blend'))
 scene=bpy.context.scene
 for o in list(scene.objects):bpy.data.objects.remove(o,do_unlink=True)
 materials={m.name:m for m in bpy.data.materials}
-def material(n,c,r=.75,m=0,tex=None):
+def material(n,c,r=.75,m=0,tex=None,k=.22):
     if n in materials:return
     a=bpy.data.materials.new(n);a.use_nodes=True;a.diffuse_color=(*c,1);p=a.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=m
     if tex:
@@ -25,7 +25,7 @@ def material(n,c,r=.75,m=0,tex=None):
                 if node.type!='TEX_IMAGE':continue
                 suffix=node.image.name.lower();dst=a.node_tree.nodes.new('ShaderNodeTexImage');dst.image=node.image
                 if '_color' in suffix:
-                    mix=a.node_tree.nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=.22;mix.inputs[2].default_value=(*c,1);a.node_tree.links.new(dst.outputs['Color'],mix.inputs[1]);a.node_tree.links.new(mix.outputs[0],p.inputs['Base Color'])
+                    mix=a.node_tree.nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=k;mix.inputs[2].default_value=(*c,1);a.node_tree.links.new(dst.outputs['Color'],mix.inputs[1]);a.node_tree.links.new(mix.outputs[0],p.inputs['Base Color'])
                 elif '_normal' in suffix:
                     nd=a.node_tree.nodes.new('ShaderNodeNormalMap');nd.inputs['Strength'].default_value=.35;a.node_tree.links.new(dst.outputs['Color'],nd.inputs['Color']);a.node_tree.links.new(nd.outputs[0],p.inputs['Normal'])
     materials[n]=a
@@ -37,6 +37,19 @@ for n,c,r,m,t in [
  ('metal_rail',(.16,.18,.19),.38,.75,None),('glass_tint',(.12,.25,.30),.22,.25,None),('facade_green',(.20,.29,.19),.65,0,None),
  ('red_boat',(.43,.11,.08),.5,.1,None),('sand',(.56,.49,.35),.9,0,None),('lamp',(.82,.73,.49),.3,0,None)
 ]:material(n,c,r,m,t)
+# v0.5: strongly tinted facade renders, interior finishes and civic colours.
+for n,c,r,m,t in [
+ ('rose',(.86,.60,.54),.82,0,'plaster'),('sage',(.60,.69,.53),.82,0,'plaster'),('bluegrey',(.53,.61,.68),.8,0,'plaster'),
+ ('whitewash',(.97,.96,.92),.82,0,'plaster'),('sun_yellow',(.94,.77,.40),.82,0,'plaster'),('ochre_wall',(.80,.55,.30),.82,0,'plaster'),
+ ('brick_dark',(.42,.22,.17),.8,0,'brick'),
+ ('int_white',(.95,.94,.90),.88,0,'plaster'),('int_beige',(.87,.78,.63),.88,0,'plaster'),('int_blue',(.68,.77,.84),.88,0,'plaster'),
+ ('int_green',(.72,.81,.68),.88,0,'plaster'),('int_rose',(.90,.76,.72),.88,0,'plaster'),
+ ('floor_tile',(.86,.84,.80),.45,0,'paving'),('floor_dark',(.36,.34,.32),.6,0,'concrete'),('parquet',(.62,.42,.25),.55,0,'wood'),
+]:material(n,c,r,m,t,.85)
+for n,c,r,m in [('police_blue',(.04,.10,.33),.45,0),('fire_red',(.60,.04,.03),.42,0),('sign_green',(.03,.45,.18),.45,0),
+ ('flag_blue',(.0,.13,.52),.7,0),('flag_red',(.78,.04,.09),.7,0),('canopy_white',(.90,.91,.93),.4,.1),('shutter_blue',(.17,.32,.52),.6,0),
+ ('shutter_red',(.47,.12,.09),.6,0),('awning_blue',(.14,.30,.55),.7,0),('awning_orange',(.85,.42,.10),.7,0),('clock_face',(.95,.94,.88),.5,0),
+ ('door_steel',(.42,.45,.47),.45,.6),('neon_cross',(.05,.8,.25),.3,0)]:material(n,c,r,m)
 # Distinct water shading: procedural micro-wave normal; simple opaque visual river, no gameplay water.
 wa=materials['water'];node=wa.node_tree.nodes;links=wa.node_tree.links;p=node.get('Principled BSDF')
 noise=node.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=8;noise.inputs['Detail'].default_value=3
@@ -167,12 +180,149 @@ def mansard(b,w,d,z,rise,m):
     temp=Batch();hip(temp,w*.78,d*.66,z+rise*.69,rise*.31,m);b.add(temp)
 def transform(x,y,rot,u,v):
     return x+math.cos(rot)*u-math.sin(rot)*v,y+math.sin(rot)*u+math.cos(rot)*v
+
+SIGNS={'civic':None,'police':'POLICE','gendarmerie':'GENDARMERIE','fire':'POMPIERS','hospital':'URGENCES','school':'ÉCOLE','post':'BUREAU DE POSTE','mechanic':'GARAGE','pharmacy':'PHARMACIE','bakery':'BOULANGERIE','bank':'BANQUE'}
+SHOPS=[('BOULANGERIE','awning_orange'),('PHARMACIE','sign_green'),('TABAC PRESSE','red'),('BOUCHERIE','red_boat'),('COIFFURE','awning_blue'),
+ ('ÉPICERIE','facade_green'),('FLEURISTE','sage'),('LIBRAIRIE','shutter_blue'),('RESTAURANT','red_boat'),('BAR','sign_blue'),('OPTIQUE','awning_blue'),
+ ('PRESSING','canopy_white'),('PIZZERIA','awning_orange'),('AGENCE IMMOBILIÈRE','police_blue'),('CORDONNERIE','wood'),('SUPÉRETTE','sign_green'),('LAVERIE','awning_blue'),('KEBAB','awning_orange')]
+CAFES=[('CAFÉ','red_boat'),('BRASSERIE','facade_green'),('BAR','sign_blue'),('SALON DE THÉ','rose')]
+def interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr):
+    """Unfurnished, varied ground-floor shells: finishes and partitions only."""
+    use=rec['use']
+    wall=rr.choice(['int_white','int_beige','int_blue','int_green','int_rose','int_white'])
+    floor='floor_dark' if industrial else ('floor_tile' if use in ('commerce','cafe','hospital','pharmacy','bakery','police','gendarmerie','post','bank','civic','market','supermarket') else rr.choice(['parquet','floor_tile','parquet']))
+    if industrial:wall='int_white' if rr.random()<.5 else 'concrete'
+    bx(0,0,.01,w-.66,d-.66,.02,floor)
+    ih=gh-.28
+    # lining on the inside of the shell so rooms do not show the street render
+    for side in (-1,1):bx(side*(w/2-.34),0,ih/2,.02,d-.66,ih,wall)
+    bx(0,d/2-.3,ih/2,w-.66,.02,ih,wall)
+    for side in (-1,1):
+        seg=(w-doorw)/2-.33;bx(side*(doorw/2+seg/2),-d/2+.3,ih/2,seg,.02,ih,wall)
+    if industrial:return
+    layout=index%5
+    dw=1.0;t=.14
+    def wall_x(v,u0,u1,gap_u):
+        # wall along x at local y=v, from u0 to u1, with a doorway centred on gap_u
+        for a,b_ in [(u0,gap_u-dw/2),(gap_u+dw/2,u1)]:
+            if b_-a>.2:bx((a+b_)/2,v,ih/2,b_-a,t,ih,wall,True)
+        bx(gap_u,v,(ih+2.15)/2,dw,t,ih-2.15,wall,True)
+    def wall_y(u,v0,v1,gap_v):
+        for a,b_ in [(v0,gap_v-dw/2),(gap_v+dw/2,v1)]:
+            if b_-a>.2:bx(u,(a+b_)/2,ih/2,t,b_-a,ih,wall,True)
+        bx(u,gap_v,(ih+2.15)/2,t,dw,ih-2.15,wall,True)
+    u0,u1=-w/2+.32,w/2-.32;v0,v1=-d/2+.32,d/2-.32
+    if layout==0:pass  # open plan
+    elif layout==1:wall_x(d*.18,u0,u1,rr.uniform(-w*.3,w*.3))  # back room
+    elif layout==2:
+        wall_x(d*.05,u0,u1,0);wall_y(0,d*.05,v1,d*.28)  # two back rooms
+    elif layout==3:
+        cu=rr.choice([-1,1])*w*.22;wall_y(cu,v0+2.2,v1,v0+3.4)  # side office
+    else:
+        wall_x(d*.22,u0,u1,w*.3);wall_y(-w*.18,d*.22,v1,d*.34);wall_y(w*.12,d*.22,v1,d*.34)  # back corridor rooms
+def sign(rec,text,u,v,z,size,mat='paint_white'):
+    x,y=rec['center'];xx,yy=transform(x,y,rec['angle'],u,v);label(text,xx,yy,z,rec['angle'],size,mat)
+def flag(bx,u,v,z0):
+    bx(u,v,z0+3.5,.08,.08,7.0,'metal_rail')
+    for k,m in enumerate(['flag_blue','white','flag_red']):bx(u+.35+k*.5,v,z0+6.4,.5,.03,1.0,m)
+def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
+    use=rec['use'];front=-d/2
+    if use=='civic' and rec['name']=='Mairie':
+        # Belfry with clock faces, tricolour flags and a wide stair: reads as a town hall from the square.
+        bx(0,0,ht+2.6,5.2,5.2,5.2,'stone',True);bx(0,0,ht+5.35,5.6,5.6,.3,'stone')
+        rb=Batch();hip(rb,5.6,5.6,ht+5.5,3.2,'slate');b.add(rb);b.cylinder(0,0,ht+9.4,.06,1.6,'metal_dark')
+        for k in range(4):
+            a=k*math.pi/2;cx,cy=math.cos(a)*2.63,math.sin(a)*2.63
+            t=Batch();t.cylinder(0,0,0,1.05,.08,'clock_face',20);t.box(0,.05,.25,.08,.03,.7,'metal_dark');t.box(.2,.05,0,.45,.03,.07,'metal_dark')
+            q=Batch()
+            for vx,vy,vz in t.v:q.v.append((vx,vz,vy))
+            q.f=t.f;q.mat=t.mat;q.uv=t.uv
+            b.add(q,cx,cy,ht+3.0,a-math.pi/2)
+        for side in (-1,1):flag(bx,side*(doorw/2+2.2),front-2.2,0)
+        for k in range(3):bx(0,front-.9-k*.4,-.02-k*.0,doorw+4-k*.6,.4+k*.0,.18*(3-k),'stone',True)
+        sign(rec,'MAIRIE',0,front-1.05,ht-1.2,1.1)
+        sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.35,doorh+1.05,.32)
+    elif use in ('police','gendarmerie'):
+        col='police_blue'
+        bx(0,front-.06,gh+.25,w+.06,.12,.55,col);bx(0,front-.08,gh+.25,w+.06,.06,.12,'white')
+        sign(rec,'POLICE NATIONALE' if use=='police' else 'GENDARMERIE NATIONALE',0,front-.2,gh+.3,.42)
+        bx(w*.3,d*.2,ht+4,.25,.25,8,'metal_rail');bx(w*.3,d*.2,ht+7.5,1.2,.05,.05,'metal_rail')
+        flag(bx,-w/2-1.5,front-1.5,0)
+        b.cylinder(doorw/2+.7,front-.25,doorh+.2,.18,.35,'awning_blue',12)
+        # vehicle gate with steel doors beside the entrance
+        bx(w*.32,front-.05,1.6,4.4,.2,3.2,'door_steel',True)
+        sign(rec,'COMMISSARIAT' if use=='police' else 'BRIGADE TERRITORIALE',0,front-.25,ht-1,.7)
+    elif use=='fire':
+        for k in (-1,1):bx(k*(w*.3),front-.05,2.1,4.4,.16,4.2,'fire_red',True)
+        bx(w*.4,d*.25,ht+5,3,3,10,'brick',True);bx(w*.4,d*.25,ht+10.2,3.4,3.4,.4,'fire_red')
+        sign(rec,'SAPEURS-POMPIERS',0,front-.3,ht-.9,.8)
+    elif use=='hospital':
+        bx(0,front-2.6,3.1,doorw+5,5.2,.25,'canopy_white');[bx(k*(doorw/2+2.2),front-5,1.55,.3,.3,3.1,'metal_dark') for k in (-1,1)]
+        bx(0,front-.08,ht-1.8,1.6,.08,.5,'flag_red');bx(0,front-.08,ht-1.8,.5,.08,1.6,'flag_red')
+        sign(rec,'URGENCES',0,front-5.15,3.0,.55,'flag_red')
+    elif use=='school':
+        sign(rec,'ÉCOLE PRIMAIRE',0,front-.2,ht-1,.9)
+        sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.2,doorh+.6,.3)
+        flag(bx,w/2+1,front-1,0)
+    elif use=='post':
+        bx(0,front-.08,doorh+.75,w*.7,.1,.7,'paint_yellow');sign(rec,'BUREAU DE POSTE',0,front-.2,doorh+.75,.42,'sign_blue')
+    elif use in ('garage','mechanic'):
+        bx(0,front-.06,ht-.6,w*.8,.1,.9,'awning_blue');sign(rec,'GARAGE - MÉCANIQUE' if use=='mechanic' else 'GARAGE',0,front-.2,ht-.6,.6)
+        for k in (-1,1):bx(k*(w/2-2.6),front-.04,doorh+.9,3.8,.12,1.0,'door_steel')
+    elif use in ('pharmacy',):
+        bx(0,front-.9,doorh+.9,.15,.9,.9,'neon_cross');bx(0,front-.9,doorh+.9,.15,.3,.3,'neon_cross')
+    if use in ('commerce','cafe','pharmacy','bakery') and not special or use in ('pharmacy','bakery'):
+        name,colr=(SHOPS[index%len(SHOPS)] if use=='commerce' else CAFES[index%len(CAFES)] if use=='cafe' else ('PHARMACIE','sign_green') if use=='pharmacy' else ('BOULANGERIE','awning_orange'))
+        bx(0,front-.08,doorh+.62,min(w-1.4,9),.12,.62,colr)
+        sign(rec,name,0,front-.18,doorh+.62,.42)
+def fuel_station(rec,index):
+    """Shop at the back, open canopy with two pump islands at the front, price totem by the road."""
+    x,y=rec['center'];rot=rec['angle'];w,d=rec['w'],rec['d'];s=tile(x,y)
+    corners=[H(*transform(x,y,rot,u,v)) for u in [-w/2,w/2] for v in [-d/2,d/2]];base=max(corners)+.12
+    b=Batch();c=Batch()
+    def bx(u,v,z,ww,dd,hh,m,coll=False):
+        b.box(u,v,z,ww,dd,hh,m)
+        if coll:c.box(u,v,z,ww,dd,hh,m)
+    bx(0,0,(min(corners)-.2-base)/2,w,d,base-min(corners)+.2,'concrete',True)
+    bx(0,0,.02,w,d,.04,'floor_dark')
+    # canopy
+    cz=5.2
+    for u in (-w*.28,w*.28):
+        for v in (-d*.3,-d*.02):bx(u,v,cz/2,.45,.45,cz,'canopy_white',True)
+    bx(0,-d*.16,cz+.3,w*.82,d*.56,.6,'canopy_white');bx(0,-d*.16-d*.28-.02,cz+.3,w*.82,.06,.5,'flag_red')
+    for u in (-w*.28,w*.28):
+        bx(u,-d*.16,.12,1.4,6.0,.24,'concrete',True)
+        for v in (-d*.16-1.6,-d*.16+1.6):
+            bx(u,v,.95,.7,.5,1.6,'canopy_white',True);bx(u,v,1.3,.72,.52,.4,'flag_red');bx(u,v-.26,1.25,.4,.02,.3,'glass_tint')
+    # shop
+    sw,sd=w*.55,d*.28;sv=d/2-sd/2-.3;sh=3.6;dw=1.8
+    for side in (-1,1):bx(side*(sw/2-.15),sv,sh/2,.3,sd,sh,'whitewash',True)
+    bx(0,sv+sd/2-.15,sh/2,sw,.3,sh,'whitewash',True)
+    seg=(sw-dw)/2;[bx(k*(dw/2+seg/2),sv-sd/2+.15,sh/2,seg,.3,sh,'whitewash',True) for k in (-1,1)]
+    bx(0,sv-sd/2+.15,(sh+2.4)/2,dw,.3,sh-2.4,'whitewash',True)
+    for k in (-1,1):bx(k*(dw/2+seg/2),sv-sd/2,1.5,seg-.6,.08,1.8,'glass_tint')
+    bx(0,sv,sh+.12,sw+.3,sd+.3,.24,'roof');bx(0,sv,.02,sw-.6,sd-.6,.03,'floor_tile')
+    for side in (-1,1):bx(side*(sw/2-.32),sv,(sh-.3)/2,.02,sd-.6,sh-.3,'int_white')
+    bx(0,sv-sd/2-.05,sh-.45,sw,.12,.6,'flag_red')
+    xx,yy=transform(x,y,rot,0,sv-sd/2-.14);label('BOUTIQUE',xx,yy,base+sh-.45,rot,.38)
+    # totem
+    bx(w/2-1.2,-d/2+1.2,3.0,1.2,.4,6.0,'flag_red',True);bx(w/2-1.2,-d/2+1.2-.22,4.6,1.0,.02,2.0,'canopy_white')
+    xx,yy=transform(x,y,rot,w/2-1.2,-d/2+.95);label('CARBURANT',xx,yy,base+5.5,rot,.18)
+    xx,yy=transform(x,y,rot,0,-d*.16-d*.28-.06);label('STATION-SERVICE',xx,yy,base+cz+.3,rot,.36)
+    visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
+    dx,dy=transform(x,y,rot,0,sv-sd/2)
+    entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':sw,'d':sd,'door':[round(dx,3),round(dy,3),round(base,3)],'width':dw,'height':2.4})
+    counts['accessible']+=1
+
 def building(rec,index):
     x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];style=rec['style'];s=tile(x,y)
     special=index<plan['manifest']['landmark_count']
+    rr=random.Random(index*7919+13)
+    if use=='fuel':return fuel_station(rec,index)
     accessible=special or ((index%3==0 or district=='Île d’Agartha' or use in ('commerce','cafe')) and use!='courtyard')
     historic=district=='Centre historique' or use in ('church','theatre','civic','bank')
-    industrial=use in ('industrial','garage','showroom','fire','port','supermarket','station')
+    industrial=use in ('industrial','garage','showroom','fire','port','supermarket','station','mechanic')
+    if use in ('garage','mechanic'):accessible=True
     house=use=='house'
     # Elevate grade against sloped outskirts; foundations continue down so buildings don't float.
     corners=[H(*transform(x,y,rot,u,v)) for u in [-w/2,w/2] for v in [-d/2,d/2]]
@@ -183,7 +333,7 @@ def building(rec,index):
         b.box(u,v,z,ww,dd,hh,m,tileuv)
         if coll:c.box(u,v,z,ww,dd,hh,m,tileuv)
     bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
-    doorw=4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.42
+    doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.42
     if accessible:
         for xx in [-w/2+.16,w/2-.16]:bx(xx,0,ht/2,.32,d,ht,style,True)
         bx(0,d/2-.14,ht/2,w,.28,ht,style,True)
@@ -191,6 +341,7 @@ def building(rec,index):
         for side in [-1,1]:
             segment=(w-doorw)/2;xx=side*(doorw/2+segment/2);bx(xx,-d/2+.14,doorh/2,segment,.30,doorh,style,True)
         bx(0,0,gh-.13,w-.40,d-.4,.26,'interior',True)
+        interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr)
     else:
         bx(0,0,ht/2,w,d,ht,style,True)
     # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
@@ -228,10 +379,19 @@ def building(rec,index):
             mat='cream' if j%2 else ('facade_green' if index%2 else 'red_boat')
             a=len(b.v);b.v.extend([(x0,-d/2-1.6,2.88),(x1,-d/2-1.6,2.88),(x1,-d/2,3.55),(x0,-d/2,3.55)])
             b.face([a,a+1,a+2,a+3],mat);bx((x0+x1)/2,-d/2-1.6,2.79,x1-x0,.045,.18,mat)
-    if accessible:
-        bx(0,0,.009,w-.65,d-.66,.018,'wood' if not industrial else 'concrete')
-        for side in (-1,1):
-            bx(side*(w/4+.55),.04*d,1.42,w/2-1.1,.14,2.84,'plaster',True)
+    shutter=rr.choice(['facade_green','shutter_blue','shutter_red','paint_white','facade_green'])
+    if not historic and not industrial and n>1 and rr.random()<.45:
+        # Shutters and window boxes on ordinary housing too, so streets are not uniform.
+        for level in range(1,n):
+            zz=gh+(level-.5)*fh;count=max(2,int((w-1.0)/3.3))
+            for j in range(count):
+                xx=-w/2+(j+.5)*w/count
+                for k in [-1,1]:bx(xx+k*1.0,-d/2-.07,zz,.27,.12,1.74,shutter)
+    if use in ('housing','office') and n>2 and rr.random()<.35:
+        for level in range(1,n):
+            zz=gh+(level-1)*fh+.1
+            bx(0,-d/2-.75,zz,w*.62,1.5,.16,'concrete');bx(0,-d/2-1.48,zz+.55,w*.62,.05,.06,'metal_rail')
+            for k in range(int(w*.62/.6)):b.cylinder(-w*.31+k*.6,-d/2-1.48,zz+.32,.02,.5,'metal_rail',6)
     # Facade cadence follows the curved parcel orientation, with French-like pitched roofs, shutters, cornices.
     for level in range(1,n):
         zz=gh+(level-.5)*fh
@@ -246,7 +406,7 @@ def building(rec,index):
                 if historic:
                     bx(xx,yy+face*.16,zz-.99,ww+.37,.25,.15,'stone')
                     if (index+j)%4==0:
-                        for k in [-1,1]:bx(xx+k*(ww/2+.16),yy+face*.07,zz,.27,.15,1.74,'facade_green')
+                        for k in [-1,1]:bx(xx+k*(ww/2+.16),yy+face*.07,zz,.27,.15,1.74,shutter)
                     if level==2 and j%2==0:
                         bx(xx,yy+face*.55,zz-fh/2+.15,ww+.5,1,.17,'stone');bx(xx,yy+face*.98,zz-fh/2+1.09,ww+.52,.075,.06,'metal_rail')
                         for k in range(13):b.cylinder(xx+(k-6)*(ww+.5)/12,yy+face*.98,zz-fh/2+.65,.018,.88,'metal_rail',6)
@@ -257,7 +417,12 @@ def building(rec,index):
             for yy in [(-d/2+(j+.5)*d/max(2,int(d/4))) for j in range(max(2,int(d/4)))]:
                 for side in [-1,1]:bx(side*(w/2+.06),yy,zz,.12,1.4,1.72,'glass_blue')
     roofmat='slate' if historic else ('terracotta' if house or index%3==0 else 'roof')
-    if historic or house or use=='church':
+    roofkind=rr.random()
+    if not historic and not industrial and not special and use in ('housing','commerce','cafe','office','pharmacy','bakery') and roofkind<.4:
+        rr2=Batch();rr2.wedge_roof(0,0,ht,w+.5,d+.6,max(1.6,min(3.6,d*.22)),rr.choice(['terracotta','slate','roof']));b.add(rr2)
+        bx(0,0,ht-.08,w+.3,d+.3,.2,'stone')
+        bx(-w*.25,d*.15,ht+1.4,.6,.6,1.6,'brick')
+    elif historic or house or use=='church':
         rise=max(1.8,min(4.4,d*.24));rb=Batch()
         if historic and n>=3 and index%3==0:mansard(rb,w+.5,d+.5,ht,rise,roofmat)
         else:hip(rb,w+.5,d+.5,ht,rise,roofmat)
@@ -292,15 +457,14 @@ def building(rec,index):
     if special:
         bx(0,-d/2-.48,doorh+.52,min(w-2,12),.8,.18,'metal_dark')
         bx(0,-d/2-.94,doorh+.41,min(w-2,12),.10,.38,'sign_blue')
-        xx,yy=transform(x,y,rot,0,-d/2-1.01);label(rec['name'],xx,yy,base+doorh+.41,rot,.38)
+        xx,yy=transform(x,y,rot,0,-d/2-1.01);label(SIGNS.get(use) or rec['name'],xx,yy,base+doorh+.41,rot,.38)
     # Interior doors open only for designated accessible prototype shells. Furniture is actually geometrical.
     if accessible:
-        for pn,u,v,ar in ([('lit_medical',w*.27,d*.15,math.pi/2),('armoire',-w*.28,d*.30,0)] if use=='hospital' else [('palette',w*.30,d*.24,0),('caisse',-w*.30,d*.29,0)] if industrial else [('comptoir',w*.27,d*.18,0),('bureau',-w*.28,d*.27,0),('chaise',-w*.28,d*.27-.9,0)]):
-            xx,yy=transform(x,y,rot,u,v);prop(pn,xx,yy,base,rot+ar,1,district)
         # Interior entrance-clear path and paved threshold (short approach ends on sidewalk, no road obstruction).
         xx,yy=transform(x,y,rot,0,-d/2-1.0)
         box(xx,yy,H(xx,yy)+.06,min(doorw+.5,4.8),2.0,.13,'paving',rot,True)
         entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':w,'d':d,'door':[round(transform(x,y,rot,0,-d/2)[0],3),round(transform(x,y,rot,0,-d/2)[1],3),round(base,3)],'width':doorw,'height':doorh})
+    extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr)
     visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
     counts['accessible' if accessible else 'decorative']+=1
 for i,b in enumerate(plan['buildings']):building(b,i)
