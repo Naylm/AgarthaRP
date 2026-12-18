@@ -49,7 +49,7 @@ for n,c,r,m,t in [
 for n,c,r,m in [('police_blue',(.04,.10,.33),.45,0),('fire_red',(.60,.04,.03),.42,0),('sign_green',(.03,.45,.18),.45,0),
  ('flag_blue',(.0,.13,.52),.7,0),('flag_red',(.78,.04,.09),.7,0),('canopy_white',(.90,.91,.93),.4,.1),('shutter_blue',(.17,.32,.52),.6,0),
  ('shutter_red',(.47,.12,.09),.6,0),('awning_blue',(.14,.30,.55),.7,0),('awning_orange',(.85,.42,.10),.7,0),('clock_face',(.95,.94,.88),.5,0),
- ('door_steel',(.42,.45,.47),.45,.6),('neon_cross',(.05,.8,.25),.3,0)]:material(n,c,r,m)
+ ('door_steel',(.42,.45,.47),.45,.6),('win_dark',(.07,.09,.11),.06,.35),('neon_cross',(.05,.8,.25),.3,0)]:material(n,c,r,m)
 # Distinct water shading: procedural micro-wave normal; simple opaque visual river, no gameplay water.
 wa=materials['water'];node=wa.node_tree.nodes;links=wa.node_tree.links;p=node.get('Principled BSDF')
 noise=node.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=8;noise.inputs['Detail'].default_value=3
@@ -74,9 +74,11 @@ def tri(b,points,material,scale=3):
     i=len(b.v);b.v.extend(points);b.face([i,i+1,i+2],material,[(p[0]/scale,p[1]/scale) for p in points])
 def polygon_strip(b,p1,p2,za,zb,low,mat):
     a=len(b.v);b.v.extend([(p1[0],p1[1],za),(p2[0],p2[1],zb),(p2[0],p2[1],low),(p1[0],p1[1],low)])
-    b.face([a,a+1,a+2,a+3],mat)
+    # world-scale UVs (3 m per texture tile) so the quay stone is never stretched
+    L=math.dist(p1,p2)/3;uv=[(0,(za-low)/3),(L,(zb-low)/3),(L,0),(0,0)]
+    b.face([a,a+1,a+2,a+3],mat,uv)
     # back-facing bank remains solid/rendered from either side
-    b.face([a+3,a+2,a+1,a],mat)
+    b.face([a+3,a+2,a+1,a],mat,uv[::-1])
 layers={'land':('grass',-.045,True,12),'water':('water',-2.45,False,18),'road':('asphalt',.065,True,5),'bridge':('asphalt',.065,True,5),'walk':('paving',.17,True,2),'park':('grass',.015,True,6),'plaza':('paving',.038,True,2),'yard':('concrete',.04,True,5),'parking':('asphalt',.04,True,4),'promenade':('paving',.025,True,3)}
 for s,ls in plan['surfaces'].items():
     for k,tris in ls.items():
@@ -170,7 +172,12 @@ b.box(0,0,.80,3.1,1.5,.14,'wood');b.box(-.8,0,.97,.55,.44,.24,'green');b.box(.8,
 props['kiosque_marche']=(b,'commerce','box',(3.3,1.7,.85))
 # v0.5: vegetation comes from the official s&box catalogue (cloud models), listed in dressing.json.
 dressing=[];drng=random.Random(2026)
+from shapely.geometry import Polygon as _WP,Point as _WPt
+from shapely.ops import unary_union as _wu
+_WATER=_wu([_WP(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if _WP(t).area>1e-6])
 def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False):
+    # nothing planted in or overhanging the river and canals
+    if _WATER.distance(_WPt(x,y))<(CROWN.get(kind,1.2)*scale+.8 if 'CROWN' in globals() else 1.5):return
     dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid})
 # Trees only where a real town would plant them: crown clear of facades and roads, spaced out,
 # big oaks in parks, small ones along streets and quays.
@@ -191,7 +198,7 @@ def plant(kinds,x,y,z,scale):
     if _roads.contains(pt) or _waters.contains(pt):return False
     for k in kinds if inpark else [k for k in kinds if CROWN[k]<=4.5]:
         r=CROWN[k]*scale
-        if pt.distance(_blds)<r+.5 or pt.distance(_roads)<min(r*.6,2.2) and not inpark:continue
+        if pt.distance(_blds)<r+.5 or _waters.distance(pt)<r+.8 or pt.distance(_roads)<min(r*.6,2.2) and not inpark:continue
         if any((x-a)**2+(y-b)**2<(r+rb)**2*.55 for a,b,rb in _planted):continue
         _planted.append((x,y,r));dress(k,x,y,z,None,scale,True);return True
     return False
@@ -484,12 +491,15 @@ def building(rec,index):
     shopfront=use in ('commerce','cafe','pharmacy','bakery','bank','post','civic','police','gendarmerie','hospital','school','market','theatre','hotel','community')
     gh=4.4 if industrial else (3.5 if shopfront else 2.96);fh=2.96;ht=gh+(n-1)*fh
     b=Batch();c=Batch()
+    stair=accessible and n>1 and not industrial and d>=10 and w>=10
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
+        # Real see-through glass only where a finished interior lies behind it; elsewhere a dark
+        # reflective pane, so a solid shell never shows through a transparent window.
+        if m.startswith('glass') and not (stair or (accessible and z<gh)):m='win_dark'
         b.box(u,v,z,ww,dd,hh,m,tileuv)
         if coll:c.box(u,v,z,ww,dd,hh,m,tileuv)
     bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
     doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.15
-    stair=accessible and n>1 and not industrial and d>=10 and w>=10
     if stair:
         limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
@@ -641,6 +651,7 @@ for p in plan['placements']:
     if p['district']=='Centre historique' and p['name']=='poubelle' and rng.random()<.14:
         # small low detail bench adjacent to the existing sidewalk prop.
         xx=p['x']+1.2*math.cos(p['angle']);yy=p['y']+1.2*math.sin(p['angle']);prop('banc',xx,yy,p['z'],p['angle'],1,'Centre historique')
+exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
@@ -649,7 +660,18 @@ def export(path,obs):
     bpy.ops.export_scene.fbx(filepath=str(path),use_selection=True,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='-Z',axis_up='Y',object_types={'MESH','OTHER'},add_leaf_bones=False,bake_anim=False,path_mode='AUTO')
 stats={'visual_triangles':sum(m.triangles for m in visual.values()),'collision_triangles':sum(m.triangles for m in collision.values()),'sectors':sorted(visual)}
 for s in sorted(visual):
-    obj=visual.pop(s).mesh(s+'_visual',materials);export(OUT/'models'/f'{s}_visual.fbx',[obj]+labels[s])
+    vb=visual.pop(s);keep,gl=Batch(),Batch()
+    remap={id(keep):{},id(gl):{}}
+    for f,m,uv in zip(vb.f,vb.mat,vb.uv):
+        t=gl if m.startswith('glass') else keep;rm=remap[id(t)];idx=[]
+        for k in f:
+            if k not in rm:rm[k]=len(t.v);t.v.append(vb.v[k])
+            idx.append(rm[k])
+        t.face(idx,m,uv)
+    del vb
+    obj=keep.mesh(s+'_visual',materials);export(OUT/'models'/f'{s}_visual.fbx',[obj]+labels[s])
+    if gl.f:
+        go=gl.mesh(s+'_glass',materials);export(OUT/'models'/f'{s}_glass.fbx',[go]);go.hide_viewport=True
     if s in collision:
         co=collision.pop(s).mesh(s+'_collision');co.hide_render=True;export(OUT/'models'/f'{s}_collision.fbx',[co]);co.hide_viewport=True
     gc.collect()

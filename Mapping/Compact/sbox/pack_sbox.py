@@ -140,6 +140,10 @@ sectors=json.load(open(SRC/'manifest.json'))['sectors']
 for s in sectors:
     for k in ('visual','collision'):shutil.copy(SRC/'models'/f'{s}_{k}.fbx',M/f'{s}_{k}.fbx')
     (M/f'{s}.vmdl').write_text(vmdl(f'{s}_visual.fbx',f'{s}_collision.fbx'))
+    if (SRC/'models'/f'{s}_glass.fbx').exists():
+        shutil.copy(SRC/'models'/f'{s}_glass.fbx',M/f'{s}_glass.fbx')
+        v=vmdl(f'{s}_glass.fbx','x');i=v.index('\t\t\t{\n\t\t\t\t_class = "PhysicsShapeList"');j=v.index('\t\t]\n\t\tmodel_archetype')
+        (M/f'{s}_glass.vmdl').write_text(v[:i]+v[j:])
 for f in (SRC/'models').glob('leaf_*.fbx'):
     shutil.copy(f,M/f.name);(M/f'{f.stem}.vmdl').write_text(vmdl(f.name,f.name,'physics_prop_model',True))
 shutil.copy(SRC/'doors.json',OUT/'Assets/models/estuaire/doors.json');shutil.copy(SRC/'entrances.json',OUT/'Assets/models/estuaire/entrances.json')
@@ -150,29 +154,72 @@ objs=[o for o in base['GameObjects'] if o['Name'] in ('Sun','2D Skybox')]
 for s in sectors:
     objs.append({"__guid":G(),"Flags":0,"Name":f"Estuaire {s}","Position":"0,0,0","Tags":"world","Enabled":True,"Components":[
       {"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/{s}.vmdl","RenderType":"On","Tint":"1,1,1,1"},
-      {"__type":"EstuaireGlass","__guid":G()},
-      {"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Model":f"models/estuaire/{s}.vmdl","Static":True}]})
+      {"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Model":f"models/estuaire/{s}.vmdl","Static":True}],
+      "Children":[{"__guid":G(),"Flags":0,"Name":f"Vitrages {s}","Position":"0,0,0","Tags":"world","Enabled":True,"Components":[
+        {"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/{s}_glass.vmdl","RenderType":"Off","Tint":"1,1,1,1"},
+        {"__type":"EstuaireGlass","__guid":G()}]}] if (M/f'{s}_glass.vmdl').exists() else []})
 dt=json.load(open('/tmp/downtown.scene'))
-player=next(o for o in dt['GameObjects'] if o['Name']=='Modèle du joueur')
-player=json.loads(json.dumps(player))
-player['Components']=[c for c in player['Components'] if c['__type'] not in ('RpPlayer','Sandbox.Dresser')]
-# re-guid consistently
-txt=json.dumps(player)
-import re
-for g in set(re.findall(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',txt)):
-    if g=='318496b2-dea3-4b17-af27-b0657ee2ab94':continue
-    txt=txt.replace(g,G())
-player=json.loads(txt)
-ent=next(e for e in json.load(open(SRC/'entrances.json')) if e['name']=='Mairie')
-import math
-ax,ay=-math.sin(ent['angle']),math.cos(ent['angle'])  # local -y (front) direction is (sin a,-cos a)
-fx,fy=math.sin(ent['angle']),-math.cos(ent['angle'])
-px,py=ent['door'][0]+fx*9,ent['door'][1]+fy*9
-yaw=math.atan2(-fy,-fx)
-player.update({"Name":"Joueur (spawn Mairie)","Enabled":True,"Position":f"{px*39.37:.1f},{py*39.37:.1f},{(ent['door'][2]+1)*39.37:.1f}","Rotation":f"0,0,{math.sin(yaw/2):.7f},{math.cos(yaw/2):.7f}"})
-for c in player['Components']:
+import re,math
+from shapely.geometry import Polygon as _P,Point as _Pt
+from shapely.ops import unary_union as _U
+plan=json.load(open(SRC/'plan.json'))
+def regd(o,keep=()):
+    txt=json.dumps(o,ensure_ascii=False)
+    for g in set(re.findall(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',txt)):
+        if g in keep:continue
+        txt=txt.replace(g,G())
+    return json.loads(txt)
+def quat(yaw):return f"0,0,{math.sin(yaw/2):.7f},{math.cos(yaw/2):.7f}"
+def U(x,y,z):return f"{x*39.37:.1f},{y*39.37:.1f},{z*39.37:.1f}"
+# Same multiplayer setup as downtown.scene: disabled player template, server spawning on connect, HUD.
+keep_names=('Modèle du joueur','Serveur RP Downtown','Interface RP','Tournée des coursiers · trois relais','Guichet municipal · état civil')
+dtobjs=[o for o in dt['GameObjects'] if o['Name'] in keep_names]
+# Model references (citizen etc.) are resource ids that must survive; only GameObject/Component guids are renewed.
+modelids=set(re.findall(r'"Id": "([0-9a-f-]{36})"',json.dumps(dtobjs,ensure_ascii=False)))
+dtobjs=regd({'l':dtobjs},keep=modelids|{'318496b2-dea3-4b17-af27-b0657ee2ab94'})['l']
+byname={o['Name']:o for o in dtobjs}
+ents={e['name']:e for e in json.load(open(SRC/'entrances.json'))}
+def H(x,y):
+    r=max(abs(x)*.86,abs(y));return max(0,(r-770)/420)**2*(14+5*math.sin(x/260)*math.cos(y/180))
+def front(name):
+    e=ents[name];return e,math.sin(e['angle']),-math.cos(e['angle'])
+# 64 spawns on sidewalks and squares around four hubs, clear of facades, trees and street props.
+walk=_U([_P(t).buffer(.02) for s_ in plan['surfaces'].values() for k in ('walk','plaza','promenade') for t in s_.get(k,[]) if _P(t).area>1e-6])
+def fp(b):
+    cx,cy=b['center'];a=b['angle'];hw,hd=b['w']/2,b['d']/2
+    return _P([(cx+math.cos(a)*u-math.sin(a)*v,cy+math.sin(a)*u+math.cos(a)*v) for u,v in [(-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd)]])
+blds=_U([fp(b) for b in plan['buildings']])
+obst=[(d_['x'],d_['y'],1.6) for d_ in json.load(open(SRC/'dressing.json')) if d_['solid']]+[(q['x'],q['y'],1.0) for q in plan['placements']]
+spawns=[]
+for hub in ['Mairie','Gare routière','Hôpital du Levant','Gendarmerie']:
+    e,fx,fy=front(hub);dx,dy,dz=e['door'];got=0
+    for ring in range(3,40):
+        for k in range(int(2*math.pi*ring/1.9)):
+            t=k/max(1,int(2*math.pi*ring/1.9))*2*math.pi
+            x,y=dx+math.cos(t)*ring*.9,dy+math.sin(t)*ring*.9;pt=_Pt(x,y)
+            if not walk.contains(pt) or pt.distance(blds)<1.3:continue
+            if any((x-a)**2+(y-b)**2<r*r for a,b,r in obst):continue
+            if any((x-a)**2+(y-b)**2<1.9**2 for a,b,_,_ in spawns):continue
+            spawns.append((x,y,hub,math.atan2(dy-y,dx-x)));got+=1
+            if got==16:break
+        if got==16:break
+    print('spawns',hub,got)
+group={"__guid":G(),"Flags":0,"Name":"Arrivées Estuaire (64)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,"NetworkMode":2,"Components":[],"Children":[]}
+for i,(x,y,hub,yaw) in enumerate(spawns):
+    group['Children'].append({"__guid":G(),"Flags":0,"Name":f"Arrivée {i+1:02d} · {hub}","Position":U(x,y,H(x,y)+.17+.1),"Rotation":quat(yaw),"Scale":"1,1,1","Tags":"spawn","Enabled":True,"NetworkMode":2,"Components":[],"Children":[]})
+srv=byname['Serveur RP Downtown'];srv['Name']='Serveur RP Estuaire'
+for c in srv['Components']:
+    if c['__type']=='QuartierServer':c['SpawnPoints']=[{"_type":"gameobject","go":ch['__guid']} for ch in group['Children']]
+for c in byname['Modèle du joueur']['Components']:
     if c['__type']=='Sandbox.PlayerController':c['UseCameraControls']=True
-objs.append(player)
+# Job stations moved onto Estuaire landmarks (outside the door, État civil inside the Mairie lobby).
+def put(o,name,dist):
+    e,fx,fy=front(name);x,y=e['door'][0]+fx*dist,e['door'][1]+fy*dist
+    o['Position']=U(x,y,H(x,y)+e['door'][2]+(.17 if dist>0 else 0));o['Rotation']=quat(math.atan2(-fy,-fx)+(math.pi if dist<0 else 0))
+for ch in byname['Tournée des coursiers · trois relais']['Children']:
+    put(ch,{'Marche':'Marché des Verriers','Garage':'Garage du Pont','Cafe':'Boulangerie des Halles'}[next(c['Kind'] for c in ch['Components'] if c['__type']=='RpStation')],2.4)
+put(byname['Guichet municipal · état civil'],'Mairie',-3.5)
+objs+=dtobjs+[group]
 veg={"__guid":G(),"Flags":0,"Name":"Végétation (catalogue s&box)","Enabled":True,"Components":[],"Children":[]}
 for dd in json.load(open(SRC/'dressing.json')):
     yaw=_m.radians(dd['yaw']) if False else dd['yaw']*3.14159265/180
@@ -202,7 +249,7 @@ for c in cam['Components']:
 objs.append(cam)
 for o in objs:
     if o['Name']=='Sun':o['Components'][0]['SkyColor']="0.45,0.55,0.65,1"
-sc=dict(base);sc['__guid']=G();sc['GameObjects']=objs;sc['Title']='estuaire';sc['Description']='Estuaire v0.4, 12 secteurs'
+sc=dict(base);sc['__guid']=G();sc['GameObjects']=objs;sc['Title']='estuaire';sc['Description']='Estuaire, 12 secteurs, 64 joueurs'
 (SC/'estuaire.scene').write_text(json.dumps(sc,indent=2,ensure_ascii=False))
 shutil.copytree('/tmp/pkg_code/Code',OUT/'Code',dirs_exist_ok=True)
 print(sum(1 for _ in OUT.rglob('*') if _.is_file()),'files')

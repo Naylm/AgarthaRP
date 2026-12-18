@@ -1,5 +1,6 @@
 /// <summary>
-/// Remplace les vitrages générés d'Estuaire (matériaux glass_*) par le verre officiel
+/// Vitrages d'Estuaire : chaque secteur a un modèle à part qui ne contient que les vitres
+/// (rez-de-chaussée ouverts et étages accessibles). On lui applique en entier le verre officiel
 /// du catalogue s&box (facepunch.glass_a), transparent avec reflets.
 /// </summary>
 public sealed class EstuaireGlass : Component, Component.ExecuteInEditor
@@ -8,7 +9,6 @@ public sealed class EstuaireGlass : Component, Component.ExecuteInEditor
 
 	protected override void OnUpdate()
 	{
-		// Le modèle du secteur peut finir de charger après l'activation.
 		if ( !applied ) Apply();
 	}
 
@@ -17,21 +17,12 @@ public sealed class EstuaireGlass : Component, Component.ExecuteInEditor
 	void Apply()
 	{
 		var renderer = GetComponent<ModelRenderer>();
-		if ( renderer is null || !renderer.Model.IsValid() ) return;
+		if ( renderer is null ) return;
 
 		var glass = Cloud.Material( "facepunch.glass_a" );
 		if ( glass is null ) return;
 
-		var materials = renderer.Materials;
-		for ( int i = 0; i < materials.Count; i++ )
-		{
-			var original = materials.GetOriginal( i );
-			if ( original is null ) continue;
-			var path = original.ResourcePath ?? original.Name ?? "";
-			if ( path.Contains( "/glass_" ) || path.Contains( "glass_" ) )
-				materials.SetOverride( i, glass );
-		}
-
+		renderer.MaterialOverride = glass;
 		applied = true;
 	}
 }
