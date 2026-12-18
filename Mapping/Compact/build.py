@@ -101,9 +101,21 @@ def label(name,x,y,z,angle,size=.42,material='paint_white'):
 # Continuous local-tangent lane/parking markings, metal tram lines represented as static deco.
 for x,y,a,length,width,m in plan['markings']:box(x,y,H(x,y)+.082,length,width,.028,m,a)
 # Bridge deck fascias, guardrails, bridge piers and overhead truss details on long spans.
+from shapely.geometry import Polygon as _Poly,Point as _Pt
+from shapely.ops import unary_union as _union
+_drive=_union([_Poly(t).buffer(.02) for s_ in plan['surfaces'].values() for k_ in ('road','bridge','walk','plaza','promenade') for t in s_.get(k_,[]) if _Poly(t).area>1e-6])
+def _open_side(x,y,a,w,side):
+    # A parapet is only drawn where the bridge edge faces the void: if the ground just outside the
+    # deck is still a road, sidewalk or square (junction over the canal), the parapet would cut it.
+    nx,ny=-math.sin(a),math.cos(a);c,s2=math.cos(a),math.sin(a)
+    for off in (.9,1.8):
+        for u in (-2.6,0,2.6):
+            if _drive.contains(_Pt(x+nx*side*(w/2+off)+c*u,y+ny*side*(w/2+off)+s2*u)):return False
+    return True
 for x,y,a,w,pier,name in plan['bridge_runs']:
     z=H(x,y);nx,ny=-math.sin(a),math.cos(a)
     for side in [-1,1]:
+        if not _open_side(x,y,a,w,side):continue
         xx=x+nx*side*(w/2-.26);yy=y+ny*side*(w/2-.26)
         box(xx,yy,z-.22,6.1,.42,.58,'stone',a,False)
         box(xx,yy,z+.48,6.13,.13,.86,'metal_rail',a,True)
@@ -156,10 +168,58 @@ for x in [-1.6,1.6]:
 b.wedge_roof(0,0,2.35,3.6,2.4,.55,'terracotta')
 b.box(0,0,.80,3.1,1.5,.14,'wood');b.box(-.8,0,.97,.55,.44,.24,'green');b.box(.8,0,.97,.55,.44,.24,'red')
 props['kiosque_marche']=(b,'commerce','box',(3.3,1.7,.85))
+# v0.5: vegetation comes from the official s&box catalogue (cloud models), listed in dressing.json.
+dressing=[];drng=random.Random(2026)
+def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False):
+    dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid})
+# Trees only where a real town would plant them: crown clear of facades and roads, spaced out,
+# big oaks in parks, small ones along streets and quays.
+from shapely.geometry import Polygon as _TP,Point as _TPt
+from shapely.ops import unary_union as _tu
+from shapely.strtree import STRtree as _Tree
+def _fp(bb):
+    cx,cy=bb['center'];a=bb['angle'];hw,hd=bb['w']/2,bb['d']/2
+    return _TP([(cx+math.cos(a)*u-math.sin(a)*v,cy+math.sin(a)*u+math.cos(a)*v) for u,v in [(-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd)]])
+_blds=_tu([_fp(bb) for bb in plan['buildings']])
+_roads=_tu([_TP(t).buffer(.02) for s_ in plan['surfaces'].values() for k_ in ('road','bridge','parking') for t in s_.get(k_,[]) if _TP(t).area>1e-6])
+_parks=_tu([_TP(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('park',[]) if _TP(t).area>1e-6])
+_waters=_tu([_TP(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if _TP(t).area>1e-6])
+CROWN={'tree_oak_big_a':6.5,'tree_oak_big_b':6.5,'oak_tree_3':5,'tree_oak_medium_a':4.5,'tree_oak_small_a':3,'pine_shrub_tall_a':2.2,'pine_shrub_tall_b':2.2,'beech_shrub_tall_medium':2}
+_planted=[]
+def plant(kinds,x,y,z,scale):
+    pt=_TPt(x,y);inpark=_parks.contains(pt)
+    if _roads.contains(pt) or _waters.contains(pt):return False
+    for k in kinds if inpark else [k for k in kinds if CROWN[k]<=4.5]:
+        r=CROWN[k]*scale
+        if pt.distance(_blds)<r+.5 or pt.distance(_roads)<min(r*.6,2.2) and not inpark:continue
+        if any((x-a)**2+(y-b)**2<(r+rb)**2*.55 for a,b,rb in _planted):continue
+        _planted.append((x,y,r));dress(k,x,y,z,None,scale,True);return True
+    return False
 for p in plan['placements']:
     n=p['name']
+    if n=='arbre_feuillu':
+        ks=['tree_oak_big_a','tree_oak_big_b','oak_tree_3','tree_oak_medium_a','tree_oak_small_a'];drng.shuffle(ks)
+        plant(sorted(ks,key=lambda k:-CROWN[k]) if drng.random()<.6 else ks,p['x'],p['y'],p['z'],drng.uniform(.85,1.05));continue
+    if n=='sapin':
+        plant(drng.sample(['pine_shrub_tall_a','pine_shrub_tall_b','beech_shrub_tall_medium'],3),p['x'],p['y'],p['z'],drng.uniform(.9,1.1));continue
+    if n=='buisson':
+        k=drng.choice(['beech_bush_large','beech_bush_medium','beech_bush_small','beech_shrub_wide_medium','pine_bush_regular_a','pine_bush_regular_b'])
+        dress(k,p['x'],p['y'],p['z']);
+        for _ in range(2):dress(drng.choice(['summer_flowers_01','summer_flowers_02','summer_flowers_03','summer_flowers_04']),p['x']+drng.uniform(-1.6,1.6),p['y']+drng.uniform(-1.6,1.6),p['z'])
+        continue
     if n=='lampadaire' and p['district']=='Centre historique':n='lanterne_historique'
     prop(n,p['x'],p['y'],p['z'],p['angle'],p['scale'],p['district'])
+# Grass tufts and wild flowers scattered in parks and lawns (sampled on real park triangles).
+for s_,ls in plan['surfaces'].items():
+    for t in ls.get('park',[]):
+        (x1,y1),(x2,y2),(x3,y3)=t;area=abs((x2-x1)*(y3-y1)-(x3-x1)*(y2-y1))/2
+        nn=int(area/70)+(1 if drng.random()<(area/70)%1 else 0)
+        for _ in range(nn):
+            a,b_=drng.random(),drng.random()
+            if a+b_>1:a,b_=1-a,1-b_
+            x=x1+a*(x2-x1)+b_*(x3-x1);y=y1+a*(y2-y1)+b_*(y3-y1)
+            k=drng.choice(['grass_clump_a','grass_clump_b','grass_clump_c','tallgrass_a','tallgrass_b','tallgrass_c','summer_flowers_01','summer_flowers_03'])
+            dress(k,x,y,H(x,y)+.015)
 prop('fontaine_de_la_bourse',-196.8,201.6,0+.038,0,1,'Place de la Bourse')
 for x,y,a in [(-435,419,.15),(-427,428,.14),(-386,425,-.15),(-380,417,-.12)]:prop('kiosque_marche',x*.48,y*.48,.038,a,.8,'Place de la Bourse')
 # Actual fixed positions on west island near the point, and water vessels in open Loire.
@@ -568,6 +628,10 @@ def building(rec,index):
         box(xx,yy,H(xx,yy)+.06,min(doorw+.5,4.8),2.0,.13,'paving',rot,True)
         entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':w,'d':d,'door':[round(transform(x,y,rot,0,-d/2)[0],3),round(transform(x,y,rot,0,-d/2)[1],3),round(base,3)],'width':doorw,'height':doorh})
     extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr)
+    if use=='house' or (use=='housing' and rr.random()<.3):
+        for side in (-1,1):
+            for k in range(2):
+                fx_,fy_=transform(x,y,rot,side*(doorw/2+1.2+k*1.3),-d/2-.6);dress(rr.choice(['summer_flowers_01','summer_flowers_02','summer_flowers_03','summer_flowers_04']),fx_,fy_,base-.12)
     visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
     counts['accessible' if accessible else 'decorative']+=1
 for i,b in enumerate(plan['buildings']):building(b,i)
@@ -610,7 +674,7 @@ for i,e in enumerate(entries):
         for frame,angle in [(1,a),(36,a+sign*math.pi/2)]:
             o.rotation_euler.z=angle;o.keyframe_insert(data_path='rotation_euler',frame=frame)
         doorlist.append(dict(entry=i,asset=key,hinge_m=list(o.location),closed_deg=math.degrees(a),delta_deg=90*sign))
-(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));scene.frame_end=36;scene.frame_set(36)
+(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));scene.frame_end=36;scene.frame_set(36)
 # Light model. Original geometry, actual renders. No source map recreation.
 world=bpy.data.worlds.new('Estuaire — ciel lumineux');scene.world=world;world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.83,1);world.node_tree.nodes['Background'].inputs[1].default_value=.55

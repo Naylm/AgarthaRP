@@ -150,6 +150,7 @@ objs=[o for o in base['GameObjects'] if o['Name'] in ('Sun','2D Skybox')]
 for s in sectors:
     objs.append({"__guid":G(),"Flags":0,"Name":f"Estuaire {s}","Position":"0,0,0","Tags":"world","Enabled":True,"Components":[
       {"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/{s}.vmdl","RenderType":"On","Tint":"1,1,1,1"},
+      {"__type":"EstuaireGlass","__guid":G()},
       {"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Model":f"models/estuaire/{s}.vmdl","Static":True}]})
 dt=json.load(open('/tmp/downtown.scene'))
 player=next(o for o in dt['GameObjects'] if o['Name']=='Modèle du joueur')
@@ -172,6 +173,16 @@ player.update({"Name":"Joueur (spawn Mairie)","Enabled":True,"Position":f"{px*39
 for c in player['Components']:
     if c['__type']=='Sandbox.PlayerController':c['UseCameraControls']=True
 objs.append(player)
+veg={"__guid":G(),"Flags":0,"Name":"Végétation (catalogue s&box)","Enabled":True,"Components":[],"Children":[]}
+for dd in json.load(open(SRC/'dressing.json')):
+    yaw=_m.radians(dd['yaw']) if False else dd['yaw']*3.14159265/180
+    comps=[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"RenderType":"On","Tint":"1,1,1,1"}]
+    if dd['solid']:comps.append({"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Static":True})
+    comps.append({"__type":"EstuaireCloudProp","__guid":G(),"Kind":dd['kind']})
+    sc=dd['scale']
+    veg['Children'].append({"__guid":G(),"Flags":0,"Name":dd['kind'],"Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
+      "Rotation":f"0,0,{__import__('math').sin(yaw/2):.6f},{__import__('math').cos(yaw/2):.6f}","Scale":f"{sc},{sc},{sc}","Tags":"vegetation","Enabled":True,"Components":comps})
+objs.append(veg)
 import math as _m
 doors=json.load(open(SRC/'doors.json'))
 seen=set()
