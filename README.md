@@ -29,3 +29,7 @@ Pour proposer une modification, partir de `main`, créer une branche courte par 
 ## Ressources de mapping
 
 - [Catalogue de props, matériaux et bibliothèques S&box](PROPS.md) — liens directs, licences, import et ordre de travail pour Estuaire.
+
+## Financement
+
+- [Modèle de financement et avantages Premium RP](docs/FINANCEMENT.md) — proposition à valider, paiements désactivés.
