@@ -270,6 +270,8 @@ for dd in json.load(open(SRC/'dressing.json')):
     sc=dd['scale']
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":dd['kind'],"Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{dd['z']*39.37:.1f}",
       "Rotation":f"0,0,{__import__('math').sin(yaw/2):.6f},{__import__('math').cos(yaw/2):.6f}","Scale":f"{sc},{sc},{sc}","Tags":"vegetation","Enabled":True,"Components":comps})
+    if any(c_['__type']=='EstuaireVehicle' for c_ in comps):
+        veg['Children'][-1].update({"Tags":"vehicle","NetworkMode":2,"NetworkOrphaned":1,"OwnerTransfer":1})
     if dd['kind'].startswith('street_lamp') and (_lampn:=globals().get('_lampn',0)+1) and globals().__setitem__('_lampn',_lampn) is None and _lampn%2==0:
         lz=dd['z']+dd.get('h',5)-.7
         veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière lampadaire","Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{lz*39.37:.1f}",

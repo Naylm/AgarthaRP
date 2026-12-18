@@ -15,7 +15,8 @@ public sealed class EstuaireVehicle : Component
 	/// <summary>Inverse l'avant et l'arrière si le modèle est tourné à l'envers.</summary>
 	[Property] public bool FlipForward { get; set; }
 
-	public bool Occupied => driver is not null;
+	/// <summary>Synchronisé en réseau : une voiture prise par un joueur n'est plus proposée aux autres.</summary>
+	[Sync] public bool Occupied { get; set; }
 
 	PlayerController driver;
 	readonly System.Collections.Generic.List<Component> hidden = new();
@@ -47,6 +48,7 @@ public sealed class EstuaireVehicle : Component
 	{
 		if ( driver is null )
 		{
+			if ( Occupied ) return;
 			if ( Input.Pressed( "use" ) && TryFindPassenger() is { } p && Measure() )
 				Enter( p );
 			return;
@@ -106,6 +108,10 @@ public sealed class EstuaireVehicle : Component
 	{
 		driver = player;
 		speed = 0f;
+		// Le conducteur devient propriétaire réseau : sa position est envoyée aux autres joueurs.
+		if ( GameObject.Network.Active )
+			GameObject.Network.TakeOwnership();
+		Occupied = true;
 		// Le joueur reste actif (sinon le moteur ne lui transmet plus les touches),
 		// mais son contrôleur, sa physique et son corps sont coupés le temps du trajet.
 		hidden.Clear();
@@ -132,6 +138,9 @@ public sealed class EstuaireVehicle : Component
 		Restore();
 		driver = null;
 		speed = 0f;
+		Occupied = false;
+		if ( GameObject.Network.Active )
+			GameObject.Network.DropOwnership();
 	}
 
 	void Drive()
