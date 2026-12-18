@@ -269,6 +269,9 @@ for dd in json.load(open(SRC/'dressing.json')):
         veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière lampadaire","Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{lz*39.37:.1f}",
           "Tags":"light","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"1,0.82,0.62,1","Intensity":10,"Temperature":3400,"Radius":1100,"Attenuation":1,
           "Shadows":False,"FogMode":"Enabled","FogStrength":1}]})
+for lx,ly,lz in (json.load(open(SRC/'extra_lights.json')) if (SRC/'extra_lights.json').exists() else []):
+    veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière passage souterrain","Position":f"{lx*39.37:.1f},{ly*39.37:.1f},{lz*39.37:.1f}",
+      "Tags":"tunnel","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"0.9,0.95,1,1","Intensity":3,"Temperature":5200,"Radius":400,"Attenuation":1,"Shadows":False}]})
 objs.append(veg)
 import math as _m
 doors=json.load(open(SRC/'doors.json'))

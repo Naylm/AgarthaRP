@@ -81,10 +81,30 @@ def polygon_strip(b,p1,p2,za,zb,low,mat):
     b.face([a+3,a+2,a+1,a],mat,uv[::-1])
 layers={'land':('grass',-.045,True,2.5),'water':('water',-1.0,False,18),'road':('asphalt',.065,True,4.04),'bridge':('asphalt',.065,True,4.04),'walk':('paving',.17,True,1.85),'park':('grass',.015,True,2.0),'plaza':('plaza_stone',.038,True,4.0),'yard':('concrete',.04,True,2.0),'parking':('asphalt',.04,True,4.04),'promenade':('promenade_stone',.025,True,2.0)}
 material('plaza_stone',(.80,.78,.74),.85,0,'paving');material('promenade_stone',(.78,.74,.68),.85,0,'paving')
+# Trémies des passages souterrains : le sol est percé au-dessus des escaliers (voir underpass.py).
+from shapely.geometry import Polygon as _HP,box as _HB
+from shapely.ops import triangulate as _HT
+UNDERPASS=[{'name':'Passage souterrain de la Mairie','a':(-252.0,151.8),'b':(-252.2,173.3),'x_corr':(-246.0,-243.0)}]
+HOLES=[_HB(-252.0,150.7,-245.84,152.9),_HB(-252.2,172.2,-246.04,174.4)]
+def _cut(t):
+    P=_HP(t)
+    if not any(P.intersects(h) for h in HOLES):return [t]
+    D=P
+    for h in HOLES:D=D.difference(h)
+    out=[]
+    for g in getattr(D,'geoms',[D]):
+        if g.is_empty or g.area<1e-4:continue
+        for tt in _HT(g):
+            if g.contains(tt.centroid):
+                c=list(tt.exterior.coords)[:3]
+                if _HP(c).exterior.is_ccw!=_HP(t).exterior.is_ccw:c=c[::-1]
+                out.append(c)
+    return out
 for s,ls in plan['surfaces'].items():
     for k,tris in ls.items():
         mat,z,col,uv=layers[k]
-        for t in tris:
+        for t0 in tris:
+          for t in _cut(t0):
             pts=[(x,y,z if k=='water' else H(x,y)+z) for x,y in t];tri(visual[s],pts,mat,uv)
             if col:tri(collision[s],pts,mat,uv)
 # Bordures : chaque surface surélevée reçoit un flanc vertical, sinon on voit le ciel entre deux niveaux.
@@ -694,6 +714,7 @@ for p in plan['placements']:
         q=_tnp(_roads,_TPt(xx,yy))[0];dress('old_bench',xx,yy,p['z'],math.degrees(math.atan2(q.y-yy,q.x-xx))+90,1,True,.9,long=True,street=True)
 exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
 exec(compile((ROOT/'dressing_extra.py').read_text(),'dressing_extra.py','exec'))
+exec(compile((ROOT/'underpass.py').read_text(),'underpass.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
