@@ -65,7 +65,7 @@ for m in materials.values():
             if '_color' not in path.name:node.image.colorspace_settings.name='Non-Color'
 (OUT/'models').mkdir(exist_ok=True);(OUT/'props').mkdir(exist_ok=True)
 props=catalogue()
-visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];shop_windows=[]
+visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];shop_windows=[];kit_items=[]
 def tile(x,y):return f'R{int((x+1500)//500)}{int((y+1250)//500)}'
 def H(x,y):
     r=max(abs(x)*.86,abs(y))
@@ -538,6 +538,36 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
         bx((h0 if lane==uA else h1),(vf+vbb)/2,z+.5,.05,vbb-vf,1.0,'metal_rail',True)
     return inner
 
+KIT_SETS={'cl':['window_centered_large_0%d'],'cs':['window_centered_small_0%d'],'cd':['window_centered_double_0%d','window_centered_small_0%d'],
+  'of':['window_offset_small_0%d','window_offset_small_0%d'],'dw':['door_window_small_0%d','window_centered_small_0%d'],'db':['door_window_small_0%d']}
+KIT_LEVEL={'window_offset_small_0%d':((1,3,5),(2,4,6))}
+KIT_TINTS=[(1,.96,.88),(1,.9,.76),(.93,.93,.91),(1,.9,.86),(1,1,1),(.96,.88,.76),(.9,.92,.95),(1,.94,.8)]
+def kit_facade(rec,index,x,y,rot,w,d,n,gh,fh,ht,base,historic,rr):
+    kind=rr.choice(['cl','cl','cs','cd','of','dw','db'] if not historic else ['cl','cl','dw','db','cd'])
+    tint=rr.choice(KIT_TINTS[:6] if historic else KIT_TINTS)
+    count=max(1,round(w/3));mw=w/count;sx=mw/3;sz=fh/3
+    def put(m,u,v,z,yaw):
+        wx,wy=transform(x,y,rot,u,v);kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(sz,4),'tint':tint})
+    for face in (-1,1):
+        yaw=rot if face==-1 else rot+math.pi
+        for level in range(1,n):
+            z=gh+(level-1)*fh;lv=1 if level==1 else (3 if level==n-1 and n>=4 else 2)
+            for i in range(count):
+                u=(-w/2+i*mw) if face==-1 else (w/2-i*mw)
+                pat=KIT_SETS[kind];name=pat[i%len(pat)]
+                if kind=='of':nr=KIT_LEVEL[name][i%2][lv-1]
+                elif kind=='db':nr=(3,7,11)[lv-1]
+                elif name.startswith('door_window'):nr=(1,5,9)[lv-1]
+                else:nr=lv
+                m=name.replace('0%d','')+'0%d'%nr
+                if (count>=4 and i in (0,count-1) and rr.random()<.25) and level>1:
+                    put('kw_blank',u,face*d/2,z,yaw);continue
+                put('km_'+m,u,face*d/2,z,yaw)
+            for corner in (0,1):
+                u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,z,yaw+corner*math.pi/2)
+        for i in range(count):
+            u=(-w/2+i*mw) if face==-1 else (w/2-i*mw)
+            put('kc_crown',u,face*d/2,ht-.75,yaw);put('kc_dado',u,face*d/2,gh-.25,yaw)
 def building(rec,index):
     x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];style=rec['style'];s=tile(x,y)
     special=index<plan['manifest']['landmark_count']
@@ -564,6 +594,9 @@ def building(rec,index):
     dstyle=('histo' if historic else 'house' if house else 'glass' if (shopfront or use in ('office','hotel')) else 'metal' if industrial else 'immeuble')
     dcol=rr.choice(['facade_green','shutter_blue','shutter_red','wood','metal_dark','paint_white']) if dstyle in ('histo','house') else 'metal_dark'
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
+    # Kit Poly Haven « Modular Urban Apartments » (CC0) : étages habillés de modules de façade photoréalistes de 3 m.
+    kit=not special and not stair and not industrial and use not in ('house','church','theatre','courtyard') and n>=2
+    if kit:wf='kit'
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
         # Real see-through glass only where a finished interior lies behind it; elsewhere a dark
         # reflective pane, so a solid shell never shows through a transparent window.
@@ -581,14 +614,25 @@ def building(rec,index):
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
     elif accessible:
         for xx in [-w/2+.16,w/2-.16]:bx(xx,0,ht/2,.32,d,ht,style,True)
-        bx(0,d/2-.14,ht/2,w,.28,ht,style,True)
-        bx(0,-d/2+.14,(ht+doorh)/2,w,.28,ht-doorh,style,True)
+        if kit:
+            # étages en retrait de 30 cm : place pour l'embrasure des fenêtres du kit posées au nu de la façade
+            bx(0,d/2-.14,gh/2,w,.28,gh,style,True);bx(0,d/2-.44,(gh+ht)/2,w,.28,ht-gh,style,True)
+            bx(0,-d/2+.14,(gh+doorh)/2,w,.28,gh-doorh,style,True);bx(0,-d/2+.44,(gh+ht)/2,w,.28,ht-gh,style,True)
+        else:
+            bx(0,d/2-.14,ht/2,w,.28,ht,style,True)
+            bx(0,-d/2+.14,(ht+doorh)/2,w,.28,ht-doorh,style,True)
         for side in [-1,1]:
             segment=(w-doorw)/2;xx=side*(doorw/2+segment/2);bx(xx,-d/2+.14,doorh/2,segment,.30,doorh,style,True)
         bx(0,0,gh-.13,w-.40,d-.4,.26,'interior',True)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr)
+    elif kit:
+        bx(0,0,gh/2,w,d,gh,style,True);bx(0,0,(gh+ht)/2,w,d-.6,ht-gh,style,True)
+        for sx_ in (-1,1):bx(sx_*(w/2-.09),0,(gh+ht)/2,.18,d,ht-gh,style,True)
     else:
         bx(0,0,ht/2,w,d,ht,style,True)
+    if kit:
+        for f_ in (-1,1):bx(0,f_*(d/2-.29),(gh+ht)/2,w-.36,.02,ht-gh,'win_dark')
+        kit_facade(rec,index,x,y,rot,w,d,n,gh,fh,ht,base,historic,rr)
     # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
     for face in [-1,1]:
         yy=face*(d/2+.025);divide=max(2,int(w/3.3))
@@ -671,14 +715,14 @@ def building(rec,index):
             return ww
         ww,wh=min(sw*.8,2.6),.9;wframe(xx,yy,f,zz+.55,ww,wh,'metal_dark',g)
         return ww
-    if not historic and not industrial and n>1 and rr.random()<.45:
+    if not kit and not historic and not industrial and n>1 and rr.random()<.45:
         # Shutters and window boxes on ordinary housing too, so streets are not uniform.
         for level in range(1,n):
             zz=gh+(level-.5)*fh;count=max(2,int((w-1.0)/3.3))
             for j in range(count):
                 xx=-w/2+(j+.5)*w/count
                 for k in [-1,1]:bx(xx+k*1.0,-d/2-.07,zz,.27,.12,1.74,shutter)
-    if use in ('housing','office') and n>2 and rr.random()<.35:
+    if not kit and use in ('housing','office') and n>2 and rr.random()<.35:
         for level in range(1,n):
             zz=gh+(level-1)*fh+.1
             bx(0,-d/2-.75,zz,w*.62,1.5,.16,'concrete');bx(0,-d/2-1.48,zz+.55,w*.62,.05,.06,'metal_rail')
@@ -686,7 +730,7 @@ def building(rec,index):
     # Facade cadence follows the curved parcel orientation, with French-like pitched roofs, shutters, cornices.
     for level in range(1,n):
         zz=gh+(level-.5)*fh
-        for yy,face in [(-d/2,-1),(d/2,1)]:
+        for yy,face in ([] if kit else [(-d/2,-1),(d/2,1)]):
             if historic:bx(0,yy+face*.07,zz-fh/2+.13,w+.05,.19,.16,'stone')
             count=max(2,int((w-1.0)/3.3))
             for j in range(count):
@@ -849,7 +893,7 @@ for i,e in enumerate(entries):
         for frame,angle in [(1,a),(36,a+sign*math.pi/2)]:
             o.rotation_euler.z=angle;o.keyframe_insert(data_path='rotation_euler',frame=frame)
         doorlist.append(dict(entry=i,asset=key,hinge_m=list(o.location),closed_deg=math.degrees(a),delta_deg=90*sign))
-(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));scene.frame_end=36;scene.frame_set(36)
+(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));(OUT/'kit.json').write_text(json.dumps(kit_items));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
 # Light model. Original geometry, actual renders. No source map recreation.
 world=bpy.data.worlds.new('Estuaire — ciel lumineux');scene.world=world;world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.83,1);world.node_tree.nodes['Background'].inputs[1].default_value=.55

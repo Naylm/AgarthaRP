@@ -290,6 +290,16 @@ for lx,ly,lz,lk in (json.load(open(SRC/'landmark_lights.json')) if (SRC/'landmar
 for lx,ly,lz in (json.load(open(SRC/'extra_lights.json')) if (SRC/'extra_lights.json').exists() else []):
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière passage souterrain","Position":f"{lx*39.37:.1f},{ly*39.37:.1f},{lz*39.37:.1f}",
       "Tags":"tunnel","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"0.9,0.95,1,1","Intensity":3,"Temperature":5200,"Radius":400,"Attenuation":1,"Shadows":False}]})
+DOOR_IMPORT_FIX_KIT=-90
+# Façades du kit Poly Haven (CC0) : modules de 3 m posés au nu des façades par build.py (kit.json).
+exec(open('/tmp/kit/kitpack.py').read());print('kit models',kitpack(OUT))
+_kit={"__guid":G(),"Flags":0,"Name":"Façades (kit Poly Haven CC0)","Enabled":True,"Components":[],"Children":[]}
+for k_ in json.load(open(SRC/'kit.json')):
+    _y=math.radians(k_['yaw']+DOOR_IMPORT_FIX_KIT);_t=k_['tint']
+    _kit['Children'].append({"__guid":G(),"Flags":0,"Name":k_['m'],"Position":f"{k_['x']*39.37:.1f},{k_['y']*39.37:.1f},{k_['z']*39.37:.1f}",
+      "Rotation":f"0,0,{math.sin(_y/2):.6f},{math.cos(_y/2):.6f}","Scale":f"1,{k_['sx']},{k_['sz']}","Tags":"facade","Enabled":True,
+      "Components":[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/kit/{k_['m']}.vmdl","RenderType":"On","Tint":f"{_t[0]},{_t[1]},{_t[2]},1"}]})
+objs.append(_kit);print('kit objets',len(_kit['Children']))
 objs.append(veg);print('vehicules',globals().get('_nveh',0),_hubn)
 import math as _m
 doors=json.load(open(SRC/'doors.json'))
