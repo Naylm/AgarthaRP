@@ -144,7 +144,7 @@ occup=defaultdict(list);building_list=[];positions=[]
 blocked=road.Buffer(3.0,5).Union(reserve)
 def buckets(g):
     a,b,c,d=g.GetEnvelope();return [(i,j) for i in range(math.floor(a/60),math.floor(b/60)+1) for j in range(math.floor(c/60),math.floor(d/60)+1)]
-def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6):
+def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6,typ=None):
     x,y,a=tangent_point(r['points'],t);nx,ny=-math.sin(a)*side,math.cos(a)*side
     offset=r['width']/2+4.0+d/2+extra
     bx,by=x+nx*offset,y+ny*offset
@@ -156,6 +156,7 @@ def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6):
     for k in buckets(fp):occup[k].append(fp)
     rec={'name':name or f'{r["district"]} {len(building_list)+1:03d}','use':use,'district':r['district'],'center':[round(bx,3),round(by,3)],'w':round(w,2),'d':round(d,2),'angle':round(rot,6),'floors':n,'road':r['name'],'style':rng.choice(FACADES)}
     if use in ('industrial','garage','showroom','fire','supermarket','port','mechanic','fuel'):rec['style']=rng.choice(['brick','grey','metal_skin','brick_dark','bluegrey'])
+    if typ:rec['type']=typ
     building_list.append(rec);positions.append((bx,by));return True
 FACADES=['cream','stone','brick','plaster','ochre','rose','sage','bluegrey','whitewash','sun_yellow','brick_dark','cream','stone']
 # Lieux RP placés d'abord, sur leur rue et près de leur point cible (mètres réels).
@@ -195,32 +196,49 @@ for nm,use,n,w,d,roadname,target in major:
 # Fronts bâtis continus : immeubles mitoyens au nord, maisons de bourg mitoyennes au cœur du village,
 # longères et maisons plus espacées en sortie de bourg.
 CORE={'Grand-Rue','Rue de l’Église','Rue du Lavoir','Ruelle du Four','Ruelle des Pêcheurs'}
-def _pick(r):
-    D=r['district'];pad=1.6
+# Typologies de la rive sud (champ « type » du bâtiment) :
+#  bourg = maison de bourg mitoyenne (2-3 niveaux, à l'alignement) ; mitoyenne = rangée de maisons identiques ;
+#  bourgeoise = grande maison isolée en retrait derrière son jardin ; longere = longère basse ; pavillon = maison isolée.
+TYPO={'Grand-Rue':'bourg','Rue du Lavoir':'bourg','Ruelle du Four':'bourg','Rue de l’Église':'bourg',
+      'Ruelle des Pêcheurs':'mitoyenne','Rue des Vignes':'mitoyenne_mix','Quai Sud':'bourgeoise','Chemin du Moulin':'mix'}
+def _pick(r,state):
+    D=r['district'];pad=1.6;typ=None
     if D=='Centre-ville':
         w=rng.uniform(15,24);d=rng.uniform(15,19);use=rng.choice(['housing','housing','housing','office','commerce']);n=rng.randint(5,7);extra=.35;pad=.25;gap=.3
     elif D=='Quartier de la Gare':
         w=rng.uniform(14,22);d=rng.uniform(13,17);use=rng.choice(['housing','housing','commerce','office']);n=rng.randint(3,5);extra=.3;pad=.3;gap=.4
-    elif D=='Vieux-Bourg' and r['name'] in CORE:
-        w=rng.uniform(7,12);d=rng.uniform(9,12);use=rng.choice(['housing','housing','house','commerce','cafe']);n=rng.randint(2,3);extra=rng.uniform(.35,.9);pad=.25;gap=.3
     elif D=='Vieux-Bourg':
-        if rng.random()<.35:w=rng.uniform(15,21);d=rng.uniform(8,10)   # longère
-        else:w=rng.uniform(9,13);d=rng.uniform(9,12)
-        use='house';n=rng.randint(1,2);extra=rng.uniform(1,5);gap=rng.uniform(6,14)
+        mode=TYPO.get(r['name'],'mix')
+        if mode=='mitoyenne_mix':mode='mitoyenne' if (state.get('left',0)>0 or rng.random()<.55) else 'mix'
+        if mode=='mix':mode=rng.choice(['bourgeoise','longere','pavillon','pavillon'])
+        if mode=='bourg':
+            w=rng.uniform(7,12);d=rng.uniform(9,12);use=rng.choice(['housing','housing','house','commerce','cafe']);n=rng.randint(2,3);extra=rng.uniform(.35,.9);pad=.25;gap=.3;typ='bourg'
+        elif mode=='mitoyenne':
+            if state.get('left',0)<=0:state['left']=rng.randint(4,8);state['w']=rng.uniform(6,7.5);state['d']=rng.uniform(9,10.5);state['n']=rng.choice([1,2,2])
+            state['left']-=1;w=state['w'];d=state['d'];use='house';n=state['n'];extra=2.5;pad=.25
+            gap=.3 if state['left']>0 else rng.uniform(6,10);typ='mitoyenne'
+        elif mode=='bourgeoise':
+            w=rng.uniform(13,17);d=rng.uniform(11,14);use='house';n=rng.choice([2,3]);extra=rng.uniform(6,10);gap=rng.uniform(10,18);typ='bourgeoise'
+        elif mode=='longere':
+            w=rng.uniform(16,22);d=rng.uniform(8,9.5);use='house';n=1;extra=rng.uniform(2,5);gap=rng.uniform(8,14);typ='longere'
+        else:
+            w=rng.uniform(9,12);d=rng.uniform(8.5,11);use='house';n=rng.randint(1,2);extra=rng.uniform(4,7);gap=rng.uniform(7,12);typ='pavillon'
     elif D=='Île d’Agartha':
         w=rng.uniform(12,16);d=rng.uniform(9,12);use=rng.choice(['cafe','commerce','housing']);n=rng.randint(2,3);extra=rng.uniform(1,4);gap=14
     else:return None
-    return w,d,use,n,extra,pad,gap
+    return w,d,use,n,extra,pad,gap,typ
 for r in routes:
     if not r['build'] or r['district'] not in ('Centre-ville','Quartier de la Gare','Vieux-Bourg','Île d’Agartha'):continue
     L=r['line'].Length()
     for side in [-1,1]:
-        t=8+rng.uniform(0,3);cur=_pick(r)
+        state={};t=8+rng.uniform(0,3);cur=_pick(r,state)
         while True:
-            w,d,use,n,extra,pad,gap=cur;tc=t+w/2
+            w,d,use,n,extra,pad,gap,typ=cur;tc=t+w/2
             if tc>L-8-w/2:break
-            if try_build(r,tc,side,w,d,use,n,extra=extra,pad=pad):t=tc+w/2+gap;cur=_pick(r)
-            else:t+=2.0
+            if try_build(r,tc,side,w,d,use,n,extra=extra,pad=pad,typ=typ):t=tc+w/2+gap;cur=_pick(r,state)
+            else:
+                t+=2.0
+                if typ=='mitoyenne':state['left']=0;cur=_pick(r,state)
 # Cœurs d'îlots : cours plantées au nord, jardins à l'arrière des maisons au sud.
 blocks=land.Difference(road.Buffer(5.5,8)).MakeValid()
 for block in polygon_parts(blocks):
@@ -373,6 +391,6 @@ for g,col in [(water,'#406d83'),(land,'#75826b'),(walk,'#a5a18e'),(road,'#555c61
     svg.append(f'<path d="{path(g)}" fill="{col}" fill-rule="evenodd"/>')
 for nm,kind,g in zones:svg.append(f'<path d="{path(g)}" fill="{ {"park":"#4e744c","plaza":"#c0b59b","yard":"#858582","parking":"#4d5153","promenade":"#b9b29d"}[kind]}" fill-rule="evenodd"/>')
 for b in building_list:
-    x,y=b['center'];g=oriented(x,y,b['w'],b['d'],b['angle']);col={'Centre-ville':'#cfc6bb','Quartier de la Gare':'#b9b4ac','Vieux-Bourg':'#c79f78','Île d’Agartha':'#c3aea3','Campagne':'#a88e72'}.get(b['district'],'#a29e94');svg.append(f'<path d="{path(g)}" fill="{col}" stroke="#3b433e" stroke-width="1"/>')
+    x,y=b['center'];g=oriented(x,y,b['w'],b['d'],b['angle']);col={'bourgeoise':'#e2b98a','mitoyenne':'#b9825a','longere':'#a98d6a','pavillon':'#d9c3a0','bourg':'#c79f78'}.get(b.get('type'),None) or {'Centre-ville':'#cfc6bb','Quartier de la Gare':'#b9b4ac','Vieux-Bourg':'#c79f78','Île d’Agartha':'#c3aea3','Campagne':'#a88e72'}.get(b['district'],'#a29e94');svg.append(f'<path d="{path(g)}" fill="{col}" stroke="#3b433e" stroke-width="1"/>')
 svg.append('</svg>');(OUT/'actual_plan.svg').write_text(''.join(svg))
 print(json.dumps(manifest,indent=2,ensure_ascii=False))

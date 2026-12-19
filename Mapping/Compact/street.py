@@ -289,7 +289,7 @@ def on_walk(x, y, nx, ny, spread=4.0):
 RANK = {'périphérique': 5, 'boulevard': 4, 'pont': 4, 'principale': 3, 'tram': 3, 'locale': 1}
 routes = [r for r in plan['routes'] if len(r['points']) > 2]
 lines = {r['name']: SL([tuple(p[:2]) for p in r['points']]) for r in routes}
-CENTER_DISTRICTS = {'Centre historique', 'Quartiers Nord', 'Île d’Agartha'}
+CENTER_DISTRICTS = {'Centre-ville', 'Quartier de la Gare', 'Île d’Agartha'}
 
 
 def back_point(pts, from_end, dist):
@@ -444,7 +444,7 @@ for r in routes:
 # colonnes Morris et panneaux d'affichage
 morris = 0
 for j in junctions:
-    if morris >= 10 or j['other'] is None or j['route']['district'] != 'Centre historique':
+    if morris >= 10 or j['other'] is None or j['route']['district'] != 'Centre-ville':
         continue
     P = j['P']; dx, dy = j['dir']; rx, ry = dy, -dx; ow = j['other']['width']; w = j['route']['width']
     sp = on_walk(P[0] - dx * (ow / 2 + 6) - rx * (w / 2 + 2), P[1] - dy * (ow / 2 + 6) - ry * (w / 2 + 2), -rx, -ry, 4)

@@ -88,8 +88,9 @@ material('plaza_stone',(.80,.78,.74),.85,0,'paving');material('promenade_stone',
 # Trémies des passages souterrains : le sol est percé au-dessus des escaliers (voir underpass.py).
 from shapely.geometry import Polygon as _HP,box as _HB
 from shapely.ops import triangulate as _HT
-UNDERPASS=[{'name':'Passage souterrain de la Mairie','a':(-252.0,151.8),'b':(-252.2,173.3),'x_corr':(-246.0,-243.0)}]
-HOLES=[_HB(-252.0,150.7,-245.84,152.9),_HB(-252.2,172.2,-246.04,174.4)]
+# Plan compact (v2) : passages souterrains et voie ferrée à replacer dans le nouveau plan.
+UNDERPASS=[]
+HOLES=[]
 def _cut(t):
     P=_HP(t)
     if not any(P.intersects(h) for h in HOLES):return [t]
@@ -270,7 +271,7 @@ for p in plan['placements']:
         # Street furniture from the s&box catalogue, oriented against the nearest carriageway.
         q=_tnp(_roads,_TPt(p['x'],p['y']))[0];toroad=math.degrees(math.atan2(q.y-p['y'],q.x-p['x']))
         if n=='lampadaire':
-            hist=p['district']=='Centre historique'
+            hist=p['district']=='Vieux-Bourg'
             dress('street_lamp_short' if hist else 'street_lamp_tall',p['x'],p['y'],p['z'],toroad,1,True,4.6 if hist else 7.5,True,street=True)
         elif n=='poubelle':dress('eurorp_bin',p['x'],p['y'],p['z'],toroad,1,True,1.05,street=True)
         else:dress('old_bench',p['x'],p['y'],p['z'],toroad+90,1,True,.9,long=True,street=True)
@@ -636,7 +637,7 @@ def building(rec,index):
     if use=='fuel':
         val_bld.append({'name':rec['name'],'x':x,'y':y,'rot':rot,'w':w,'d':d,'z1':H(x,y)+6,'kind':'plan'});return fuel_station(rec,index)
     accessible=special or ((index%3==0 or district=='Île d’Agartha' or use in ('commerce','cafe')) and use!='courtyard')
-    historic=district=='Centre historique' or use in ('church','theatre','civic','bank')
+    historic=district=='Vieux-Bourg' or use in ('church','theatre','civic','bank')
     industrial=use in ('industrial','garage','showroom','fire','port','supermarket','station','mechanic')
     if use in ('garage','mechanic'):accessible=True
     house=use=='house'
@@ -889,14 +890,14 @@ for i,b in enumerate(plan['buildings']):building(b,i)
 # Add original tram shelter & café seating near actual historic streets using the plan's reusable assets.
 # Reuse safe planning positions from the actual outdoor props, avoid adding into any building/road.
 for p in plan['placements']:
-    if p['district']=='Centre historique' and p['name']=='poubelle' and rng.random()<.14:
+    if p['district']=='Centre-ville' and p['name']=='poubelle' and rng.random()<.14:
         # small low detail bench adjacent to the existing sidewalk prop.
         xx=p['x']+1.2*math.cos(p['angle']);yy=p['y']+1.2*math.sin(p['angle'])
         q=_tnp(_roads,_TPt(xx,yy))[0];dress('old_bench',xx,yy,p['z'],math.degrees(math.atan2(q.y-yy,q.x-xx))+90,1,True,.9,long=True,street=True)
 exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
 exec(compile((ROOT/'dressing_extra.py').read_text(),'dressing_extra.py','exec'))
 exec(compile((ROOT/'underpass.py').read_text(),'underpass.py','exec'))
-exec(compile((ROOT/'railway.py').read_text(),'railway.py','exec'))
+pass  # railway.py : voie ferrée à replacer (plan compact)
 exec(compile((ROOT/'tidy.py').read_text(),'tidy.py','exec'))
 exec(compile((ROOT/'placement.py').read_text(),'placement.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
@@ -975,7 +976,7 @@ def camera(n,loc,tgt,lens=45,ortho=None):
 def street_camera(name,landmark):
     rec=next(b for b in plan['buildings'] if b['name']==landmark);x,y=rec['center'];a=rec['angle'];xx,yy=transform(x,y,a,-13,-rec['d']/2-14);tx,ty=transform(x,y,a,2,-rec['d']/2)
     return camera(name,(xx,yy,H(xx,yy)+2.05),(tx,ty,H(tx,ty)+3.6),35)
-bridge_samples=[q for q in plan['bridge_runs'] if q[-1]=='Ponts du Marché']
+bridge_samples=[q for q in plan['bridge_runs'] if q[-1]=='Pont de l’Île']
 bx,by,ba,bw,_,_=bridge_samples[len(bridge_samples)//3]
 bridge_cam=camera('Ponts de l’île',(bx-math.sin(ba)*1.5,by+math.cos(ba)*1.5,H(bx,by)+2.25),(bx+math.cos(ba)*55-math.sin(ba)*11,by+math.sin(ba)*55+math.cos(ba)*11,6),30)
 cameras={
@@ -995,7 +996,7 @@ with (OUT/'placements.csv').open('w',newline='') as f:
     writer=csv.writer(f);writer.writerow(['prop','x_m','y_m','z_m','angle_radians','scale','district']);writer.writerows(placed)
 print('RIVER_CITY_MANIFEST',json.dumps(manifest,ensure_ascii=False),flush=True)
 if '--render' in sys.argv:
-    shop=next(b for b in plan['buildings'] if b['use']=='cafe' and b['district']=='Centre historique')
+    shop=next(b for b in plan['buildings'] if b['use']=='cafe')
     def at(u,v,z):return (*transform(*shop['center'],shop['angle'],u,v-shop['d']/2),z)
     cameras['cafe']=camera('Café',at(-4,-9,1.67),at(0,0,2.8),30)
     for name in ['cafe','overview','island','historic_street']:
