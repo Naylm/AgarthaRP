@@ -67,6 +67,17 @@ for nm, (fx, fy), rn in FARMS:
     cx, cy = q.x + dx / L * 32, q.y + dy / L * 32
     _farms.append((nm, cx, cy, math.atan2(-dx, dy) + math.pi, (q.x, q.y)))
 
+# Sites du catalogue : le Bistro (rue parisienne, metalheart.nvbistro) le long de la route du Moulin,
+# et des hameaux de fermes « vista » (silhouettes très légères) loin sur les collines.
+_sites = []   # (nom, x, y, rayon aplani, cap)
+_rm = next(l for n_, l in _croads if n_ == 'Route du Moulin')
+for _t in (.42, .36, .5, .3, .56):
+    _q = _rm.interpolate(_t, normalized=True); _qn = _rm.interpolate(_t + .01, normalized=True)
+    _ang = math.atan2(_qn.y - _q.y, _qn.x - _q.x)
+    _bx, _by = _q.x - math.sin(_ang) * 95, _q.y + math.cos(_ang) * 95
+    _bp = _CPt(_bx, _by)
+    if _lb.distance(_bp) > 140 and _cwater.distance(_bp) > 140 and all(math.hypot(_bx - f[1], _by - f[2]) > 220 for f in _farms):
+        _sites.append(('Bistro', _bx, _by, 120, math.degrees(_ang))); break
 def _smooth(t): t = max(0., min(1., t)); return t * t * (3 - 2 * t)
 def _base(x, y, d):
     hill = 5 * (1 - math.cos(math.pi * min(d, 420) / 420)) / 2 + (max(0, d - 520) / 650) ** 1.7 * 48
@@ -91,6 +102,11 @@ def Hc(x, y):
             ln = min((l for _, l in _croads), key=lambda l: l.distance(p)); c = ln.interpolate(ln.project(p))
             dc = _lb.distance(c); zc = 0 if _lp.contains(c) else max(_base(c.x, c.y, dc) - .045, .05)
             z = zc + (z - zc) * _smooth((dr - 4.5) / 11)
+        for _, sx, sy, sr, _ in _sites:
+            ds = math.hypot(x - sx, y - sy)
+            if ds < sr:
+                zs = max(_base(sx, sy, _lb.distance(_CPt(sx, sy))) - .045, .05)
+                z = zs + (z - zs) * _smooth((ds - sr * .7) / (sr * .3))
         for _, fx, fy, _, _ in _farms:
             df = math.hypot(x - fx, y - fy)
             if df < 52:
@@ -225,7 +241,8 @@ _cveg = Counter()
 def _clear(x, y, r):
     p = _CPt(x, y)
     return (not _lp.contains(p)) and _croad_u.distance(p) > r + 3.5 and not _wp.contains(p) and _cwater.distance(p) > r + 2 \
-        and all(math.hypot(x - fx, y - fy) > 30 + r for _, fx, fy, _, _ in _farms) and abs(x) < WALL - 5 and abs(y) < WALL - 5
+        and all(math.hypot(x - fx, y - fy) > 30 + r for _, fx, fy, _, _ in _farms) \
+        and all(math.hypot(x - sx, y - sy) > sr * .75 + r for _, sx, sy, sr, _ in _sites) and abs(x) < WALL - 5 and abs(y) < WALL - 5
 for gx in range(XA, XB, 28):
     for gy in range(YA, YB, 28):
         x, y = gx + _cr.uniform(0, 28), gy + _cr.uniform(0, 28)
@@ -264,3 +281,22 @@ for (wx, wy, ww, wd) in [(0, WALL, 2 * WALL, 2), (0, -WALL, 2 * WALL, 2), (WALL,
         cx_ = wx + (k * ww / 5 if ww > 2 else 0); cy_ = wy + (k * wd / 5 if wd > 2 else 0)
         collision[ctile(cx_, cy_)].box(cx_, cy_, 100, ww / 5 if ww > 2 else 2, wd / 5 if wd > 2 else 2, 260, 'concrete')
 print('CAMPAGNE', {'triangles': _tris, 'segments de route': _rseg, 'fermes': len(_farms), **_cveg}, flush=True)
+
+# ---- Bâtiments du catalogue : Bistro et hameaux vista ----
+for nm, sx, sy, sr, cap in _sites:
+    dress('nvbistro', sx, sy, Hc(sx, sy), cap, 1.0, True, street=True)
+_VISTA = ['vista_farm_building_01', 'vista_farm_building_01b', 'vista_farm_building_02', 'vista_farm_building_03',
+          'vista_farm_building_04', 'vista_farm_building_04b', 'vista_farm_building_05', 'vista_farm_building_05b']
+_hamlets = 0; _vb = 0
+for k in range(14):
+    a = k / 14 * 2 * math.pi + .3; rad = 1150 + 230 * math.sin(k * 2.3)
+    hx, hy = math.cos(a) * rad, math.sin(a) * rad * .95
+    if abs(hx) > WALL - 60 or abs(hy) > WALL - 60 or not _clear(hx, hy, 25): continue
+    _hamlets += 1
+    for j in range(_cr.randint(3, 5)):
+        bx, by = hx + _cr.uniform(-38, 38), hy + _cr.uniform(-38, 38)
+        if not _clear(bx, by, 8): continue
+        dress(_cr.choice(_VISTA), bx, by, Hc(bx, by), _cr.uniform(0, 360), 1.0, False, street=True); _vb += 1
+    if _cr.random() < .6:
+        dress('vista_farm_silo', hx + 20, hy - 15, Hc(hx + 20, hy - 15), 0, 1.0, False, street=True); _vb += 1
+print('CATALOGUE', {'bistro': len(_sites), 'hameaux': _hamlets, 'batiments vista': _vb, 'site': [(round(x), round(y)) for _, x, y, _, _ in _sites]})
