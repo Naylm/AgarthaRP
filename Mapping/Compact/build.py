@@ -71,7 +71,11 @@ def H(x,y):
     r=max(abs(x)*.86,abs(y))
     return max(0,(r-770)/420)**2 * (14+5*math.sin(x/260)*math.cos(y/180))
 def tri(b,points,material,scale=3):
-    i=len(b.v);b.v.extend(points);b.face([i,i+1,i+2],material,[(p[0]/scale,p[1]/scale) for p in points])
+    i=len(b.v);b.v.extend(points)
+    # horizontal triangles keep the XY mapping; vertical ones (gables, walls) use the planar projection
+    a,c,d=points[0],points[1],points[2];nz=abs((c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]))
+    tot=nz+abs((c[1]-a[1])*(d[2]-a[2])-(c[2]-a[2])*(d[1]-a[1]))+abs((c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2]))
+    b.face([i,i+1,i+2],material,[(p[0]/scale,p[1]/scale) for p in points] if nz>=.5*tot else None,scale)
 def polygon_strip(b,p1,p2,za,zb,low,mat):
     a=len(b.v);b.v.extend([(p1[0],p1[1],za),(p2[0],p2[1],zb),(p2[0],p2[1],low),(p1[0],p1[1],low)])
     # world-scale UVs (3 m per texture tile) so the quay stone is never stretched

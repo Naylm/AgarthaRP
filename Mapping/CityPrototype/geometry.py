@@ -3,9 +3,23 @@ import math
 from mathutils import Vector
 class Batch:
     def __init__(self):self.v=[];self.f=[];self.mat=[];self.uv=[]
-    def face(self,inds,mat,uv=None):
+    # Materials that carry a picture (road signs, clock, flags, poster columns) keep a 0..1 mapping;
+    # every other face without explicit UVs gets a world-scale planar projection (2 m per tile), so
+    # columns, roofs, ramps and caps are no longer stretched.
+    IMAGE_PREFIXES=('sg_','clock','flag','poster','logo')
+    def face(self,inds,mat,uv=None,tile=2):
         self.f.append(tuple(inds)); self.mat.append(mat)
+        if uv is None and not str(mat).startswith(self.IMAGE_PREFIXES) and len(inds)>=3:
+            uv=self._planar(inds,tile)
         self.uv.append(uv or [(0,0),(1,0),(1,1),(0,1)][:len(inds)])
+    def _planar(self,inds,tile):
+        p=[self.v[i] for i in inds];a,b,c=p[0],p[1],p[2]
+        ux,uy,uz=b[0]-a[0],b[1]-a[1],b[2]-a[2];vx,vy,vz=c[0]-a[0],c[1]-a[1],c[2]-a[2]
+        n=(abs(uy*vz-uz*vy),abs(uz*vx-ux*vz),abs(ux*vy-uy*vx))
+        if n[2]>=n[0] and n[2]>=n[1]:return [(q[0]/tile,q[1]/tile) for q in p]
+        # vertical face: horizontal axis follows the face direction, vertical axis is world Z
+        hx,hy=(1,0) if n[1]>=n[0] else (0,1)
+        return [((q[0]*hx+q[1]*hy)/tile,q[2]/tile) for q in p]
     def box(self,x,y,z,w,d,h,mat,tile=2):
         if min(w,d,h)<=0:return
         a=len(self.v);self.v.extend([(x+sx*w/2,y+sy*d/2,z+sz*h/2) for sx,sy,sz in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]])
@@ -15,7 +29,12 @@ class Batch:
         r2=r if r2 is None else r2; a=len(self.v)
         for zz,rr in [(z-h/2,r),(z+h/2,r2)]:
             self.v += [(x+rr*math.cos(2*math.pi*i/n),y+rr*math.sin(2*math.pi*i/n),zz) for i in range(n)]
-        for i in range(n):j=(i+1)%n;self.face([a+i,a+j,a+n+j,a+n+i],mat)
+        img=str(mat).startswith(self.IMAGE_PREFIXES);arc=2*math.pi*max(r,r2)/n/2;H=h/2
+        for i in range(n):
+            j=(i+1)%n
+            # sides unrolled at real scale (2 m per tile); picture materials wrap once around
+            uv=[(i/n,0),((i+1)/n,0),((i+1)/n,1),(i/n,1)] if img else [(i*arc,(z-h/2)/2),((i+1)*arc,(z-h/2)/2),((i+1)*arc,(z+h/2)/2),(i*arc,(z+h/2)/2)]
+            self.face([a+i,a+j,a+n+j,a+n+i],mat,uv)
         # triangles for cap UV lengths and deterministic tessellation
         self.v.extend([(x,y,z-h/2),(x,y,z+h/2)])
         for i in range(n):

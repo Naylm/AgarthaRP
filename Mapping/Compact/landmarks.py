@@ -161,7 +161,7 @@ def landmark(b, c, bx, rec, index, w, d, n, ht, gh, fh, doorw, doorh, base):
         clock(b, 0, vcol - .6, gh + fh + 2.0, .8)                      # horloge dans le tympan
         belfry(b, 0, 0, ht, 6.6, rec=rec)
         for u, k in ((-4.5, 'fr'), (-.6, 'eu'), (3.3, 'fr')): flagpole(b, u, front - .4, gh + fh + 1.1, k)
-        sign(rec, 'LIBERTÉ ÉGALITÉ FRATERNITÉ', 0, front - .2, gh - .45, .3)
+        sign(rec, 'LIBERTÉ ÉGALITÉ FRATERNITÉ', 0, front - .5, gh - .45, .3)
     elif name == 'Palais de justice':
         portico(b, rec, w, d, 8, 19.0, gh + fh, 'PALAIS DE JUSTICE', pedi=True, c=c)
         # dôme sur tambour à colonnettes, au-dessus du faîtage
