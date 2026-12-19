@@ -166,3 +166,5 @@ for hub, (hx, hy) in _hubdoors.items():
             dress(kind, cx, cy, H(cx, cy) + .05, yaw, 1.0, True, 1.85 if kind == 'vista_pickup' else 1.5, long=True, street=True)
             _grid.setdefault((int(cx // 4), int(cy // 4)), []).append((cx, cy, 2.6)); want -= 1; added['vehicules ' + hub] += 1
 print('TIDY VEHICULES', {k: v for k, v in added.items() if k.startswith('vehicules')}, flush=True)
+(OUT / 'landmark_lights.json').write_text(json.dumps(landmark_lights_world()))
+print('LANDMARK LIGHTS', len(lm_lights), flush=True)

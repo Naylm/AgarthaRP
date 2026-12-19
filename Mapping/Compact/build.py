@@ -357,7 +357,8 @@ def flag(bx,u,v,z0):
     for k,m in enumerate(['flag_blue','canopy_white','flag_red']):bx(u+.35+k*.5,v,z0+6.4,.5,.03,1.0,m)
 def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
     use=rec['use'];front=-d/2
-    if use=='civic' and rec['name']=='Mairie':
+    if rec['name'] in LM_HANDLED:pass
+    elif use=='civic' and rec['name']=='Mairie':
         # Belfry with clock faces, tricolour flags and a wide stair: reads as a town hall from the square.
         bx(0,0,ht+2.6,5.2,5.2,5.2,'stone',True);bx(0,0,ht+5.35,5.6,5.6,.3,'stone')
         rb=Batch();hip(rb,5.6,5.6,ht+5.5,3.2,'slate');b.add(rb);b.cylinder(0,0,ht+9.4,.06,1.6,'metal_dark')
@@ -383,8 +384,6 @@ def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
         bx(w*.32,front-.05,1.6,4.4,.2,3.2,'door_steel',True)
         sign(rec,'COMMISSARIAT' if use=='police' else 'BRIGADE TERRITORIALE',0,front-.25,ht-1,.7)
     elif use=='fire':
-        for k in (-1,1):bx(k*(w*.3),front-.05,2.1,4.4,.16,4.2,'fire_red',True)
-        bx(w*.4,d*.25,ht+5,3,3,10,'brick',True);bx(w*.4,d*.25,ht+10.2,3.4,3.4,.4,'fire_red')
         sign(rec,'SAPEURS-POMPIERS',0,front-.3,ht-.9,.8)
     elif use=='hospital':
         bx(0,front-2.6,3.1,doorw+5,5.2,.25,'canopy_white');[bx(k*(doorw/2+2.2),front-5,1.55,.3,.3,3.1,'metal_dark') for k in (-1,1)]
@@ -636,6 +635,8 @@ def building(rec,index):
                 if stair:
                     for su in (-1,1):bx(xx+su*(ww/2+.05),yy+face*.025,zz,.1,.14,1.98,'metal_dark')
                     for sz in (-1,1):bx(xx,yy+face*.025,zz+sz*.94,ww+.2,.14,.1,'metal_dark')
+                    if special:
+                        wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot),ww+.2,1.98))
                 elif use in ('housing','house','commerce','cafe','bakery','pharmacy','hotel') :
                     # vraie fenêtre du catalogue s&box (facepunch.old_window) ajustée à la baie
                     wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot),ww+.2,1.98))
@@ -691,7 +692,7 @@ def building(rec,index):
         bx(0,-d*.27,ht+3.1,5.2,5.1,6.2,'stone',True);bx(0,-d*.27,ht+6.35,5.5,5.4,.30,'stone')
         b.cylinder(0,-d*.27,ht+9.0,3.1,5.3,'slate',8,.14);b.cylinder(0,-d*.27,ht+12,.09,.7,'metal_dark')
         bx(0,-d*.27-2.58,ht+4.0,1.26,.12,2.2,'glass_blue')
-    if use in ('civic','theatre','bank'):
+    if use in ('civic','theatre','bank') and rec['name'] not in LM_HANDLED:
         for xx in [-2.5,2.5]:b.cylinder(xx,-d/2-.68,1.9,.22,3.8,'stone',12)
         bx(0,-d/2-.80,3.8,min(w-2,8.5),1.6,.32,'stone')
     if use=='hospital':bx(0,0,ht+1.65,w*.65,d*.62,3.2,'white');bx(0,0,ht+3.35,w*.68,d*.64,.22,'roof')
@@ -705,6 +706,8 @@ def building(rec,index):
         xx,yy=transform(x,y,rot,0,-d/2-1.0)
         box(xx,yy,H(xx,yy)+.06,min(doorw+.5,4.8),2.0,.13,'paving',rot,True)
         entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':w,'d':d,'door':[round(transform(x,y,rot,0,-d/2)[0],3),round(transform(x,y,rot,0,-d/2)[1],3),round(base,3)],'width':doorw,'height':doorh})
+    if special:
+        rec['_base']=base;landmark(b,c,bx,rec,index,w,d,n,ht,gh,fh,doorw,doorh,base)
     extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr)
     if use=='house' or (use=='housing' and rr.random()<.3):
         for side in (-1,1):
@@ -712,6 +715,7 @@ def building(rec,index):
                 fx_,fy_=transform(x,y,rot,side*(doorw/2+1.2+k*1.3),-d/2-.6);dress(rr.choice(['summer_flowers_01','summer_flowers_02','summer_flowers_03','summer_flowers_04']),fx_,fy_,base-.12)
     visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
     counts['accessible' if accessible else 'decorative']+=1
+exec(compile((ROOT/'landmarks.py').read_text(),'landmarks.py','exec'))
 for i,b in enumerate(plan['buildings']):building(b,i)
 # Add original tram shelter & café seating near actual historic streets using the plan's reusable assets.
 # Reuse safe planning positions from the actual outdoor props, avoid adding into any building/road.

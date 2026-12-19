@@ -282,6 +282,10 @@ for dd in json.load(open(SRC/'dressing.json')):
         veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière lampadaire","Position":f"{dd['x']*39.37:.1f},{dd['y']*39.37:.1f},{lz*39.37:.1f}",
           "Tags":"light","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"1,0.82,0.62,1","Intensity":10,"Temperature":3400,"Radius":1100,"Attenuation":1,
           "Shadows":False,"FogMode":"Enabled","FogStrength":1}]})
+_LMC={'warm':("1,0.8,0.55,1",3300),'cool':("0.85,0.92,1,1",5600),'blue':("0.2,0.35,1,1",9000)}
+for lx,ly,lz,lk in (json.load(open(SRC/'landmark_lights.json')) if (SRC/'landmark_lights.json').exists() else []):
+    veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Éclairage de façade","Position":f"{lx*39.37:.1f},{ly*39.37:.1f},{lz*39.37:.1f}",
+      "Tags":"light","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":_LMC[lk][0],"Intensity":6,"Temperature":_LMC[lk][1],"Radius":700,"Attenuation":1,"Shadows":False}]})
 for lx,ly,lz in (json.load(open(SRC/'extra_lights.json')) if (SRC/'extra_lights.json').exists() else []):
     veg['Children'].append({"__guid":G(),"Flags":0,"Name":"Lumière passage souterrain","Position":f"{lx*39.37:.1f},{ly*39.37:.1f},{lz*39.37:.1f}",
       "Tags":"tunnel","Enabled":True,"Components":[{"__type":"Sandbox.PointLight","__guid":G(),"LightColor":"0.9,0.95,1,1","Intensity":3,"Temperature":5200,"Radius":400,"Attenuation":1,"Shadows":False}]})
