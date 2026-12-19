@@ -125,8 +125,9 @@ for name, kind, off, side, h in [('Hôpital du Levant', 'vendingmachine01', 1.2,
                                  ('Gendarmerie', 'gdfrsign', 3.0, 3.2, 2.2), ('Commissariat', 'gdfrsign', 3.0, 3.2, 2.2)]:
     f = _front(name, off, side)
     if f and _add(kind, f[0], f[1], f[2], h, .7): added[kind] += 1
-for gx in (-10, 60):
-    if _add('vendingmachine01', gx, PY1 - .9, 180, 1.9, .7): added['distributeurs gare'] += 1
+if 'PY1' in globals():  # quai de la voie ferrée (désactivée dans le plan compact)
+    for gx in (-10, 60):
+        if _add('vendingmachine01', gx, PY1 - .9, 180, 1.9, .7): added['distributeurs gare'] += 1
 
 # --- Enrichissement (v43) : nouveaux modèles du catalogue, posés au sol par EstuaireCloudProp ---
 def _flat(kind, x, y, yaw, h):
