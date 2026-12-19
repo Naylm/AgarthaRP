@@ -22,9 +22,9 @@ def export(name,src,origin,planar=False,ratio=None,extra=None):
     me2=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     tris=sum(len(p.vertices)-2 for p in me2.polygons);bpy.data.objects.remove(ob);return tris
 out={}
-walls=[n for n in objs if n.startswith(('wall_window_','wall_door_window_'))]
+walls=[n for n in objs if n.startswith(('wall_window_','wall_door_'))]
 for n in sorted(objs):
-    if not n.startswith(('window_','door_window_')) or 'angled' in n:continue
+    if not n.startswith(('window_','door_')) or 'angled' in n:continue
     mn,mx=bbox(objs[n])
     cand=[]
     for w in walls:

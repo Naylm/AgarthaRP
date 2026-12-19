@@ -1,4 +1,67 @@
 {
+ "door_centered_large_01": {
+  "wall": "wall_door_centered_large_01",
+  "tris": [
+   1717,
+   0
+  ],
+  "win_min_x": 0.46,
+  "win_w": 2.08
+ },
+ "door_centered_small_01": {
+  "wall": "wall_door_centered_small_01",
+  "tris": [
+   1366,
+   0
+  ],
+  "win_min_x": 0.76,
+  "win_w": 1.48
+ },
+ "door_centered_small_02": {
+  "wall": "wall_door_centered_small_02",
+  "tris": [
+   798,
+   0
+  ],
+  "win_min_x": 0.94,
+  "win_w": 1.12
+ },
+ "door_offset_small_01": {
+  "wall": "wall_door_offset_small_01",
+  "tris": [
+   798,
+   0
+  ],
+  "win_min_x": 1.69,
+  "win_w": 1.12
+ },
+ "door_offset_small_02": {
+  "wall": "wall_door_offset_small_02",
+  "tris": [
+   798,
+   0
+  ],
+  "win_min_x": 0.19,
+  "win_w": 1.12
+ },
+ "door_offset_small_03": {
+  "wall": "wall_door_offset_small_03",
+  "tris": [
+   1366,
+   0
+  ],
+  "win_min_x": 1.51,
+  "win_w": 1.48
+ },
+ "door_offset_small_04": {
+  "wall": "wall_door_offset_small_04",
+  "tris": [
+   1366,
+   0
+  ],
+  "win_min_x": 0.01,
+  "win_w": 1.48
+ },
  "door_window_small_01": {
   "wall": "wall_door_window_small_01",
   "tris": [
