@@ -43,7 +43,7 @@ def catmull(points,step=12,closed=False):
     out.append(p[0] if closed else p[-1]);return out
 # Ville compacte (env. 900 x 800 m) : contour en mètres réels, converti dans les unités du plan (x 1/0,48).
 def MM(pts):return [(x/.48,y/.48) for x,y in pts]
-outline=catmull(MM([(-475,-10),(-470,190),(-400,335),(-200,372),(0,378),(200,368),(345,345),(440,250),(452,60),(430,-150),(385,-320),(250,-425),(40,-455),(-200,-440),(-365,-385),(-440,-260),(-470,-130)]),22,True)
+outline=catmull(MM([(-475,-10),(-470,190),(-420,360),(-210,412),(0,420),(200,410),(350,388),(445,290),(452,60),(430,-150),(385,-320),(250,-425),(40,-455),(-200,-440),(-365,-385),(-440,-260),(-470,-130)]),22,True)
 territory=poly(outline).MakeValid()
 def north(x):return 65+77*math.sin((x+140)/470)+17*math.sin(x/190)
 def south(x):return -305+49*math.sin((x-90)/430)+18*math.sin(x/250)
@@ -70,7 +70,8 @@ I={x:(x,ic(x)) for x in [-690,-555,-420,-230,-25,180,360,540,700]}
 routes=[]
 def add(name,kind,width,district,nodes,build=True):
     pp=catmull([(x*.48,y*.48) for x,y in nodes],7)
-    routes.append({'name':name,'kind':kind,'width':width,'district':district,'points':[[round(x,3),round(y,3)] for x,y in pp],'build':build})
+    spd={'périphérique':50,'boulevard':50,'pont':50,'principale':30,'tram':30,'locale':30}[kind]
+    routes.append({'name':name,'kind':kind,'width':width,'district':district,'points':[[round(x,3),round(y,3)] for x,y in pp],'build':build,'oneway':0,'speed':spd})
 def addm(name,kind,width,district,pts,build=True):add(name,kind,width,district,MM(pts),build)
 # --- Rive nord : ville française. Noyau ancien autour de la place de la Mairie (rues sinueuses en étoile,
 # parcelles étroites, façades mitoyennes), boulevard sur le tracé des anciens remparts, faubourgs plus récents
@@ -89,7 +90,7 @@ addm('Rue Mercière','locale',6,'Centre-ville',[(-97,240),(-54,236),(-12,244),(5
 addm('Rue de l’Horloge','locale',6,'Centre-ville',[(2,198),(16,166),(4,128)])
 addm('Ruelle des Tisserands','locale',5,'Centre-ville',[(-178,124),(-170,152),(-182,178)])
 addm('Rue du Marché-au-Blé','locale',6,'Centre-ville',[(56,132),(78,176),(58,226)])
-addm('Boulevard des Remparts','boulevard',13,'Centre-ville',[(-262,Nm(-262)+15),(-296,64),(-306,122),(-300,176),(-286,232),(-262,276),(-214,310),(-148,330),(-70,322),(10,318),(88,300),(150,262),(178,206),(176,150),(166,132),(168,Nm(168)+15)])
+addm('Boulevard des Remparts','boulevard',26,'Centre-ville',[(-262,Nm(-262)+15),(-296,64),(-306,122),(-300,176),(-286,232),(-262,276),(-214,310),(-148,330),(-70,322),(10,318),(88,300),(150,262),(178,206),(176,150),(166,132),(168,Nm(168)+15)])
 # faubourgs : immeubles plus récents et maisons bourgeoises le long d'avenues courbes
 addm('Boulevard Nord','périphérique',15,'Faubourgs',[(-475,17.4),(-468,110),(-456,186),(-430,262),(-392,318),(-300,352),(-160,368),(-58,354),(60,360),(180,352),(232,326),(330,316),(410,262),(446,170),(452,65.8)])
 addm('Avenue Jean-Jaurès','principale',11,'Faubourgs',[(-306,122),(-350,128),(-404,140),(-468,110)])
@@ -97,9 +98,17 @@ addm('Rue Victor-Hugo','locale',8,'Faubourgs',[(-214,310),(-232,336),(-300,352)]
 addm('Rue des Lilas','locale',7,'Faubourgs',[(10,318),(22,340),(60,360)])
 addm('Quai du Canal','locale',8,'Faubourgs',[(168,Nm(168)+15),(176,150)])
 # --- Quartier de la gare, à l'est du canal : gare routière, commerces, garages, caserne.
-addm('Rue de la Gare','principale',11,'Quartier de la Gare',[(232,326),(262,262),(296,206),(330,160),(352,Nm(352)+15)])
+addm('Rue de la Gare','principale',11,'Quartier de la Gare',[(285,358),(232,326),(262,262),(296,206),(330,160),(352,Nm(352)+15)])
 addm('Rue du Canal','locale',8,'Quartier de la Gare',[(258,Nm(258)+15),(268,128),(296,206)])
 addm('Avenue de la Prairie','locale',8,'Quartier de la Gare',[(330,160),(386,186),(446,170)])
+# Sens uniques du centre ancien (1 = dans le sens du tracé, -1 = sens inverse) ; boucles lisibles autour de la place.
+ONEWAY={'Rue du Château':1,'Rue Mercière':1,'Rue des Cordiers':-1,'Rue de l’Horloge':1,'Ruelle des Tisserands':1,'Rue du Marché-au-Blé':-1,'Rue Saint-Michel':-1,'Grande-Rue':1,'Rue des Tanneurs':-1}
+for r in routes:
+    if r['name'] in ONEWAY:r['oneway']=ONEWAY[r['name']]
+    if r['name'] in ('Rue des Halles','Rue de l’Horloge','Ruelle des Tisserands'):r['speed']=20   # zone de rencontre autour de la place
+# Voie ferrée au nord de la ville (ligne vers Nantes à l'est, vers la côte à l'ouest), gare à verrière au nord-est.
+RAIL=[(-1800,520),(-1200,470),(-700,420),(-420,392),(-200,398),(0,402),(200,396),(330,380),(460,350),(700,330),(1100,360),(1800,430)]
+STATION={'name':'Gare d’Estuaire','x':285,'y':371,'rot':0.0,'w':60,'d':16}
 # --- Ponts : pont de l'Île (avenue) et Pont Vieux en pierre vers le village.
 addm('Pont de l’Île','pont',15,'Réseau',[(-60,42.4),(-60,15.4),(-60,-70.4),(-60,-149.8),(-60,-175.8)],False)
 addm('Pont Vieux','pont',10,'Réseau',[(-330,16.0),(-330,-9.0),(-330,-83.1),(-330,-162.6),(-330,-186.6)],False)
@@ -157,6 +166,7 @@ for _,_,g in zones[1:]:reserve=reserve.Union(g)
 # Polygon placement spatial index; test entire footprint on land and not into road or public plaza.
 occup=defaultdict(list);building_list=[];positions=[]
 blocked=road.Buffer(3.0,5).Union(reserve)
+_rail=line([(x,y) for x,y in RAIL]).Buffer(7,6);blocked=blocked.Union(_rail)
 def buckets(g):
     a,b,c,d=g.GetEnvelope();return [(i,j) for i in range(math.floor(a/60),math.floor(b/60)+1) for j in range(math.floor(c/60),math.floor(d/60)+1)]
 def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6,typ=None):
@@ -172,6 +182,10 @@ def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6,typ=None):
     rec={'name':name or f'{r["district"]} {len(building_list)+1:03d}','use':use,'district':r['district'],'center':[round(bx,3),round(by,3)],'w':round(w,2),'d':round(d,2),'angle':round(rot,6),'floors':n,'road':r['name'],'style':rng.choice(FACADES)}
     if use in ('industrial','garage','showroom','fire','supermarket','port','mechanic','fuel'):rec['style']=rng.choice(['brick','grey','metal_skin','brick_dark','bluegrey'])
     if typ:rec['type']=typ
+    # parcelle : du trottoir (jardin de devant) jusqu'au fond (cour ou jardin de derrière)
+    back={'bourgeoise':16,'pavillon':14,'longere':14,'mitoyenne':10,'bourg':6}.get(typ,5 if use!='house' else 12)
+    c_,s_=math.cos(rot),math.sin(rot);lw=(w+pad)/2;f0=-d/2-extra-1.0;b0=d/2+back
+    rec['lot']=[[round(bx+u*c_-v*s_,2),round(by+u*s_+v*c_,2)] for u,v in ((-lw,f0),(lw,f0),(lw,b0),(-lw,b0))]
     building_list.append(rec);positions.append((bx,by));return True
 FACADES=['cream','stone','brick','plaster','ochre','rose','sage','bluegrey','whitewash','sun_yellow','brick_dark','cream','stone']
 # Lieux RP placés d'abord, sur leur rue et près de leur point cible (mètres réels).
@@ -203,6 +217,9 @@ major=[
 ]
 major=[(a,b,c,d,e,f,(t[0]/.48,t[1]/.48)) for a,b,c,d,e,f,t in major]
 major_missing=[]
+_sfp=oriented(STATION['x'],STATION['y'],STATION['w'],STATION['d'],STATION['rot'])
+for k in buckets(_sfp):occup[k].append(_sfp)
+building_list.append({'name':STATION['name'],'use':'station','district':'Quartier de la Gare','center':[STATION['x'],STATION['y']],'w':STATION['w'],'d':STATION['d'],'angle':STATION['rot'],'floors':2,'road':'Rue de la Gare','style':'stone','type':'gare_verriere'})
 for nm,use,n,w,d,roadname,target in major:
     r=next(r for r in routes if r['name']==roadname);L=r['line'].Length()
     ts=list(range(13,max(14,int(L-13)),8));ts.sort(key=lambda t:math.dist(tangent_point(r['points'],t)[:2],[v*.48 for v in target]))
@@ -259,6 +276,9 @@ for r in routes:
             else:
                 t+=2.0
                 if typ=='mitoyenne':state['left']=0;cur=_pick(r,state)
+# Petit écoquartier contemporain à l'ouest des faubourgs (bardage bois, balcons filants, toits végétalisés).
+for b in building_list:
+    if b['district']=='Faubourgs' and b['center'][0]<-360 and b['use']=='housing' and 'type' not in b:b['type']='eco'
 # Cœurs d'îlots : cours plantées au nord, jardins à l'arrière des maisons au sud.
 blocks=land.Difference(road.Buffer(5.5,8)).MakeValid()
 for block in polygon_parts(blocks):
@@ -394,8 +414,8 @@ for x in range(-1090,1091,20):
 # Add landmark marker positions and bridge crossing locations; graph and surface metrics.
 for r in routes:del r['line'];del r['surface']
 roadlength=sum(sum(math.dist(p,q) for p,q in zip(r['points'],r['points'][1:])) for r in routes)
-manifest={'version':'2.0.0-compacte','territory_m2':round(territory.GetArea()),'land_m2':round(land.GetArea()),'water_m2':round(water.GetArea()),'route_count':len(routes),'centerline_m':round(roadlength),'building_count':len(building_list),'landmark_count':len(major)-len(major_missing),'missing_landmarks':major_missing,'outdoor_prop_instances':len(placements),'bridge_sample_count':len(bridge_runs),'parking_spaces':parking_spaces,'road_surface_components':len(list(polygon_parts(road))),'districts':dict(Counter(b['district'] for b in building_list)),'generated_sectors':len(surfaces),'valid_footprints_checked':True,'sbox_validated':False}
-plan={'surfaces':surfaces,'banks':banks,'buildings':building_list,'routes':routes,'placements':placements,'markings':markings,'bridge_runs':bridge_runs,'zones':[{'name':name,'kind':kind,'area':round(g.GetArea())} for name,kind,g in zones],'manifest':manifest}
+manifest={'version':'2.0.0-compacte','territory_m2':round(territory.GetArea()),'land_m2':round(land.GetArea()),'water_m2':round(water.GetArea()),'route_count':len(routes),'centerline_m':round(roadlength),'building_count':len(building_list),'landmark_count':len(major)-len(major_missing)+1,'missing_landmarks':major_missing,'outdoor_prop_instances':len(placements),'bridge_sample_count':len(bridge_runs),'parking_spaces':parking_spaces,'road_surface_components':len(list(polygon_parts(road))),'districts':dict(Counter(b['district'] for b in building_list)),'generated_sectors':len(surfaces),'valid_footprints_checked':True,'sbox_validated':False}
+plan={'railway':{'line':[[x*.48 if False else x,y] for x,y in RAIL],'station':STATION},'surfaces':surfaces,'banks':banks,'buildings':building_list,'routes':routes,'placements':placements,'markings':markings,'bridge_runs':bridge_runs,'zones':[{'name':name,'kind':kind,'area':round(g.GetArea())} for name,kind,g in zones],'manifest':manifest}
 (OUT/'plan.json').write_text(json.dumps(plan,separators=(',',':'),ensure_ascii=False))
 (OUT/'plan_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
 # GIS-style SVG map actual coordinates shown, not arbitrary concept sketch. Background water and land clip.
