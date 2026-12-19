@@ -48,6 +48,7 @@ territory=poly(outline).MakeValid()
 def north(x):return 65+77*math.sin((x+140)/470)+17*math.sin(x/190)
 def south(x):return -305+49*math.sin((x-90)/430)+18*math.sin(x/250)
 def ic(x):return (north(x)+south(x))/2+8*math.sin(x/125)
+def Nm(x):return north(x/.48)*.48
 xs=list(range(-1550,1551,20))
 river=poly([(x,north(x)) for x in xs]+[(x,south(x)) for x in xs[::-1]])
 ix=list(range(-800,801,12))+[800]
@@ -71,20 +72,34 @@ def add(name,kind,width,district,nodes,build=True):
     pp=catmull([(x*.48,y*.48) for x,y in nodes],7)
     routes.append({'name':name,'kind':kind,'width':width,'district':district,'points':[[round(x,3),round(y,3)] for x,y in pp],'build':build})
 def addm(name,kind,width,district,pts,build=True):add(name,kind,width,district,MM(pts),build)
-# --- Rive nord : centre-ville moderne, trame d'îlots réguliers fermés par des immeubles (4 à 7 étages).
+# --- Rive nord : ville française. Noyau ancien autour de la place de la Mairie (rues sinueuses en étoile,
+# parcelles étroites, façades mitoyennes), boulevard sur le tracé des anciens remparts, faubourgs plus récents
+# au-delà, quartier de la gare à l'est du canal.
 addm('Quai Nord','boulevard',14,'Centre-ville',[(-475.0,17.4),(-425.0,17.4),(-375.0,16.8),(-325.0,15.9),(-275.0,15.7),(-225.0,17.3),(-175.0,21.5),(-125.0,28.8),(-75.0,38.9),(-25.0,50.9),(25.0,63.1),(75.0,74.0),(125.0,82.0),(175.0,86.4),(225.0,86.9),(275.0,84.1),(325.0,79.3),(375.0,73.7),(425.0,68.3)])
-addm('Boulevard Nord','périphérique',16,'Centre-ville',[(-475,17.4),(-455,180),(-390,300),(-200,346),(0,352),(200,342),(330,318),(425,225),(452,65.8)])
-addm('Avenue de la République','principale',13,'Centre-ville',[(-60,42.4),(-60,120),(-60,190),(-60,268),(-60,351)])
-addm('Cours des Tilleuls','tram',15,'Centre-ville',[(-455,180),(-330,184),(-200,187),(-60,190),(70,193),(150,196),(232,201),(330,210),(425,225)])
-addm('Rue Nationale','locale',9,'Centre-ville',[(-462,108),(-330,106),(-200,105),(-60,118),(70,124),(165,128)])
-addm('Rue des Halles','locale',9,'Centre-ville',[(-415,264),(-330,263),(-200,262),(-60,268),(70,270),(228,268)])
-addm('Rue Lafayette','locale',9,'Centre-ville',[(-330,16.0),(-330,106),(-330,184),(-330,263),(-330,333.0)])
-addm('Rue Voltaire','locale',9,'Centre-ville',[(-200,19.0),(-200,105),(-200,187),(-200,262),(-200,346)])
-addm('Rue Pasteur','locale',9,'Centre-ville',[(70,73.0),(70,124),(70,193),(70,270),(70,351)])
-addm('Quai du Canal','locale',8,'Centre-ville',[(168,86.0),(168,128),(205,196),(228,268),(258,340)])
+PM=(-92,150)   # place de la Mairie
+addm('Rue du Pont','principale',11,'Centre-ville',[(-60,42.4),(-66,78),(-78,112),PM])
+addm('Grande-Rue','locale',8,'Centre-ville',[PM,(-128,184),(-168,214),(-212,246),(-262,276),(-318,301),(-392,318)])
+addm('Rue du Château','locale',7,'Centre-ville',[PM,(-84,198),(-97,240),(-88,282),(-70,322),(-58,354)])
+addm('Rue de Paris','principale',10,'Centre-ville',[PM,(-48,176),(2,198),(58,226),(112,262),(168,296),(232,326)])
+addm('Rue des Halles','locale',8,'Centre-ville',[PM,(-44,136),(4,128),(56,132),(108,142),(166,132)])
+addm('Rue des Tanneurs','locale',8,'Centre-ville',[PM,(-134,138),(-178,124),(-226,108),(-282,94),(-352,82),(-420,70),(-474,64)])
+addm('Rue Saint-Michel','locale',7,'Centre-ville',[(-128,184),(-182,178),(-238,172),(-300,176),(-372,182),(-456,186)])
+addm('Rue des Cordiers','locale',6,'Centre-ville',[(-212,246),(-176,252),(-130,268),(-97,240)])
+addm('Rue Mercière','locale',6,'Centre-ville',[(-97,240),(-54,236),(-12,244),(58,226)])
+addm('Rue de l’Horloge','locale',6,'Centre-ville',[(2,198),(16,166),(4,128)])
+addm('Ruelle des Tisserands','locale',5,'Centre-ville',[(-178,124),(-170,152),(-182,178)])
+addm('Rue du Marché-au-Blé','locale',6,'Centre-ville',[(56,132),(78,176),(58,226)])
+addm('Boulevard des Remparts','boulevard',13,'Centre-ville',[(-262,Nm(-262)+15),(-296,64),(-306,122),(-300,176),(-286,232),(-262,276),(-214,310),(-148,330),(-70,322),(10,318),(88,300),(150,262),(178,206),(176,150),(166,132),(168,Nm(168)+15)])
+# faubourgs : immeubles plus récents et maisons bourgeoises le long d'avenues courbes
+addm('Boulevard Nord','périphérique',15,'Faubourgs',[(-475,17.4),(-468,110),(-456,186),(-430,262),(-392,318),(-300,352),(-160,368),(-58,354),(60,360),(180,352),(232,326),(330,316),(410,262),(446,170),(452,65.8)])
+addm('Avenue Jean-Jaurès','principale',11,'Faubourgs',[(-306,122),(-350,128),(-404,140),(-468,110)])
+addm('Rue Victor-Hugo','locale',8,'Faubourgs',[(-214,310),(-232,336),(-300,352)])
+addm('Rue des Lilas','locale',7,'Faubourgs',[(10,318),(22,340),(60,360)])
+addm('Quai du Canal','locale',8,'Faubourgs',[(168,Nm(168)+15),(176,150)])
 # --- Quartier de la gare, à l'est du canal : gare routière, commerces, garages, caserne.
-addm('Rue de la Gare','principale',12,'Quartier de la Gare',[(345,77.1),(348,140),(345,212),(338,317)])
-addm('Rue du Canal','locale',8,'Quartier de la Gare',[(258,85.4),(262,120),(285,150),(348,140),(442,135)])
+addm('Rue de la Gare','principale',11,'Quartier de la Gare',[(232,326),(262,262),(296,206),(330,160),(352,Nm(352)+15)])
+addm('Rue du Canal','locale',8,'Quartier de la Gare',[(258,Nm(258)+15),(268,128),(296,206)])
+addm('Avenue de la Prairie','locale',8,'Quartier de la Gare',[(330,160),(386,186),(446,170)])
 # --- Ponts : pont de l'Île (avenue) et Pont Vieux en pierre vers le village.
 addm('Pont de l’Île','pont',15,'Réseau',[(-60,42.4),(-60,15.4),(-60,-70.4),(-60,-149.8),(-60,-175.8)],False)
 addm('Pont Vieux','pont',10,'Réseau',[(-330,16.0),(-330,-9.0),(-330,-83.1),(-330,-162.6),(-330,-186.6)],False)
@@ -128,14 +143,14 @@ zones=[]
 def zone(n,kind,coords):
     g=poly(catmull([(x*.48,y*.48) for x,y in coords],6,True)).Intersection(land).Difference(road.Buffer(3,5)).MakeValid()
     zones.append((n,kind,g))
-zone('Place de la Mairie','plaza',MM([(-48,132),(58,136),(58,180),(-48,177)]))
-zone('Parc des Brumes','park',MM([(-448,195),(-342,193),(-342,252),(-430,254)]))
-zone('Parc du Canal','park',MM([(240,215),(325,222),(318,305),(262,300)]))
+zone('Place de la Mairie','plaza',MM([(-128,136),(-84,124),(-50,140),(-58,172),(-104,184),(-134,166)]))
+zone('Jardin des Remparts','park',MM([(-282,200),(-270,250),(-240,266),(-256,226),(-276,196)]))
+zone('Square du Canal','park',MM([(190,240),(220,290),(250,260),(240,215),(200,215)]))
 zone('Jardin de l’Île','park',MM([(-280,-95),(-120,-110),(60,-80),(220,-50),(240,-25),(60,-30),(-140,-50),(-290,-70)]))
 zone('Place de l’Église','plaza',MM([(-120,-292),(-74,-290),(-74,-330),(-118,-332)]))
 zone('Prés du Lavoir','park',MM([(-300,-300),(-220,-310),(-200,-360),(-290,-375)]))
 zone('Vergers du Bourg','park',MM([(60,-300),(140,-290),(200,-330),(130,-355),(70,-345)]))
-zone('Parking des Halles','parking',MM([(-190,200),(-140,200),(-140,240),(-190,240)]))
+zone('Parking des Halles','parking',MM([(96,160),(130,156),(140,186),(104,196)]))
 zone('Parking du Bourg','parking',MM([(-30,-300),(20,-300),(20,-330),(-30,-330)]))
 reserve=zones[0][2].Clone()
 for _,_,g in zones[1:]:reserve=reserve.Union(g)
@@ -161,30 +176,30 @@ def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6,typ=None):
 FACADES=['cream','stone','brick','plaster','ochre','rose','sage','bluegrey','whitewash','sun_yellow','brick_dark','cream','stone']
 # Lieux RP placés d'abord, sur leur rue et près de leur point cible (mètres réels).
 major=[
- ('Mairie','civic',3,32,24,'Cours des Tilleuls',(5,215)),
- ('Banque du Fleuve','bank',4,24,17,'Avenue de la République',(-80,150)),
- ('Palais de justice','civic',3,34,25,'Boulevard Nord',(-200,330)),
- ('Hôpital du Levant','hospital',4,40,18,'Boulevard Nord',(-400,285)),
- ('Commissariat de police','police',3,32,24,'Rue des Halles',(-265,250)),
- ('Caserne des pompiers','fire',1,32,22,'Rue de la Gare',(360,290)),
- ('Gare routière','station',2,38,17,'Rue de la Gare',(380,185)),
+ ('Mairie','civic',3,32,22,'Rue des Halles',(-50,155)),
+ ('Banque du Fleuve','bank',4,20,15,'Rue de Paris',(-20,200)),
+ ('Palais de justice','civic',3,34,24,'Boulevard des Remparts',(-150,345)),
+ ('Hôpital du Levant','hospital',4,42,18,'Boulevard Nord',(-420,290)),
+ ('Commissariat de police','police',3,30,22,'Avenue Jean-Jaurès',(-400,160)),
+ ('Caserne des pompiers','fire',1,32,22,'Avenue de la Prairie',(400,200)),
+ ('Gare routière','station',2,38,17,'Rue de la Gare',(320,200)),
  ('Marché des Verriers','market',1,26,18,'Grand-Rue',(-30,-280)),
- ('Agartha Motors','showroom',1,37,23,'Rue du Canal',(410,120)),
+ ('Agartha Motors','showroom',1,36,22,'Boulevard Nord',(420,120)),
  ('Station-service du Sud','fuel',1,34,28,'Rue des Vignes',(230,-345)),
  ('Gendarmerie','gendarmerie',2,30,22,'Rue du Lavoir',(-205,-280)),
  ('Garage du Pont','mechanic',1,26,18,'Rue des Vignes',(110,-395)),
- ('Garage des Cèdres','mechanic',1,24,17,'Rue de la Gare',(370,250)),
- ('École des Tilleuls','school',2,36,20,'Rue Nationale',(-265,95)),
- ('Bureau de poste','post',2,20,15,'Avenue de la République',(-45,250)),
+ ('Garage des Cèdres','mechanic',1,24,17,'Rue du Canal',(290,120)),
+ ('École des Tilleuls','school',2,36,20,'Boulevard Nord',(-250,360)),
+ ('Bureau de poste','post',2,18,14,'Rue du Pont',(-90,95)),
  ('Pharmacie du Fleuve','pharmacy',3,14,13,'Grand-Rue',(-30,-230)),
  ('Boulangerie des Halles','bakery',2,13,12,'Grand-Rue',(-75,-320)),
- ('Supermarché des Aulnes','supermarket',1,38,25,'Rue du Canal',(300,95)),
+ ('Supermarché des Aulnes','supermarket',1,38,25,'Rue de la Gare',(370,110)),
  ('Ateliers de l’Estuaire','port',1,19,11,'Allée de l’Île',(-250,-75)),
- ('Maison de santé','hospital',2,28,18,'Rue Nationale',(110,112)),
- ('Théâtre du Beffroi','theatre',3,28,22,'Cours des Tilleuls',(-265,200)),
+ ('Maison de santé','hospital',2,26,16,'Boulevard Nord',(80,370)),
+ ('Théâtre du Beffroi','theatre',3,26,20,'Grande-Rue',(-200,250)),
  ('Maison du Port','community',2,22,18,'Allée de l’Île',(150,-40)),
  ('Chapelle des Tilleuls','church',1,18,29,'Grand-Rue',(-90,-350)),
- ('Hôtel du Canal','hotel',5,26,19,'Quai du Canal',(185,150)),
+ ('Hôtel du Canal','hotel',5,24,18,'Boulevard des Remparts',(190,190)),
 ]
 major=[(a,b,c,d,e,f,(t[0]/.48,t[1]/.48)) for a,b,c,d,e,f,t in major]
 major_missing=[]
@@ -203,8 +218,13 @@ TYPO={'Grand-Rue':'bourg','Rue du Lavoir':'bourg','Ruelle du Four':'bourg','Rue 
       'Ruelle des Pêcheurs':'mitoyenne','Rue des Vignes':'mitoyenne_mix','Quai Sud':'bourgeoise','Chemin du Moulin':'mix'}
 def _pick(r,state):
     D=r['district'];pad=1.6;typ=None
-    if D=='Centre-ville':
-        w=rng.uniform(15,24);d=rng.uniform(15,19);use=rng.choice(['housing','housing','housing','office','commerce']);n=rng.randint(5,7);extra=.35;pad=.25;gap=.3
+    if D=='Centre-ville':   # centre ancien : parcelles étroites en lanières, 3 à 5 niveaux, mitoyen
+        w=rng.uniform(6,11);d=rng.uniform(11,17);use=rng.choice(['housing','housing','commerce','commerce','cafe','office']);n=rng.randint(3,5);extra=rng.uniform(.35,.8);pad=.25;gap=.25
+    elif D=='Faubourgs':
+        if rng.random()<.25:
+            w=rng.uniform(13,16);d=rng.uniform(11,14);use='house';n=rng.choice([2,3]);extra=rng.uniform(5,8);pad=1.6;gap=rng.uniform(6,12);typ='bourgeoise'
+        else:
+            w=rng.uniform(18,30);d=rng.uniform(12,16);use=rng.choice(['housing','housing','office']);n=rng.randint(4,7);extra=rng.uniform(2,6);pad=1.6;gap=rng.uniform(5,12)
     elif D=='Quartier de la Gare':
         w=rng.uniform(14,22);d=rng.uniform(13,17);use=rng.choice(['housing','housing','commerce','office']);n=rng.randint(3,5);extra=.3;pad=.3;gap=.4
     elif D=='Vieux-Bourg':
@@ -228,7 +248,7 @@ def _pick(r,state):
     else:return None
     return w,d,use,n,extra,pad,gap,typ
 for r in routes:
-    if not r['build'] or r['district'] not in ('Centre-ville','Quartier de la Gare','Vieux-Bourg','Île d’Agartha'):continue
+    if not r['build'] or r['district'] not in ('Centre-ville','Faubourgs','Quartier de la Gare','Vieux-Bourg','Île d’Agartha'):continue
     L=r['line'].Length()
     for side in [-1,1]:
         state={};t=8+rng.uniform(0,3);cur=_pick(r,state)
@@ -391,6 +411,6 @@ for g,col in [(water,'#406d83'),(land,'#75826b'),(walk,'#a5a18e'),(road,'#555c61
     svg.append(f'<path d="{path(g)}" fill="{col}" fill-rule="evenodd"/>')
 for nm,kind,g in zones:svg.append(f'<path d="{path(g)}" fill="{ {"park":"#4e744c","plaza":"#c0b59b","yard":"#858582","parking":"#4d5153","promenade":"#b9b29d"}[kind]}" fill-rule="evenodd"/>')
 for b in building_list:
-    x,y=b['center'];g=oriented(x,y,b['w'],b['d'],b['angle']);col={'bourgeoise':'#e2b98a','mitoyenne':'#b9825a','longere':'#a98d6a','pavillon':'#d9c3a0','bourg':'#c79f78'}.get(b.get('type'),None) or {'Centre-ville':'#cfc6bb','Quartier de la Gare':'#b9b4ac','Vieux-Bourg':'#c79f78','Île d’Agartha':'#c3aea3','Campagne':'#a88e72'}.get(b['district'],'#a29e94');svg.append(f'<path d="{path(g)}" fill="{col}" stroke="#3b433e" stroke-width="1"/>')
+    x,y=b['center'];g=oriented(x,y,b['w'],b['d'],b['angle']);col={'bourgeoise':'#e2b98a','mitoyenne':'#b9825a','longere':'#a98d6a','pavillon':'#d9c3a0','bourg':'#c79f78'}.get(b.get('type'),None) or {'Centre-ville':'#d8cfc2','Faubourgs':'#a7a49d','Quartier de la Gare':'#b9b4ac','Vieux-Bourg':'#c79f78','Île d’Agartha':'#c3aea3','Campagne':'#a88e72'}.get(b['district'],'#a29e94');svg.append(f'<path d="{path(g)}" fill="{col}" stroke="#3b433e" stroke-width="1"/>')
 svg.append('</svg>');(OUT/'actual_plan.svg').write_text(''.join(svg))
 print(json.dumps(manifest,indent=2,ensure_ascii=False))
