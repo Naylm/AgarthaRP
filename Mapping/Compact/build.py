@@ -501,7 +501,15 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp
         z0,z1=levels[k],levels[k+1];zz=gh+(k-.5)*fh
         if kp:
             # façade du kit posée au nu extérieur : mur réel en retrait de 30 cm, ouvertures alignées sur ses fenêtres
-            for face in (-1,1):wall_holes(bx,'x',face*(d/2-.44),-w/2,w/2,z0,z1,kit_holes(kp,w,face,k),z0+.35,z0+2.1,t,style)
+            for face in (-1,1):
+                hl=kit_holes(kp,w,face,k);wall_holes(bx,'x',face*(d/2-.44),-w/2,w/2,z0,z1,hl,z0+.35,z0+2.1,t,style)
+                for cc,wd in hl:
+                    # embrasure intérieure enduite, appui de fenêtre et vitre côté pièce
+                    for su in (-1,1):b.box(cc+su*(wd/2+.02),face*(d/2-.33),z0+1.225,.04,.52,1.75,wall)
+                    b.box(cc,face*(d/2-.33),z0+2.12,wd+.08,.52,.04,wall)
+                    bx(cc,face*(d/2-.62),z0+.33,wd+.3,.2,.05,'wood')
+                    b.box(cc,face*(d/2-.33),z0+.33,wd,.52,.03,wall)
+                    bx(cc,face*(d/2-.2),z0+1.225,wd,.02,1.75,'glass_light')
         else:
             for face in (-1,1):wall_holes(bx,'x',face*(d/2-.14),-w/2,w/2,z0,z1,fx,zz-.875,zz+.875,t,style)
         for side in (-1,1):wall_holes(bx,'y',side*(w/2-.16),-d/2+.28,d/2-.28,z0,z1,sy,zz-.86,zz+.86,.32,style)
@@ -553,7 +561,10 @@ KIT_INFO=json.loads((ROOT/'sbox'/'kit'/'kit.json').read_text())
 def kit_plan(w,n,fh,historic,rr):
     """Choix des modules du kit pour chaque étage et chaque travée (partagé par la façade et les vraies ouvertures)."""
     kind=rr.choice(['cl','cs','cd','of','clb','csb','clb'] if not historic else ['cl','clb','csb','cd','clb'])
-    tint=rr.choice(KIT_TINTS[:6] if historic else KIT_TINTS)
+    tint=(1,1,1)
+    wv=rr.choice(['cream','white','sandstone','ochre','grey','stucco','cream','sandstone'] if historic else
+                 ['cream','white','grey','ochre','rose','sage','terra','bluegrey','brick','brick','stucco','sandstone'])
+    fv=rr.choice(['dark','white','white','green','wood','blue'] if wv!='brick' else ['white','dark','green','wood'])
     count=max(1,round(w/3));mw=w/count
     grid={}
     for level in range(1,n):
@@ -567,7 +578,9 @@ def kit_plan(w,n,fh,historic,rr):
             else:nr=lv
             m=name.replace('0%d','')+'0%d'%nr
             grid[level,i]=None if (count>=4 and i in (0,count-1) and level>1 and rr.random()<.25) else m
-    return {'kind':kind,'tint':tint,'count':count,'mw':mw,'sx':mw/3,'sz':fh/3,'grid':grid}
+    return {'kind':kind,'tint':tint,'wv':wv,'fv':fv,'count':count,'mw':mw,'sx':mw/3,'sz':fh/3,'grid':grid}
+def kit_door_bay(a,b,doorw):
+    return b>-doorw/2-.7 and a<doorw/2+.7
 def kit_holes(kp,w,face,level):
     """Ouvertures réelles (centre, largeur) derrière les fenêtres du kit, pour les immeubles visitables."""
     out=[]
@@ -577,10 +590,23 @@ def kit_holes(kp,w,face,level):
         inf=KIT_INFO[m];c=(inf['win_min_x']+inf['win_w']/2)*kp['sx'];wd=inf['win_w']*kp['sx']*.82
         out.append(((-w/2+i*kp['mw']+c) if face==-1 else (w/2-i*kp['mw']-c),wd))
     return out
-def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base):
+def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0):
     count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint']
-    def put(m,u,v,z,yaw):
-        wx,wy=transform(x,y,rot,u,v);kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(sz,4),'tint':tint})
+    def put(m,u,v,z,yaw,zs=None):
+        wx,wy=transform(x,y,rot,u,v);kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(zs or sz,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
+    # rez-de-chaussée habillé (immeubles non visitables) : travée de la porte laissée à la porte générée
+    for face in ground:
+        yaw=rot if face==-1 else rot+math.pi;zs=gh/3
+        for i in range(count):
+            u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);a,b_=sorted((u,u+(mw if face==-1 else -mw)))
+            if face==-1 and kit_door_bay(a,b_,doorw):
+                for e in (a,b_):
+                    if not kit_door_bay(e-.01,e+.01,doorw):continue
+                continue
+            m=kp['grid'].get((1,i)) or 'window_centered_large_02'
+            put('km_'+m,u,face*d/2,0,yaw,zs)
+        for corner in (0,1):
+            u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,0,yaw+corner*math.pi/2,zs)
     for face in (-1,1):
         yaw=rot if face==-1 else rot+math.pi
         for level in range(1,n):
@@ -652,15 +678,21 @@ def building(rec,index):
         bx(0,0,gh-.13,w-.40,d-.4,.26,'interior',True)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr)
     elif kit:
-        bx(0,0,gh/2,w,d,gh,style,True);bx(0,0,(gh+ht)/2,w,d-.6,ht-gh,style,True)
-        for sx_ in (-1,1):bx(sx_*(w/2-.09),0,(gh+ht)/2,.18,d,ht-gh,style,True)
+        gfront=not shopfront;y0=-d/2+(.3 if gfront else 0);y1=d/2-.3
+        bx(0,(y0+y1)/2,gh/2,w,y1-y0,gh,style,True);bx(0,0,(gh+ht)/2,w,d-.6,ht-gh,style,True)
+        for sx_ in (-1,1):bx(sx_*(w/2-.09),0,ht/2,.18,d,ht,style,True)
+        if gfront:
+            cnt_=max(1,round(w/3));mw_=w/cnt_
+            bay=[(-w/2+i*mw_,-w/2+(i+1)*mw_) for i in range(cnt_) if kit_door_bay(-w/2+i*mw_,-w/2+(i+1)*mw_,doorw)]
+            if bay:a_,b_=bay[0][0],bay[-1][1];bx((a_+b_)/2,-d/2+.15,gh/2,b_-a_,.3,gh,style,True)
+        for f_ in ((1,-1) if gfront else (1,)):bx(0,f_*(d/2-.29),gh/2,w-.36,.02,gh,'win_dark')
     else:
         bx(0,0,ht/2,w,d,ht,style,True)
     if kit:
         for f_ in (() if stair else (-1,1)):bx(0,f_*(d/2-.29),(gh+ht)/2,w-.36,.02,ht-gh,'win_dark')
-        kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base)
+        kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,(((1,-1) if not shopfront else (1,)) if not accessible else ()),doorw)
     # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
-    for face in [-1,1]:
+    for face in [f_ for f_ in (-1,1) if not (kit and not accessible and (f_==1 or not shopfront))]:
         yy=face*(d/2+.025);divide=max(2,int(w/3.3))
         for j in range(divide):
             xx=-w/2+(j+.5)*w/divide

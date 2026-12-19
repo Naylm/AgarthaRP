@@ -300,3 +300,25 @@ for k in range(14):
     if _cr.random() < .6:
         dress('vista_farm_silo', hx + 20, hy - 15, Hc(hx + 20, hy - 15), 0, 1.0, False, street=True); _vb += 1
 print('CATALOGUE', {'bistro': len(_sites), 'hameaux': _hamlets, 'batiments vista': _vb, 'site': [(round(x), round(y)) for _, x, y, _, _ in _sites]})
+
+# ---- Banlieue « vista » (Facepunch) : lotissements de maisons mitoyennes et rangées de maisons le long des routes de campagne ----
+_SUB = ['suburb_block_2', 'suburb_block_3', 'suburb_block_4', 'suburb_block_5', 'suburb_block_6', 'suburb_block_7']
+_TER = ['terrace_houses_01', 'terrace_houses_02', 'terrace_houses_03', 'terrace_houses_04', 'terrace_houses_05']
+_nsub = 0
+for nm, ln in _croads:
+    L = ln.length; t = 0.0
+    while t < L:
+        p = ln.interpolate(t); r = math.hypot(p.x, p.y)
+        if 950 < r < 1550:
+            q = ln.interpolate(min(L, t + 1)); ang = math.atan2(q.y - p.y, q.x - p.x)
+            row = _ph(int(t), len(nm)) % 7 == 0
+            for side in (-1, 1):
+                off = 30 if row else 19
+                x, y = p.x - math.sin(ang) * side * off, p.y + math.cos(ang) * side * off
+                if not _clear(x, y, 12 if not row else 22) or _croad_u.distance(_CPt(x, y)) < off - 4: continue
+                yaw = math.degrees(ang) + (0 if side == 1 else 180)
+                dress(_cr.choice(_TER if row else _SUB), x, y, Hc(x, y), yaw, 1.0, True, street=True); _nsub += 1
+            t += 60 if row else 22
+        else:
+            t += 15
+print('BANLIEUE', _nsub)

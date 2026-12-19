@@ -216,6 +216,17 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		"vista_farm_building_05" => Cloud.Model( "facepunch.vista_farm_building_05" ),
 		"vista_farm_building_05b" => Cloud.Model( "facepunch.vista_farm_building_05b" ),
 		"vista_farm_silo" => Cloud.Model( "facepunch.vista_farm_silo" ),
+		"suburb_block_2" => Cloud.Model( "facepunch.suburb_block_2" ),
+		"suburb_block_3" => Cloud.Model( "facepunch.suburb_block_3" ),
+		"suburb_block_4" => Cloud.Model( "facepunch.suburb_block_4" ),
+		"suburb_block_5" => Cloud.Model( "facepunch.suburb_block_5" ),
+		"suburb_block_6" => Cloud.Model( "facepunch.suburb_block_6" ),
+		"suburb_block_7" => Cloud.Model( "facepunch.suburb_block_7" ),
+		"terrace_houses_01" => Cloud.Model( "facepunch.terrace_houses_01" ),
+		"terrace_houses_02" => Cloud.Model( "facepunch.terrace_houses_02" ),
+		"terrace_houses_03" => Cloud.Model( "facepunch.terrace_houses_03" ),
+		"terrace_houses_04" => Cloud.Model( "facepunch.terrace_houses_04" ),
+		"terrace_houses_05" => Cloud.Model( "facepunch.terrace_houses_05" ),
 		"nvbistro" => Cloud.Model( "metalheart.nvbistro" ),
 		_ => null
 	};
