@@ -1,3 +1,4 @@
+import glob
 import json,shutil,uuid,os
 from pathlib import Path
 from PIL import Image
@@ -340,6 +341,9 @@ anchor={"__guid":G(),"Flags":0,"Name":"Ancrage Estuaire (recalage automatique)",
 objs=[o for o in objs if _top(o)]+[anchor]
 print('anchor children',len(anchor['Children']),'ref',_ref,_b)
 sc=dict(base);sc['__guid']=G();sc['GameObjects']=objs;sc['Title']='estuaire';sc['Description']='Estuaire, 12 secteurs, 64 joueurs'
+# paquets du catalogue référencés par le code : l'éditeur ne les monte au chargement de la scène que s'ils sont listés ici
+_cs=''.join(open(f,encoding='utf-8').read() for f in glob.glob('/tmp/pkg_code/Code/Estuaire/*.cs'))
+sc['__references']=sorted(set(re.findall(r'Cloud\.(?:Model|Material)\( *"([^"]+)"',_cs)))
 (SC/'estuaire.scene').write_text(json.dumps(sc,indent=2,ensure_ascii=False))
 shutil.copytree('/tmp/pkg_code/Code',OUT/'Code',dirs_exist_ok=True)
 print(sum(1 for _ in OUT.rglob('*') if _.is_file()),'files')

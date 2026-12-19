@@ -127,6 +127,70 @@ for name, kind, off, side, h in [('Hôpital du Levant', 'vendingmachine01', 1.2,
     if f and _add(kind, f[0], f[1], f[2], h, .7): added[kind] += 1
 for gx in (-10, 60):
     if _add('vendingmachine01', gx, PY1 - .9, 180, 1.9, .7): added['distributeurs gare'] += 1
+
+# --- Enrichissement (v43) : nouveaux modèles du catalogue, posés au sol par EstuaireCloudProp ---
+def _flat(kind, x, y, yaw, h):
+    # décor plat non solide (feuilles, détritus) : pas de collision, pas de réservation de place
+    dress(kind, x, y, H(x, y) + .17, yaw, 1.0, False, h, street=True)
+
+# Feuilles mortes au pied des arbres des parcs et des places.
+_TREES = ('tree_oak_big_a', 'tree_oak_big_b', 'oak_tree_3', 'tree_oak_medium_a', 'tree_oak_small_a')
+for d in [d for d in dressing if d['kind'] in _TREES]:
+    if _krng.random() > .45: continue
+    a = _krng.uniform(0, 6.283); r = _krng.uniform(1.2, 2.8)
+    x, y = d['x'] + math.cos(a) * r, d['y'] + math.sin(a) * r
+    if _roads.distance(_KP(x, y)) < 1.0 or _blds.distance(_KP(x, y)) < .5: continue
+    _flat(_krng.choice(['leaves_pile_a4', 'leaves_strt_a1', 'leaves_strt_a2', 'leaves_strt_a3']), x, y, _krng.uniform(0, 360), .3)
+    added['feuilles'] += 1
+
+# Corbeilles de parc et bornes lumineuses le long des allées des parcs et des places.
+for s_ in plan['surfaces'].values():
+    for t in s_.get('park', []):
+        if _krng.random() > .035: continue
+        x, y = sum(p[0] for p in t) / 3, sum(p[1] for p in t) / 3
+        dist, q, (ux, uy) = _edge(x, y)
+        if not 2.0 < dist < 12: continue
+        if _add('park_bin', x, y, math.degrees(math.atan2(-uy, -ux)), 1.0, .45): added['corbeilles parc'] += 1
+    for t in s_.get('plaza', []) + s_.get('promenade', []):
+        if _krng.random() > .05: continue
+        x, y = sum(p[0] for p in t) / 3, sum(p[1] for p in t) / 3
+        dist, q, (ux, uy) = _edge(x, y)
+        if not .8 < dist < 6: continue
+        if _add('lit_bollard_base', q.x + ux * .9, q.y + uy * .9, 0, .9, .3): added['bornes lumineuses'] += 1
+    # Horodateurs à l'entrée des parkings.
+    for t in s_.get('parking', []):
+        if _krng.random() > .02: continue
+        x, y = sum(p[0] for p in t) / 3, sum(p[1] for p in t) / 3
+        dist, q, (ux, uy) = _edge(x, y)
+        if dist > 6: continue
+        if _add('ticket_machine', x, y, math.degrees(math.atan2(-uy, -ux)), 1.6, .4): added['horodateurs'] += 1
+
+# Distributeurs de billets devant la banque et quelques commerces.
+for e in entries:
+    n = e['name']
+    if not ('Banque' in n or (_krng.random() < .04 and e.get('width', 0) < 2.5)): continue
+    f = _front(n, .45, 2.2 if 'Banque' in n else -2.0)
+    if f and _add('atm', f[0], f[1], f[2], 1.8, .5): added['distributeurs billets'] += 1
+
+# Palettes et sacs-poubelle à côté des conteneurs, côté cour.
+for d in [d for d in dressing if d['kind'] in ('metal_wheely_bin', 'wheely_bin_vista', 'metalwheelybin02')]:
+    if _krng.random() > .5: continue
+    a = math.radians(d['yaw']); x, y = d['x'] + math.cos(a) * 1.3, d['y'] + math.sin(a) * 1.3
+    if _krng.random() < .5:
+        if _add('pallet', x, y, d['yaw'] + _krng.uniform(-10, 10), .15, .6): added['palettes'] += 1
+    else:
+        _flat(_krng.choice(['binbag_pile_a2', 'binbag_a3', 'trash_pile_c_01', 'trash_pile_c_03']), x, y, _krng.uniform(0, 360), .5)
+        added['sacs'] += 1
+
+# Lierre sur une partie des façades d'habitation (angle avant).
+for e in entries:
+    if _krng.random() > .14: continue
+    a = e['angle']; k = _krng.choice((-1, 1))
+    u, v = k * (e['w'] / 2 - .5), -e['d'] / 2 - .08
+    x = e['x'] + math.cos(a) * u - math.sin(a) * v; y = e['y'] + math.sin(a) * u + math.cos(a) * v
+    if _roads.distance(_KP(x, y)) < .8: continue
+    _flat(_krng.choice(['ivy_fresh_05a', 'ivy_fresh_07a', 'ivy_fresh_010a', 'ivy_fresh_012a']), x, y, math.degrees(a) + 180, 0)
+    added['lierre'] += 1
 print('TIDY', _before, '->', len(dressing), 'retirés', dict(_drop), 'ajoutés', dict(added), flush=True)
 
 # Véhicules jouables supplémentaires garés contre la bordure près de chaque point d'arrivée,

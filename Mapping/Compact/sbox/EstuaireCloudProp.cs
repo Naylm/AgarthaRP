@@ -23,16 +23,36 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 	[Property] public float TargetDepth { get; set; }
 
 	bool applied;
+	int groundTries;
+
+	/// <summary>Objets accrochés aux murs : jamais recalés au sol.</summary>
+	static bool WallMounted( string k ) => k is "wall_letter_box_body" or "gdfrsign" or "old_window"
+		|| (k?.StartsWith( "windowframe" ) ?? false) || (k?.Contains( "door_frame" ) ?? false) || (k?.StartsWith( "doorframe" ) ?? false);
+
+	/// <summary>Pose le bas de l'objet sur la surface réelle de la carte (trottoir, pelouse, place) :
+	/// le générateur ne connaît que la hauteur théorique et certains objets flottaient ou s'enfonçaient.</summary>
+	void Ground()
+	{
+		if ( TargetWidth > 0 || WallMounted( Kind ) ) { groundTries = 999; return; }
+		if ( groundTries++ > 120 ) return;
+		var p = WorldPosition;
+		var tr = Scene.Trace.Ray( p + Vector3.Up * 60f, p - Vector3.Up * 60f ).WithTag( "world" ).IgnoreGameObjectHierarchy( GameObject ).Run();
+		if ( !tr.Hit ) return;
+		WorldPosition = p.WithZ( tr.EndPosition.z );
+		groundTries = 999;
+	}
 
 	protected override void OnEnabled()
 	{
 		applied = false;
+		groundTries = 0;
 		Apply();
 	}
 
 	protected override void OnUpdate()
 	{
 		if ( !applied ) Apply();
+		else if ( groundTries < 999 ) Ground();
 	}
 
 	void Apply()
@@ -154,6 +174,23 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 		"plantpotpotted" => Cloud.Model( "constablezeehond.plantpotpotted" ),
 		"vendingmachine01" => Cloud.Model( "creation.vendingmachine01" ),
 		"gdfrsign" => Cloud.Model( "delt.gdfrsign" ),
+		"leaves_pile_a4" => Cloud.Model( "facepunch.leaves_pile_a4" ),
+		"leaves_strt_a1" => Cloud.Model( "facepunch.leaves_strt_a1" ),
+		"leaves_strt_a2" => Cloud.Model( "facepunch.leaves_strt_a2" ),
+		"leaves_strt_a3" => Cloud.Model( "facepunch.leaves_strt_a3" ),
+		"park_bin" => Cloud.Model( "facepunch.park_bin" ),
+		"lit_bollard_base" => Cloud.Model( "facepunch.lit_bollard_base" ),
+		"ticket_machine" => Cloud.Model( "facepunch.ticket_machine" ),
+		"atm" => Cloud.Model( "facepunch.atm" ),
+		"pallet" => Cloud.Model( "facepunch.pallet" ),
+		"binbag_pile_a2" => Cloud.Model( "facepunch.binbag_pile_a2" ),
+		"binbag_a3" => Cloud.Model( "facepunch.binbag_a3" ),
+		"trash_pile_c_01" => Cloud.Model( "facepunch.trash_pile_c_01" ),
+		"trash_pile_c_03" => Cloud.Model( "facepunch.trash_pile_c_03" ),
+		"ivy_fresh_05a" => Cloud.Model( "facepunch.ivy_fresh_05a" ),
+		"ivy_fresh_07a" => Cloud.Model( "facepunch.ivy_fresh_07a" ),
+		"ivy_fresh_010a" => Cloud.Model( "facepunch.ivy_fresh_010a" ),
+		"ivy_fresh_012a" => Cloud.Model( "facepunch.ivy_fresh_012a" ),
 		"street_cabinet_small" => Cloud.Model( "facepunch.street_cabinet_small" ),
 		"street_cabinet_medium" => Cloud.Model( "facepunch.street_cabinet_medium" ),
 		"wall_letter_box_body" => Cloud.Model( "facepunch.wall_letter_box_body" ),
