@@ -9,7 +9,7 @@ SCALE=39.37
 mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
-PH={'asphalt':'asphalt_04','paving':'concrete_tiles','plaza_stone':'cobblestone_large_01','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
+PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'forest_ground_04','gravel_road':'gravel_road','asphalt':'asphalt_04','paving':'concrete_tiles','plaza_stone':'cobblestone_large_01','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
  'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'roof_slates_02','terracotta':'clay_roof_tiles_02',
  'grass':'leafy_grass','soil':'leafy_grass','field':'sparse_grass','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
  'cream':'painted_plaster_wall','ochre':'yellow_plaster','rose':'plastered_wall_02','sage':'worn_plaster_wall','bluegrey':'grey_plaster_02','whitewash':'plastered_wall_02',
@@ -19,7 +19,7 @@ COLORTINT={'white','facade_green','police_blue','poste_yellow','fire_red','metal
 PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
 TINTED={'brick_dark','stone'}|PLASTER
 (MAT/'ph').mkdir(exist_ok=True)
-GROUND={'asphalt','paving','plaza_stone','promenade_stone','grass','field','soil','concrete','grey'}
+GROUND={'furrows','farmsoil','forest_floor','gravel_road','asphalt','paving','plaza_stone','promenade_stone','grass','field','soil','concrete','grey'}
 # Large-scale wear/variation (mod2x, neutral grey 128): periodic low-frequency noise + stains, breaks visible tiling.
 import numpy as _np
 _r=_np.random.default_rng(7);_n=1024

@@ -550,6 +550,15 @@ def building(rec,index):
     shopfront=use in ('commerce','cafe','pharmacy','bakery','bank','post','civic','police','gendarmerie','hospital','school','market','theatre','hotel','community')
     gh=4.4 if industrial else (3.5 if shopfront else 2.96);fh=2.96;ht=gh+(n-1)*fh
     b=Batch();c=Batch()
+    # Familles de fenêtres et de portes : chaque bâtiment tire la sienne, pour que deux immeubles voisins diffèrent.
+    wf=('historic' if historic else 'house' if house else 'office' if use=='office' else 'industrial' if industrial
+        else rr.choice(['modern','modern','haussmann','brick']))
+    wcol=rr.choice({'historic':['cream','paint_white','wood'],'house':['paint_white','paint_white','metal_dark','wood','facade_green','shutter_blue'],
+                    'modern':['paint_white','metal_dark','metal_dark','cream'],'haussmann':['cream','paint_white'],'brick':['paint_white','wood','metal_dark'],
+                    'office':['metal_dark'],'industrial':['metal_dark']}[wf])
+    hww,hwh=rr.uniform(1.0,1.4),rr.uniform(1.2,1.45);rmat=rr.choice(['paint_white','metal_dark','cream'])
+    dstyle=('histo' if historic else 'house' if house else 'glass' if (shopfront or use in ('office','hotel')) else 'metal' if industrial else 'immeuble')
+    dcol=rr.choice(['facade_green','shutter_blue','shutter_red','wood','metal_dark','paint_white']) if dstyle in ('histo','house') else 'metal_dark'
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
         # Real see-through glass only where a finished interior lies behind it; elsewhere a dark
@@ -557,6 +566,10 @@ def building(rec,index):
         if m.startswith('glass') and not (stair or (accessible and z<gh)):m='win_dark'
         b.box(u,v,z,ww,dd,hh,m,tileuv)
         if coll:c.box(u,v,z,ww,dd,hh,m,tileuv)
+    def wframe(xx,yy,f,zz,ww,wh,col,glass='glass_blue'):
+        bx(xx,yy+f*.115,zz,ww,.075,wh,glass)
+        for su in (-1,1):bx(xx+su*(ww/2+.05),yy+f*.06,zz,.1,.14,wh+.2,col)
+        bx(xx,yy+f*.06,zz+wh/2+.05,ww+.2,.14,.1,col);bx(xx,yy+f*.1,zz-wh/2-.06,ww+.3,.22,.08,col)
     bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
     doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.15
     if stair:
@@ -581,9 +594,13 @@ def building(rec,index):
             if house or historic:
                 winw=min(w/divide*.68,1.65);winh=1.6 if house else 1.95
             else:winw=min(w/divide*.86,2.5);winh=2.35
-            if house or historic:
+            if historic and index%2==0:
                 wx,wy=transform(x,y,rot,xx,yy+face*.14);cat_windows.append((wx,wy,base+1.65-(winh+.19)/2,math.degrees(rot),winw+.18,winh+.19))
                 bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
+            elif house or historic:
+                if house:winw,winh=min(w/divide*.6,hww),hwh
+                wframe(xx,yy-face*.03,face,1.65,winw,winh,wcol,'glass_tint')
+                if house:bx(xx,yy+face*.06,1.65+winh/2+.24,winw+.24,.22,.24,wcol)
             else:
                 bx(xx,yy,1.65,winw+.18,.15,winh+.19,'metal_dark')
                 bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
@@ -612,6 +629,44 @@ def building(rec,index):
             a=len(b.v);b.v.extend([(x0,-d/2-1.6,2.88),(x1,-d/2-1.6,2.88),(x1,-d/2,3.55),(x0,-d/2,3.55)])
             b.face([a,a+1,a+2,a+3],mat);bx((x0+x1)/2,-d/2-1.6,2.79,x1-x0,.045,.18,mat)
     shutter=rr.choice(['facade_green','shutter_blue','shutter_red','paint_white','facade_green'])
+    def window(xx,yy,f,zz,j,level,sw):
+        g='glass_light' if (j+level)%7==0 else 'glass_blue'
+        if wf in ('historic','haussmann'):
+            ww=1.3 if wf=='historic' else 1.2;wh=2.05
+            if wf=='historic' and index%2==0:
+                wx,wy=transform(x,y,rot,xx,yy+f*.16);cat_windows.append((wx,wy,base+zz-wh/2-.06,math.degrees(rot),ww+.2,wh+.1))
+                bx(xx,yy+f*.115,zz,ww,.075,wh*.85,g)
+            else:
+                wframe(xx,yy,f,zz,ww,wh,wcol,g)
+                bx(xx,yy+f*.16,zz,.05,.04,wh,wcol);bx(xx,yy+f*.16,zz+wh*.28,ww,.04,.05,wcol)
+            if wf=='haussmann' or (j+level)%3==0:
+                zb=zz-wh/2+.95;bx(xx,yy+f*.24,zb,ww+.12,.05,.05,'metal_rail')
+                for k in range(9):b.cylinder(xx+(k-4)*(ww+.1)/8,yy+f*.24,zb-.45,.014,.9,'metal_rail',6)
+            return ww
+        if wf=='house':
+            ww,wh=min(sw*.6,hww),hwh;wframe(xx,yy,f,zz,ww,wh,wcol,g)
+            bx(xx,yy+f*.16,zz,.05,.04,wh,wcol);bx(xx,yy+f*.09,zz+wh/2+.24,ww+.24,.22,.24,wcol)
+            return ww
+        if wf=='modern':
+            ww,wh=min(sw*.72,2.1),1.45;wframe(xx,yy,f,zz,ww,wh,wcol,g)
+            bx(xx,yy+f*.09,zz+wh/2+.22,ww+.2,.2,.22,rmat)
+            t=(.15+.6*((index*31+j*17+level*7)%10)/10) if (index+j*3+level)%3 else 0
+            if t:bx(xx,yy+f*.14,zz+wh/2-t*wh/2,ww,.04,t*wh,rmat)
+            bx(xx,yy+f*.16,zz-wh/2-.08,ww+.4,.3,.07,'concrete')
+            return ww
+        if wf=='brick':
+            ww,wh=1.1,1.6;wframe(xx,yy,f,zz,ww,wh,wcol,g)
+            bx(xx,yy+f*.08,zz+wh/2+.2,ww+.42,.18,.26,'stone');bx(xx,yy+f*.14,zz-wh/2-.1,ww+.36,.26,.1,'stone')
+            bx(xx,yy+f*.16,zz,.05,.04,wh,wcol)
+            return ww
+        if wf=='office':
+            ww,wh=sw*.94,2.15;bx(xx,yy+f*.115,zz+.1,ww,.075,wh,g)
+            k=max(1,int(ww/1.4))
+            for m in range(k+1):bx(xx-ww/2+m*ww/k,yy+f*.15,zz+.1,.07,.08,wh,'metal_dark')
+            bx(xx,yy+f*.12,zz-wh/2-.3,ww+.1,.1,.55,'metal_dark')
+            return ww
+        ww,wh=min(sw*.8,2.6),.9;wframe(xx,yy,f,zz+.55,ww,wh,'metal_dark',g)
+        return ww
     if not historic and not industrial and n>1 and rr.random()<.45:
         # Shutters and window boxes on ordinary housing too, so streets are not uniform.
         for level in range(1,n):
@@ -631,20 +686,16 @@ def building(rec,index):
             if historic:bx(0,yy+face*.07,zz-fh/2+.13,w+.05,.19,.16,'stone')
             count=max(2,int((w-1.0)/3.3))
             for j in range(count):
-                xx=-w/2+(j+.5)*w/count;ww=1.38 if historic else 1.66
+                xx=-w/2+(j+.5)*w/count
                 if stair:
-                    for su in (-1,1):bx(xx+su*(ww/2+.05),yy+face*.025,zz,.1,.14,1.98,'metal_dark')
-                    for sz in (-1,1):bx(xx,yy+face*.025,zz+sz*.94,ww+.2,.14,.1,'metal_dark')
+                    ww=1.38 if historic else 1.66
+                    for su in (-1,1):bx(xx+su*(ww/2+.05),yy+face*.025,zz,.1,.14,1.98,wcol)
+                    for sz in (-1,1):bx(xx,yy+face*.025,zz+sz*.94,ww+.2,.14,.1,wcol)
                     if special:
                         wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot),ww+.2,1.98))
-                elif use in ('housing','house','commerce','cafe','bakery','pharmacy','hotel') :
-                    # vraie fenêtre du catalogue s&box (facepunch.old_window) ajustée à la baie
-                    wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot),ww+.2,1.98))
-                else:bx(xx,yy+face*.025,zz,ww+.2,.14,1.98,'metal_dark')
-                bx(xx,yy+face*.115,zz,ww,.075,1.75,'glass_light' if (j+level)%7==0 else 'glass_blue')
-                if not(not stair and use in ('housing','house','commerce','cafe','bakery','pharmacy','hotel')):
-                    bx(xx,yy+face*.17,zz,.056,.05,1.75,'cream')
-                    bx(xx,yy+face*.17,zz+.31,ww,.05,.054,'cream')
+                    bx(xx,yy+face*.115,zz,ww,.075,1.75,'glass_light' if (j+level)%7==0 else 'glass_blue')
+                    bx(xx,yy+face*.17,zz,.056,.05,1.75,wcol);bx(xx,yy+face*.17,zz+.31,ww,.05,.054,wcol)
+                else:ww=window(xx,yy,face,zz,j,level,w/count)
                 if historic:
                     bx(xx,yy+face*.16,zz-.99,ww+.37,.25,.15,'stone')
                     if (index+j)%4==0:
@@ -705,7 +756,7 @@ def building(rec,index):
         # Interior entrance-clear path and paved threshold (short approach ends on sidewalk, no road obstruction).
         xx,yy=transform(x,y,rot,0,-d/2-1.0)
         box(xx,yy,H(xx,yy)+.06,min(doorw+.5,4.8),2.0,.13,'paving',rot,True)
-        entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':w,'d':d,'door':[round(transform(x,y,rot,0,-d/2)[0],3),round(transform(x,y,rot,0,-d/2)[1],3),round(base,3)],'width':doorw,'height':doorh})
+        entries.append({'name':rec['name'],'x':round(x,3),'y':round(y,3),'angle':rot,'w':w,'d':d,'door':[round(transform(x,y,rot,0,-d/2)[0],3),round(transform(x,y,rot,0,-d/2)[1],3),round(base,3)],'width':doorw,'height':doorh,'ds':dstyle,'dc':dcol})
     if special:
         rec['_base']=base;landmark(b,c,bx,rec,index,w,d,n,ht,gh,fh,doorw,doorh,base)
     extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr)
@@ -716,6 +767,7 @@ def building(rec,index):
     visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
     counts['accessible' if accessible else 'decorative']+=1
 exec(compile((ROOT/'landmarks.py').read_text(),'landmarks.py','exec'))
+exec(compile((ROOT/'countryside.py').read_text(),'countryside.py','exec'))
 for i,b in enumerate(plan['buildings']):building(b,i)
 # Add original tram shelter & café seating near actual historic streets using the plan's reusable assets.
 # Reuse safe planning positions from the actual outdoor props, avoid adding into any building/road.
@@ -763,13 +815,30 @@ for n,(b,ca,co,dim) in props.items():
 doorlist=[];templates={}
 for i,e in enumerate(entries):
     a=e['angle'];x,y,z=e['door'];span=e['width'];h=e['height']-.035
+    ds=e.get('ds','immeuble');dc=e.get('dc','wood')
     for sign in [1,-1]:
-        w=span/2-.015;key=f'leaf_{int(span*100)}_{sign}'
+        w=span/2-.015;key=f'leaf_{int(span*100)}_{sign}_{ds}_{dc}'
         if key not in templates:
-            leaf=Batch();leaf.box(sign*w/2,0,h/2,w,.065,h,'wood')
-            for zz in [.44,h*.66]:
-                leaf.box(sign*w/2,-.042,zz,w-.14,.035,.61 if zz<.5 else h*.45,'glass_tint' if zz>.5 else 'facade_green')
-            leaf.cylinder(sign*(w-.085),-.104,1,.028,.32,'metal_rail')
+            leaf=Batch();cx_=sign*w/2
+            if ds=='histo':
+                # porte ancienne en bois peint : deux panneaux moulurés, pas de vitre
+                leaf.box(cx_,0,h/2,w,.07,h,dc)
+                for zz,hh in [(.55,.75),(h*.62,h*.5)]:
+                    leaf.box(cx_,-.045,zz,w-.18,.03,hh,dc);leaf.box(cx_,-.05,zz+hh/2+.02,w-.14,.03,.04,'wood');leaf.box(cx_,-.05,zz-hh/2-.02,w-.14,.03,.04,'wood')
+                leaf.cylinder(sign*(w-.09),-.104,1.05,.03,.12,'metal_rail')
+            elif ds=='house':
+                leaf.box(cx_,0,h/2,w,.065,h,dc);leaf.box(cx_,-.04,h*.62,.18 if w<.9 else w*.3,.03,h*.55,'glass_tint')
+                leaf.cylinder(sign*(w-.085),-.104,1,.028,.32,'metal_rail')
+            elif ds=='metal':
+                leaf.box(cx_,0,h/2,w,.06,h,'metal_dark');leaf.box(cx_,-.04,.18,w-.1,.02,.3,'metal_rail')
+                leaf.box(cx_,-.04,1.05,w*.6,.03,.05,'metal_rail')
+            else:
+                # vitrée (commerces, bureaux) ou porte d'immeuble à grand vitrage
+                st=.07 if ds=='glass' else .11
+                leaf.box(cx_,0,h/2,w*.98,.02,h-.1,'glass_tint')
+                for su in (-1,1):leaf.box(cx_+su*(w/2-st/2),0,h/2,st,.06,h,'metal_dark')
+                for zz in ([.06,h-.05] if ds=='glass' else [.15,h*.45,h-.06]):leaf.box(cx_,0,zz,w,.06,.12 if ds=='glass' else .2,'metal_dark')
+                leaf.box(sign*(w-.12),-.06,1.05,.03,.04,.8 if ds=='glass' else .35,'metal_rail')
             ob=leaf.mesh(key,materials);export(OUT/'models'/(key+'.fbx'),[ob]);templates[key]=ob.data;bpy.data.objects.remove(ob,do_unlink=True)
         o=bpy.data.objects.new(f'Porte_{i:03}_{sign}',templates[key]);scene.collection.objects.link(o)
         px,py=transform(x,y,a,-sign*(span/2-.006),.09);o.location=(px,py,z+.022)

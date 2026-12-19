@@ -135,7 +135,7 @@ def _flat(kind, x, y, yaw, h):
 
 # Feuilles mortes au pied des arbres des parcs et des places.
 _TREES = ('tree_oak_big_a', 'tree_oak_big_b', 'oak_tree_3', 'tree_oak_medium_a', 'tree_oak_small_a')
-for d in [d for d in dressing if d['kind'] in _TREES]:
+for d in [d for d in dressing if d['kind'] in _TREES and abs(d['x']) < 650 and abs(d['y']) < 560]:
     if _krng.random() > .45: continue
     a = _krng.uniform(0, 6.283); r = _krng.uniform(1.2, 2.8)
     x, y = d['x'] + math.cos(a) * r, d['y'] + math.sin(a) * r
