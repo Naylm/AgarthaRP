@@ -65,7 +65,7 @@ for m in materials.values():
             if '_color' not in path.name:node.image.colorspace_settings.name='Non-Color'
 (OUT/'models').mkdir(exist_ok=True);(OUT/'props').mkdir(exist_ok=True)
 props=catalogue()
-visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];shop_windows=[];kit_items=[]
+visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];shop_windows=[];kit_items=[];val_bld=[]
 def tile(x,y):return f'R{int((x+1500)//500)}{int((y+1250)//500)}'
 def H(x,y):
     r=max(abs(x)*.86,abs(y))
@@ -633,7 +633,8 @@ def building(rec,index):
     x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];style=rec['style'];s=tile(x,y)
     special=index<plan['manifest']['landmark_count']
     rr=random.Random(index*7919+13)
-    if use=='fuel':return fuel_station(rec,index)
+    if use=='fuel':
+        val_bld.append({'name':rec['name'],'x':x,'y':y,'rot':rot,'w':w,'d':d,'z1':H(x,y)+6,'kind':'plan'});return fuel_station(rec,index)
     accessible=special or ((index%3==0 or district=='Île d’Agartha' or use in ('commerce','cafe')) and use!='courtyard')
     historic=district=='Centre historique' or use in ('church','theatre','civic','bank')
     industrial=use in ('industrial','garage','showroom','fire','port','supermarket','station','mechanic')
@@ -644,6 +645,7 @@ def building(rec,index):
     base=max(corners)+.14 if accessible else max(corners)+.11;bottom=min(corners)-.2
     shopfront=use in ('commerce','cafe','pharmacy','bakery','bank','post','civic','police','gendarmerie','hospital','school','market','theatre','hotel','community')
     gh=4.4 if industrial else (3.5 if shopfront else 2.96);fh=2.96;ht=gh+(n-1)*fh
+    val_bld.append({'name':rec['name'],'x':x,'y':y,'rot':rot,'w':w,'d':d,'z1':base+ht,'kind':'plan','door':list(transform(x,y,rot,0,-d/2-1.0))})
     b=Batch();c=Batch()
     # Familles de fenêtres et de portes : chaque bâtiment tire la sienne, pour que deux immeubles voisins diffèrent.
     wf=('historic' if historic else 'house' if house else 'office' if use=='office' else 'industrial' if industrial
@@ -896,6 +898,7 @@ exec(compile((ROOT/'dressing_extra.py').read_text(),'dressing_extra.py','exec'))
 exec(compile((ROOT/'underpass.py').read_text(),'underpass.py','exec'))
 exec(compile((ROOT/'railway.py').read_text(),'railway.py','exec'))
 exec(compile((ROOT/'tidy.py').read_text(),'tidy.py','exec'))
+exec(compile((ROOT/'placement.py').read_text(),'placement.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
@@ -960,7 +963,7 @@ for i,e in enumerate(entries):
         for frame,angle in [(1,a),(36,a+sign*math.pi/2)]:
             o.rotation_euler.z=angle;o.keyframe_insert(data_path='rotation_euler',frame=frame)
         doorlist.append(dict(entry=i,asset=key,hinge_m=list(o.location),closed_deg=math.degrees(a),delta_deg=90*sign))
-(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));(OUT/'kit.json').write_text(json.dumps(kit_items));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
+(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));(OUT/'kit.json').write_text(json.dumps(kit_items));exec(compile((ROOT/'validation_export.py').read_text(),'validation_export.py','exec'));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
 # Light model. Original geometry, actual renders. No source map recreation.
 world=bpy.data.worlds.new('Estuaire — ciel lumineux');scene.world=world;world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.83,1);world.node_tree.nodes['Background'].inputs[1].default_value=.55

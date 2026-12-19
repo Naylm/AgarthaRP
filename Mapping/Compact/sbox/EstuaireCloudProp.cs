@@ -26,7 +26,7 @@ public sealed class EstuaireCloudProp : Component, Component.ExecuteInEditor
 	int groundTries;
 
 	/// <summary>Objets accrochés aux murs : jamais recalés au sol.</summary>
-	static bool WallMounted( string k ) => k is "wall_letter_box_body" or "gdfrsign" or "old_window"
+	static bool WallMounted( string k ) => k is "wall_letter_box_body" or "gdfrsign" or "old_window" or "azka_traffic_light"
 		|| (k?.StartsWith( "windowframe" ) ?? false) || (k?.Contains( "door_frame" ) ?? false) || (k?.StartsWith( "doorframe" ) ?? false);
 
 	/// <summary>Pose le bas de l'objet sur la surface réelle de la carte (trottoir, pelouse, place) :

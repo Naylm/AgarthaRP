@@ -342,7 +342,7 @@ objs.append(water);print('water boxes',len(_boxes))
 objs.append({"__guid":G(),"Flags":0,"Name":"Cycle jour/nuit","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,
   "Components":[{"__type":"EstuaireDayNight","__guid":G(),"DayLengthMinutes":48,"StartHour":10,"Running":True,"Hour":10}],"Children":[]})
 # Everything placed from plan coordinates goes under one anchor that re-aligns itself on the imported sector geometry.
-_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP','Cycle jour/nuit') or o['Name'].startswith('Estuaire R') or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
+_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP','Cycle jour/nuit') or o['Name'].startswith(('Estuaire R','Estuaire C')) or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
 _sb=json.load(open(SRC/'manifest.json'))['sector_bounds'];_ref='R11' if 'R11' in _sb else sorted(_sb)[0];_b=_sb[_ref]
 anchor={"__guid":G(),"Flags":0,"Name":"Ancrage Estuaire (recalage automatique)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,"NetworkMode":2,
   "Components":[{"__type":"EstuaireAnchor","__guid":G(),"ReferenceModel":f"models/estuaire/{_ref}.vmdl",

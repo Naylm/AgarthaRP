@@ -93,7 +93,7 @@ def Hc(x, y):
         d = _lb.distance(p); z = _base(x, y, d) - .045
         # vallée du fleuve : berges qui descendent jusqu'à l'eau, lit sous l'eau
         dw = 0 if _wp.contains(p) else _cwater.distance(p)
-        if dw == 0: z = -3.15
+        if dw == 0: z = -1.25 - 1.9 * _smooth(_cwater.boundary.distance(p) / 14)   # lit continu, sans marche à la rive
         elif dw < 45: z = -1.25 + (max(z, .1) + 1.25) * _smooth(dw / 45)
         else: z = max(z, .05)
         # routes et cours de ferme aplanies
@@ -133,12 +133,36 @@ def _ground(x, y):
     if h % 11 == 0: return 'forest_floor', 4          # bosquet
     return CROPS[h % len(CROPS)], 6
 
-# Maillage du terrain extérieur : grille de 20 m, découpée au ras du bord de la ville.
+# Maillage du terrain extérieur : grille de 20 m, affinée à 5 m près des rives, des routes et des cours de ferme
+# (sinon les berges et les talus font des marches), découpée au ras du bord de la ville.
 _STEP = 20; _tris = 0
 _lpoly = _landx
+_cwb = _cwater.boundary
+_csub = {}
 for gx in range(XA, XB, _STEP):
     for gy in range(YA, YB, _STEP):
         cell = _CB(gx, gy, gx + _STEP, gy + _STEP)
+        fine = _cwb.distance(cell) < 50 or _croad_u.distance(cell) < 18 \
+            or any(math.hypot(gx + 10 - fx, gy + 10 - fy) < 70 for _, fx, fy, _, _ in _farms) \
+            or any(math.hypot(gx + 10 - sx, gy + 10 - sy) < sr + 15 for _, sx, sy, sr, _ in _sites)
+        _csub[(gx, gy)] = 4 if fine else 1
+def _cells():
+    for (gx, gy), n in _csub.items():
+        st = _STEP / n
+        for i in range(n):
+            for j in range(n):
+                yield gx + i * st, gy + j * st, st
+def Hmesh(x, y):
+    """Hauteur exacte du maillage de terrain extérieur au point (x, y) (interpolation dans le triangle)."""
+    gx = XA + math.floor((x - XA) / _STEP) * _STEP; gy = YA + math.floor((y - YA) / _STEP) * _STEP
+    n = _csub.get((gx, gy), 1); st = _STEP / n
+    x0 = gx + math.floor((x - gx) / st) * st; y0 = gy + math.floor((y - gy) / st) * st
+    u, v = (x - x0) / st, (y - y0) / st
+    z00, z11 = Hc(x0, y0), Hc(x0 + st, y0 + st)
+    if u >= v: return z00 + u * (Hc(x0 + st, y0) - z00) + v * (z11 - Hc(x0 + st, y0))
+    return z00 + v * (Hc(x0, y0 + st) - z00) + u * (z11 - Hc(x0, y0 + st))
+for gx, gy, st in _cells():
+        cell = _CB(gx, gy, gx + st, gy + st)
         if _lp.contains(cell): continue
         if _lp.intersects(cell):
             g = cell.difference(_lpoly)
@@ -147,7 +171,7 @@ for gx in range(XA, XB, _STEP):
                 if gg.is_empty or gg.area < .01 or gg.geom_type != 'Polygon': continue
                 parts += [list(t.exterior.coords)[:3] for t in _CT(gg) if gg.contains(t.representative_point())]
         else:
-            parts = [[(gx, gy), (gx + _STEP, gy), (gx + _STEP, gy + _STEP)], [(gx, gy), (gx + _STEP, gy + _STEP), (gx, gy + _STEP)]]
+            parts = [[(gx, gy), (gx + st, gy), (gx + st, gy + st)], [(gx, gy), (gx + st, gy + st), (gx, gy + st)]]
         for t in parts:
             if _CP(t).exterior.is_ccw is False: t = t[::-1]
             cx_, cy_ = sum(p[0] for p in t) / 3, sum(p[1] for p in t) / 3
@@ -255,7 +279,8 @@ for gx in range(XA, XB, 28):
 # haies bocagères sur une partie des limites de parcelles
 for gx in range(XA, XB, 13):
     for gy in range(YA, YB, 13):
-        x, y = gx + _cr.uniform(-1, 1), gy + _cr.uniform(-1, 1)
+        if _cr.random() < .22: continue   # trouées : pas de rangée régulière
+        x, y = gx + _cr.uniform(-3.5, 3.5), gy + _cr.uniform(-3.5, 3.5)
         u = x * math.cos(_PA) + y * math.sin(_PA); v = -x * math.sin(_PA) + y * math.cos(_PA)
         on_u = abs(u - round(u / 140) * 140) < 4.5; on_v = abs(v - round(v / 85) * 85) < 4.5
         if not (on_u or on_v): continue
@@ -285,40 +310,6 @@ print('CAMPAGNE', {'triangles': _tris, 'segments de route': _rseg, 'fermes': len
 # ---- Bâtiments du catalogue : Bistro et hameaux vista ----
 for nm, sx, sy, sr, cap in _sites:
     dress('nvbistro', sx, sy, Hc(sx, sy), cap, 1.0, True, street=True)
-_VISTA = ['vista_farm_building_01', 'vista_farm_building_01b', 'vista_farm_building_02', 'vista_farm_building_03',
-          'vista_farm_building_04', 'vista_farm_building_04b', 'vista_farm_building_05', 'vista_farm_building_05b']
+# Hameaux et banlieue « vista » retirés (19/12, décision de Melvin) : maisons britanniques posées sans rue ni parcelle.
 _hamlets = 0; _vb = 0
-for k in range(14):
-    a = k / 14 * 2 * math.pi + .3; rad = 1150 + 230 * math.sin(k * 2.3)
-    hx, hy = math.cos(a) * rad, math.sin(a) * rad * .95
-    if abs(hx) > WALL - 60 or abs(hy) > WALL - 60 or not _clear(hx, hy, 25): continue
-    _hamlets += 1
-    for j in range(_cr.randint(3, 5)):
-        bx, by = hx + _cr.uniform(-38, 38), hy + _cr.uniform(-38, 38)
-        if not _clear(bx, by, 8): continue
-        dress(_cr.choice(_VISTA), bx, by, Hc(bx, by), _cr.uniform(0, 360), 1.0, False, street=True); _vb += 1
-    if _cr.random() < .6:
-        dress('vista_farm_silo', hx + 20, hy - 15, Hc(hx + 20, hy - 15), 0, 1.0, False, street=True); _vb += 1
 print('CATALOGUE', {'bistro': len(_sites), 'hameaux': _hamlets, 'batiments vista': _vb, 'site': [(round(x), round(y)) for _, x, y, _, _ in _sites]})
-
-# ---- Banlieue « vista » (Facepunch) : lotissements de maisons mitoyennes et rangées de maisons le long des routes de campagne ----
-_SUB = ['suburb_block_2', 'suburb_block_3', 'suburb_block_4', 'suburb_block_5', 'suburb_block_6', 'suburb_block_7']
-_TER = ['terrace_houses_01', 'terrace_houses_02', 'terrace_houses_03', 'terrace_houses_04', 'terrace_houses_05']
-_nsub = 0
-for nm, ln in _croads:
-    L = ln.length; t = 0.0
-    while t < L:
-        p = ln.interpolate(t); r = math.hypot(p.x, p.y)
-        if 950 < r < 1550:
-            q = ln.interpolate(min(L, t + 1)); ang = math.atan2(q.y - p.y, q.x - p.x)
-            row = _ph(int(t), len(nm)) % 7 == 0
-            for side in (-1, 1):
-                off = 30 if row else 19
-                x, y = p.x - math.sin(ang) * side * off, p.y + math.cos(ang) * side * off
-                if not _clear(x, y, 12 if not row else 22) or _croad_u.distance(_CPt(x, y)) < off - 4: continue
-                yaw = math.degrees(ang) + (0 if side == 1 else 180)
-                dress(_cr.choice(_TER if row else _SUB), x, y, Hc(x, y), yaw, 1.0, True, street=True); _nsub += 1
-            t += 60 if row else 22
-        else:
-            t += 15
-print('BANLIEUE', _nsub)

@@ -340,7 +340,9 @@ for j in junctions:
     if rk >= 3 and ok >= 3:
         if spot:  # feux tricolores du catalogue s&box (face au trafic qui arrive)
             occupied.append((spot[0], spot[1], .6))
-            dress('azka_traffic_light', spot[0], spot[1], H(*spot) + .17, math.degrees(math.atan2(-dy, -dx)), 1, True, 3.6, street=True); stats['feux'] += 1
+            # le modèle du catalogue n'est que la tête du feu (0,92 m, pivot au centre) : mât de 3,45 m et tête en haut
+            pb, pc = Batch(), Batch(); pole(pb, pc, 3.45); place(pb, spot[0], spot[1], H(*spot) + .17, face_rot(-dx, -dy), pc)
+            dress('azka_traffic_light', spot[0], spot[1], H(*spot) + .17 + 2.45 + .46, math.degrees(math.atan2(-dy, -dx)), 1, True, 3.6, street=True); stats['feux'] += 1
     elif rk < ok or (rk == ok and rk == 1 and r['name'] < o['name']):
         if spot:
             stop = ok >= 4 or (rk == 1 and ok >= 3 and srng.random() < .5)
