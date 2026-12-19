@@ -484,7 +484,7 @@ def wall_holes(bx,axis,pos,span0,span1,z0,z1,holes,hz0,hz1,t,mat):
     piece(span0,span1,z0,hz0);piece(span0,span1,hz1,z1)
     edges=[span0]+[e for cc,wd in sorted(holes) for e in (cc-wd/2,cc+wd/2)]+[span1]
     for i in range(0,len(edges),2):piece(edges[i],edges[i+1],hz0,hz1)
-def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
+def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp=None):
     t=.28;wall=rr.choice(['int_white','int_beige','int_blue','int_green','int_rose'])
     levels=[0]+[gh+k*fh for k in range(n-1)]+[ht]
     count=max(2,int((w-1.0)/3.3));ww=1.38 if historic else 1.66
@@ -499,12 +499,18 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
     # upper storeys with real window openings
     for k in range(1,n):
         z0,z1=levels[k],levels[k+1];zz=gh+(k-.5)*fh
-        for face in (-1,1):wall_holes(bx,'x',face*(d/2-.14),-w/2,w/2,z0,z1,fx,zz-.875,zz+.875,t,style)
+        if kp:
+            # façade du kit posée au nu extérieur : mur réel en retrait de 30 cm, ouvertures alignées sur ses fenêtres
+            for face in (-1,1):wall_holes(bx,'x',face*(d/2-.44),-w/2,w/2,z0,z1,kit_holes(kp,w,face,k),z0+.35,z0+2.1,t,style)
+        else:
+            for face in (-1,1):wall_holes(bx,'x',face*(d/2-.14),-w/2,w/2,z0,z1,fx,zz-.875,zz+.875,t,style)
         for side in (-1,1):wall_holes(bx,'y',side*(w/2-.16),-d/2+.28,d/2-.28,z0,z1,sy,zz-.86,zz+.86,.32,style)
         # interior lining between windows (visual)
-        for face in (-1,1):wall_holes(lambda *a:b.box(*a[:7]),'x',face*(d/2-.29),-w/2+.33,w/2-.33,z0,z1-.26,fx,zz-.875,zz+.875,.02,wall)
-        for side in (-1,1):wall_holes(lambda *a:b.box(*a[:7]),'y',side*(w/2-.33),-d/2+.3,d/2-.3,z0,z1-.26,sy,zz-.86,zz+.86,.02,wall)
         for face in (-1,1):
+            if kp:wall_holes(lambda *a:b.box(*a[:7]),'x',face*(d/2-.59),-w/2+.33,w/2-.33,z0,z1-.26,kit_holes(kp,w,face,k),z0+.35,z0+2.1,.02,wall)
+            else:wall_holes(lambda *a:b.box(*a[:7]),'x',face*(d/2-.29),-w/2+.33,w/2-.33,z0,z1-.26,fx,zz-.875,zz+.875,.02,wall)
+        for side in (-1,1):wall_holes(lambda *a:b.box(*a[:7]),'y',side*(w/2-.33),-d/2+.3,d/2-.3,z0,z1-.26,sy,zz-.86,zz+.86,.02,wall)
+        for face in (() if kp else (-1,1)):
             for cc,wd in fx:bx(cc,face*(d/2-.14),zz-.9,wd,t+.06,.05,'stone')
     # stairwell: two lanes along the right wall, alternating direction, real steps, landings at both ends
     lw=1.1;uA=w/2-.34-lw/2;uB=uA-lw;inner=uB-lw/2
@@ -538,31 +544,50 @@ def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr):
         bx((h0 if lane==uA else h1),(vf+vbb)/2,z+.5,.05,vbb-vf,1.0,'metal_rail',True)
     return inner
 
-KIT_SETS={'cl':['window_centered_large_0%d'],'cs':['window_centered_small_0%d'],'cd':['window_centered_double_0%d','window_centered_small_0%d'],
-  'of':['window_offset_small_0%d','window_offset_small_0%d'],'dw':['door_window_small_0%d','window_centered_small_0%d'],'db':['door_window_small_0%d']}
+# Uniquement des fenêtres (pas de portes-fenêtres aux étages) ; None = pan de mur plein entre deux fenêtres.
+KIT_SETS={'cl':['window_centered_large_0%d'],'cs':['window_centered_small_0%d'],'cd':['window_centered_double_0%d',None],
+  'of':['window_offset_small_0%d','window_offset_small_0%d'],'clb':['window_centered_large_0%d',None],'csb':['window_centered_small_0%d','window_centered_small_0%d',None]}
 KIT_LEVEL={'window_offset_small_0%d':((1,3,5),(2,4,6))}
 KIT_TINTS=[(1,.96,.88),(1,.9,.76),(.93,.93,.91),(1,.9,.86),(1,1,1),(.96,.88,.76),(.9,.92,.95),(1,.94,.8)]
-def kit_facade(rec,index,x,y,rot,w,d,n,gh,fh,ht,base,historic,rr):
-    kind=rr.choice(['cl','cl','cs','cd','of','dw','db'] if not historic else ['cl','cl','dw','db','cd'])
+KIT_INFO=json.loads((ROOT/'sbox'/'kit'/'kit.json').read_text())
+def kit_plan(w,n,fh,historic,rr):
+    """Choix des modules du kit pour chaque étage et chaque travée (partagé par la façade et les vraies ouvertures)."""
+    kind=rr.choice(['cl','cs','cd','of','clb','csb','clb'] if not historic else ['cl','clb','csb','cd','clb'])
     tint=rr.choice(KIT_TINTS[:6] if historic else KIT_TINTS)
-    count=max(1,round(w/3));mw=w/count;sx=mw/3;sz=fh/3
+    count=max(1,round(w/3));mw=w/count
+    grid={}
+    for level in range(1,n):
+        lv=3 if level==n-1 and n>=4 else 2
+        for i in range(count):
+            pat=KIT_SETS[kind];name=pat[i%len(pat)]
+            if name is None:grid[level,i]=None;continue
+            if kind=='of':nr=KIT_LEVEL[name][i%2][lv-1]
+            elif kind=='db':nr=(3,7,11)[lv-1]
+            elif name.startswith('door_window'):nr=(1,5,9)[lv-1]
+            else:nr=lv
+            m=name.replace('0%d','')+'0%d'%nr
+            grid[level,i]=None if (count>=4 and i in (0,count-1) and level>1 and rr.random()<.25) else m
+    return {'kind':kind,'tint':tint,'count':count,'mw':mw,'sx':mw/3,'sz':fh/3,'grid':grid}
+def kit_holes(kp,w,face,level):
+    """Ouvertures réelles (centre, largeur) derrière les fenêtres du kit, pour les immeubles visitables."""
+    out=[]
+    for i in range(kp['count']):
+        m=kp['grid'][level,i]
+        if not m:continue
+        inf=KIT_INFO[m];c=(inf['win_min_x']+inf['win_w']/2)*kp['sx'];wd=inf['win_w']*kp['sx']*.82
+        out.append(((-w/2+i*kp['mw']+c) if face==-1 else (w/2-i*kp['mw']-c),wd))
+    return out
+def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base):
+    count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint']
     def put(m,u,v,z,yaw):
         wx,wy=transform(x,y,rot,u,v);kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(sz,4),'tint':tint})
     for face in (-1,1):
         yaw=rot if face==-1 else rot+math.pi
         for level in range(1,n):
-            z=gh+(level-1)*fh;lv=1 if level==1 else (3 if level==n-1 and n>=4 else 2)
+            z=gh+(level-1)*fh
             for i in range(count):
-                u=(-w/2+i*mw) if face==-1 else (w/2-i*mw)
-                pat=KIT_SETS[kind];name=pat[i%len(pat)]
-                if kind=='of':nr=KIT_LEVEL[name][i%2][lv-1]
-                elif kind=='db':nr=(3,7,11)[lv-1]
-                elif name.startswith('door_window'):nr=(1,5,9)[lv-1]
-                else:nr=lv
-                m=name.replace('0%d','')+'0%d'%nr
-                if (count>=4 and i in (0,count-1) and rr.random()<.25) and level>1:
-                    put('kw_blank',u,face*d/2,z,yaw);continue
-                put('km_'+m,u,face*d/2,z,yaw)
+                u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);m=kp['grid'][level,i]
+                put('km_'+m if m else 'kw_blank',u,face*d/2,z,yaw)
             for corner in (0,1):
                 u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,z,yaw+corner*math.pi/2)
         for i in range(count):
@@ -595,7 +620,8 @@ def building(rec,index):
     dcol=rr.choice(['facade_green','shutter_blue','shutter_red','wood','metal_dark','paint_white']) if dstyle in ('histo','house') else 'metal_dark'
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
     # Kit Poly Haven « Modular Urban Apartments » (CC0) : étages habillés de modules de façade photoréalistes de 3 m.
-    kit=not special and not stair and not industrial and use not in ('house','church','theatre','courtyard') and n>=2
+    kit=not special and not industrial and use not in ('house','church','theatre','courtyard') and n>=2
+    kp=kit_plan(w,n,fh,historic,rr) if kit else None
     if kit:wf='kit'
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
         # Real see-through glass only where a finished interior lies behind it; elsewhere a dark
@@ -610,7 +636,7 @@ def building(rec,index):
     bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
     doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.15
     if stair:
-        limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr)
+        limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
     elif accessible:
         for xx in [-w/2+.16,w/2-.16]:bx(xx,0,ht/2,.32,d,ht,style,True)
@@ -631,8 +657,8 @@ def building(rec,index):
     else:
         bx(0,0,ht/2,w,d,ht,style,True)
     if kit:
-        for f_ in (-1,1):bx(0,f_*(d/2-.29),(gh+ht)/2,w-.36,.02,ht-gh,'win_dark')
-        kit_facade(rec,index,x,y,rot,w,d,n,gh,fh,ht,base,historic,rr)
+        for f_ in (() if stair else (-1,1)):bx(0,f_*(d/2-.29),(gh+ht)/2,w-.36,.02,ht-gh,'win_dark')
+        kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base)
     # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
     for face in [-1,1]:
         yy=face*(d/2+.025);divide=max(2,int(w/3.3))
