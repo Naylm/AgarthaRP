@@ -133,9 +133,7 @@ water_cells=[]
 for s_,ls in plan['surfaces'].items():
     for t in ls.get('water',[]):
         pts=[(x,y,-3.15) for x,y in t];tri(visual[s_],pts,'riverbed',4);tri(collision[s_],pts,'riverbed',4)
-for a,b in plan['banks']:
-    x,y=(a[0]+b[0])/2,(a[1]+b[1])/2;s=tile(x,y);za,zb=H(*a)-.045,H(*b)-.045
-    polygon_strip(visual[s],a,b,za,zb,-3.15,'stone');polygon_strip(collision[s],a,b,za,zb,-3.15,'concrete')
+# Berges et quais : voir shores.py (exécuté après dress()).
 def box(x,y,z,w,d,h,mat,angle=0,col=False):
     s=tile(x,y);t=Batch();t.box(0,0,0,w,d,h,mat);visual[s].add(t,x,y,z,angle)
     if col:collision[s].add(t,x,y,z,angle)
@@ -231,6 +229,7 @@ def dress(kind,x,y,z,yaw=None,scale=1.0,solid=False,h=0,arm=False,long=False,str
     # nothing planted in or overhanging the river and canals (street furniture may stand on quays)
     if not street and _WATER.distance(_WPt(x,y))<(CROWN.get(kind,1.2)*scale+.8 if 'CROWN' in globals() else 1.5):return
     dressing.append({'kind':kind,'x':round(x,3),'y':round(y,3),'z':round(z,3),'yaw':round(drng.uniform(0,360) if yaw is None else yaw,1),'scale':round(scale,3),'solid':solid,'h':h,'arm':arm,'long':long,'w':w,'dp':dp})
+exec(compile((ROOT/'shores.py').read_text(),'shores.py','exec'))
 # Trees only where a real town would plant them: crown clear of facades and roads, spaced out,
 # big oaks in parks, small ones along streets and quays.
 from shapely.geometry import Polygon as _TP,Point as _TPt
@@ -288,17 +287,11 @@ for s_,ls in plan['surfaces'].items():
             x=x1+a*(x2-x1)+b_*(x3-x1);y=y1+a*(y2-y1)+b_*(y3-y1)
             k=drng.choice(['grass_clump_a','grass_clump_b','grass_clump_c','tallgrass_a','tallgrass_b','tallgrass_c','summer_flowers_01','summer_flowers_03'])
             dress(k,x,y,H(x,y)+.015)
-prop('fontaine_de_la_bourse',-196.8,201.6,0+.038,0,1,'Place de la Bourse')
-for x,y,a in [(-435,419,.15),(-427,428,.14),(-386,425,-.15),(-380,417,-.12)]:prop('kiosque_marche',x*.48,y*.48,.038,a,.8,'Place de la Bourse')
+pass  # ancien plan (position caduque) : prop('fontaine_de_la_bourse',-
+pass  # ancien plan (position caduque) : for x,y,a in [(-435,419,.15),(
 # Actual fixed positions on west island near the point, and water vessels in open Loire.
-for x,y,a in [(-710,-152,.28),(-680,-144,.23),(-650,-130,.15)]:
-    # Crane placement reserved in Esplanade des Forges; rendered as static waterfront landmarks.
-    # zone portuaire : piles de conteneurs maritimes du catalogue s&box à la place des grues
-    for k in range(3):
-        for lvl in range(1+(k+int(x))%2):
-            cx_,cy_=x*.48-math.sin(a)*k*2.9,y*.48+math.cos(a)*k*2.9
-            dress(drng.choice(['shippingcontainer','shippingcontainer02','shippingcontainer03','shippingcontainer04','shippingcontainer05','shippingcontainer06']),cx_,cy_,.04+lvl*2.6,math.degrees(a),1,True,2.6,long=True,street=True)
-for x,y,a in [(-800,-145,.12),(30,-275,.05),(810,-190,-.15),(-215,35,.12)]:prop('navette_fluviale_decor',x*.48,y*.48,-.91,a,.6,'Fleuve')
+pass  # ancien plan : conteneurs de l'Esplanade des Forges
+pass  # ancien plan (position caduque) : for x,y,a in [(-800,-145,.12),
 # Solid roof shapes, optional original pitched/mansard, dormers and spire.
 def hip(b,w,d,z,rise,m):
     a=len(b.v);ridge=max(0,(w-d)/2)
@@ -897,7 +890,7 @@ for p in plan['placements']:
 exec(compile((ROOT/'street.py').read_text(),'street.py','exec'))
 exec(compile((ROOT/'dressing_extra.py').read_text(),'dressing_extra.py','exec'))
 exec(compile((ROOT/'underpass.py').read_text(),'underpass.py','exec'))
-pass  # railway.py : voie ferrée à replacer (plan compact)
+exec(compile((ROOT/'railway.py').read_text(),'railway.py','exec'))
 exec(compile((ROOT/'tidy.py').read_text(),'tidy.py','exec'))
 exec(compile((ROOT/'placement.py').read_text(),'placement.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)

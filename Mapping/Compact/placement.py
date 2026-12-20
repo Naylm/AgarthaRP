@@ -29,7 +29,7 @@ def _foot(b):
     return _PPoly([(b['x'] + c * u - s * v, b['y'] + s * u + c * v) for u, v in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))])
 _pfeet = [_foot(b) for b in val_bld] + [_foot({'x': fx, 'y': fy, 'rot': rot, 'w': 46, 'd': 34}) for _, fx, fy, rot, _ in _farms]
 _ptree = _PTree(_pfeet)
-_proad = _PU([_roads, _croad_u.buffer(_rw)]).buffer(0)
+_proad = _PU([_roads, _croad_u.buffer(_rw), _rail_l.buffer(4.5)]).buffer(0)
 _proad_p = _Pprep(_proad.buffer(.4))
 _pwater = _cwater
 _pwater_town = _PU([_PPoly(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water', []) if len(t) >= 3 and _PPoly(t).area > 1e-6])

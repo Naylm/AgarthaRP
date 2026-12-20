@@ -83,6 +83,22 @@ def _base(x, y, d):
     hill = 5 * (1 - math.cos(math.pi * min(d, 420) / 420)) / 2 + (max(0, d - 520) / 650) ** 1.7 * 48
     n = (math.sin(x / 170) * math.cos(y / 210) * 7 + math.sin(x / 61 + y / 83) * 1.6) * min(1, d / 260)
     return hill + n
+# Voie ferrée (plan compact) : profil en long lissé (rampes douces), remblais et déblais autour.
+_rl = [tuple(q) for q in plan['railway']['line']]
+_rail_l = _CL(_rl).intersection(_CB(-WALL + 8, YA, WALL - 8, YB)) if 'WALL' in globals() else _CL(_rl)
+if _rail_l.geom_type != 'LineString': _rail_l = max(getattr(_rail_l, 'geoms', [_rail_l]), key=lambda g: g.length)
+_rL = _rail_l.length; _rs = [i * 10.0 for i in range(int(_rL // 10) + 1)] + [_rL]
+def _rz0(t):
+    q = _rail_l.interpolate(t)
+    if _lp.contains(q): return H(q.x, q.y) - .045, True
+    return max(_base(q.x, q.y, _lb.distance(q)) - .045, .05), False
+_rprof = [_rz0(t) for t in _rs]
+_rz = [z for z, _ in _rprof]
+for _ in range(6):   # moyenne glissante sur ±120 m ; la ville reste à son niveau
+    _rz = [(_rz[i] if _rprof[i][1] else sum(_rz[max(0, i - 12):i + 13]) / len(_rz[max(0, i - 12):i + 13])) for i in range(len(_rz))]
+def rail_z(t):
+    t = max(0., min(_rL, t)); i = min(len(_rs) - 2, int(t // 10)); f = (t - _rs[i]) / max(1e-6, _rs[i + 1] - _rs[i])
+    return _rz[i] + (_rz[i + 1] - _rz[i]) * f
 _hcache = {}
 def Hc(x, y):
     k = (round(x, 2), round(y, 2))
@@ -102,6 +118,10 @@ def Hc(x, y):
             ln = min((l for _, l in _croads), key=lambda l: l.distance(p)); c = ln.interpolate(ln.project(p))
             dc = _lb.distance(c); zc = 0 if _lp.contains(c) else max(_base(c.x, c.y, dc) - .045, .05)
             z = zc + (z - zc) * _smooth((dr - 4.5) / 11)
+        drl = _rail_l.distance(p)
+        if drl < 26 and dw > 0:
+            zr = rail_z(_rail_l.project(p))
+            z = zr + (z - zr) * _smooth((drl - 6.5) / 19)
         for _, sx, sy, sr, _ in _sites:
             ds = math.hypot(x - sx, y - sy)
             if ds < sr:
@@ -142,7 +162,7 @@ _csub = {}
 for gx in range(XA, XB, _STEP):
     for gy in range(YA, YB, _STEP):
         cell = _CB(gx, gy, gx + _STEP, gy + _STEP)
-        fine = _cwb.distance(cell) < 50 or _croad_u.distance(cell) < 18 \
+        fine = _cwb.distance(cell) < 50 or _croad_u.distance(cell) < 18 or _rail_l.distance(cell) < 30 \
             or any(math.hypot(gx + 10 - fx, gy + 10 - fy) < 70 for _, fx, fy, _, _ in _farms) \
             or any(math.hypot(gx + 10 - sx, gy + 10 - sy) < sr + 15 for _, sx, sy, sr, _ in _sites)
         _csub[(gx, gy)] = 4 if fine else 1
@@ -264,7 +284,7 @@ for i, (nm, fx, fy, rot, rp) in enumerate(_farms): farm(nm, fx, fy, rot, rp, i)
 _cveg = Counter()
 def _clear(x, y, r):
     p = _CPt(x, y)
-    return (not _lp.contains(p)) and _croad_u.distance(p) > r + 3.5 and not _wp.contains(p) and _cwater.distance(p) > r + 2 \
+    return (not _lp.contains(p)) and _croad_u.distance(p) > r + 3.5 and _rail_l.distance(p) > r + 7 and not _wp.contains(p) and _cwater.distance(p) > r + 2 \
         and all(math.hypot(x - fx, y - fy) > 30 + r for _, fx, fy, _, _ in _farms) \
         and all(math.hypot(x - sx, y - sy) > sr * .75 + r for _, sx, sy, sr, _ in _sites) and abs(x) < WALL - 5 and abs(y) < WALL - 5
 for gx in range(XA, XB, 28):
