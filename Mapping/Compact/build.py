@@ -67,9 +67,37 @@ for m in materials.values():
 props=catalogue()
 visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];shop_windows=[];kit_items=[];val_bld=[]
 def tile(x,y):return f'R{int((x+1500)//500)}{int((y+1250)//500)}'
+# Relief de la ville (20/12, demande de Melvin : « c'est super flat ») : les quais restent au niveau du
+# fleuve, puis le coteau nord monte doucement vers les faubourgs (~13 m) avec la butte du Château dans le
+# vieux centre ; la rive sud remonte vers le bourg (~8 m) et le tertre de l'église. Pentes de rue < 10 %.
+import numpy as _tnp_, shapely as _shp_
+from shapely.geometry import Polygon as _TRP
+def _tsm(t):
+    t=_tnp_.clip(t,0,1);return t*t*(3-2*t)
+def _nm_(x):return (65+77*_tnp_.sin((x/.48+140)/470)+17*_tnp_.sin(x/.48/190))*.48
+def _sm_(x):return (-305+49*_tnp_.sin((x/.48-90)/430)+18*_tnp_.sin(x/.48/250))*.48
+_TW=_shp_.union_all([_TRP(t) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if len(t)>=3 and _TRP(t).area>1e-6])
+_TG=4.0;_TX0,_TY0=-560.0,-520.0;_TNX,_TNY=281,266
+_gx,_gy=_tnp_.meshgrid(_TX0+_tnp_.arange(_TNX)*_TG,_TY0+_tnp_.arange(_TNY)*_TG)
+_dw=_shp_.distance(_shp_.points(_gx.ravel(),_gy.ravel()),_TW).reshape(_gx.shape)
+_inw=_shp_.contains_xy(_TW,_gx.ravel(),_gy.ravel()).reshape(_gx.shape)
+_dw[_inw]=0
+_north=_gy>(_nm_(_gx)+_sm_(_gx))/2+40
+_sN=_gy-_nm_(_gx);_sS=_sm_(_gx)-_gy
+_rel=_tnp_.where(_north,12.0*_tsm((_sN-20)/360)+1.2*_tnp_.sin(_gx/95)*_tsm((_sN-60)/120),
+                 8.0*_tsm((_sS-20)/260)+.8*_tnp_.sin(_gx/80+1)*_tsm((_sS-60)/120))
+_rel+=_tnp_.where(_north,5.0*_tnp_.exp(-((_gx+215)**2+(_gy-185)**2)/(2*85**2)),4.0*_tnp_.exp(-((_gx+70)**2+(_gy+322)**2)/(2*58**2)))
+_rel*=_tsm((_dw-10)/240)          # quais, berges et île restent au niveau de l'eau
+_rel=_tnp_.maximum(_rel,0)
+_TREL=_rel
+def T_rel(x,y):
+    fx=(x-_TX0)/_TG;fy=(y-_TY0)/_TG
+    if not (0<=fx<_TNX-1 and 0<=fy<_TNY-1):return 0.0
+    i=int(fy);j=int(fx);u=fx-j;v=fy-i;R=_TREL
+    return float(R[i,j]*(1-u)*(1-v)+R[i,j+1]*u*(1-v)+R[i+1,j]*(1-u)*v+R[i+1,j+1]*u*v)
 def H(x,y):
     r=max(abs(x)*.86,abs(y))
-    return max(0,(r-770)/420)**2 * (14+5*math.sin(x/260)*math.cos(y/180))
+    return max(0,(r-770)/420)**2 * (14+5*math.sin(x/260)*math.cos(y/180)) + T_rel(x,y)
 def tri(b,points,material,scale=3):
     i=len(b.v);b.v.extend(points)
     # horizontal triangles keep the XY mapping; vertical ones (gables, walls) use the planar projection
@@ -151,7 +179,11 @@ _TRAM=[_ML([tuple(q[:2]) for q in r['points']]) for r in plan['routes'] if r['ki
 for x,y,a,length,width,m in plan['markings']:
     # the tram corridor gets real double track (street.py); no centre dashes between the tracks
     if m=='metal_dark' or any(t.distance(_MP(x,y))<4.2 for t in _TRAM):continue
-    box(x,y,H(x,y)+.082,length,width,.028,m,a)
+    # en pente, le trait est découpé en tronçons de 50 cm posés chacun sur la chaussée
+    _nsg=max(1,math.ceil(length/.5));_ls=length/_nsg
+    for _k in range(_nsg):
+        _o=-length/2+(_k+.5)*_ls;_px,_py=x+math.cos(a)*_o,y+math.sin(a)*_o
+        box(_px,_py,H(_px,_py)+.082,_ls+.01,width,.028,m,a)
 # Bridge deck fascias, guardrails, bridge piers and overhead truss details on long spans.
 from shapely.geometry import Polygon as _Poly,Point as _Pt
 from shapely.ops import unary_union as _union
@@ -667,6 +699,12 @@ def building(rec,index):
         bx(xx,yy+f*.06,zz+wh/2+.05,ww+.2,.14,.1,col);bx(xx,yy+f*.1,zz-wh/2-.06,ww+.3,.22,.08,col)
     bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
     doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.15
+    # perron : marches de 17 cm devant la porte quand la rue descend sous le seuil
+    _gd=H(*transform(x,y,rot,0,-d/2-.6));_df=base-_gd
+    if _df>.2:
+        _ns=min(12,math.ceil(_df/.17));_ri=_df/_ns
+        for _j in range(1,_ns):
+            _top=base-_j*_ri;bx(0,-d/2-.025-(_j-.5)*.3,(_top+_gd-.25)/2,doorw+.9,.3+.02,_top-_gd+.25,'stone',True)
     if stair:
         limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)

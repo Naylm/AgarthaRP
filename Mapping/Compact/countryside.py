@@ -83,6 +83,11 @@ def _base(x, y, d):
     hill = 5 * (1 - math.cos(math.pi * min(d, 420) / 420)) / 2 + (max(0, d - 520) / 650) ** 1.7 * 48
     n = (math.sin(x / 170) * math.cos(y / 210) * 7 + math.sin(x / 61 + y / 83) * 1.6) * min(1, d / 260)
     return hill + n
+# Raccord avec le relief de la ville : le bord de la ville est à la hauteur de T_rel, qui s'estompe sur 350 m.
+_base0 = _base
+def _base(x, y, d):
+    q = _lb.interpolate(_lb.project(_CPt(x, y)))
+    return _base0(x, y, d) + T_rel(q.x, q.y) * (1 - _smooth(d / 350))
 # Voie ferrée (plan compact) : profil en long lissé (rampes douces), remblais et déblais autour.
 _rl = [tuple(q) for q in plan['railway']['line']]
 _rail_l = _CL(_rl).intersection(_CB(-WALL + 8, YA, WALL - 8, YB)) if 'WALL' in globals() else _CL(_rl)
@@ -93,9 +98,20 @@ def _rz0(t):
     if _lp.contains(q): return H(q.x, q.y) - .045, True
     return max(_base(q.x, q.y, _lb.distance(q)) - .045, .05), False
 _rprof = [_rz0(t) for t in _rs]
+# vallées (fleuve, canal, affluent) : la voie les franchit en viaduc au lieu de plonger
+_rwat_all = _CU([_cwater, _TW])
+_rval = [_rwat_all.distance(_rail_l.interpolate(t)) < 90 for t in _rs]
 _rz = [z for z, _ in _rprof]
-for _ in range(6):   # moyenne glissante sur ±120 m ; la ville reste à son niveau
-    _rz = [(_rz[i] if _rprof[i][1] else sum(_rz[max(0, i - 12):i + 13]) / len(_rz[max(0, i - 12):i + 13])) for i in range(len(_rz))]
+_ok = [i for i in range(len(_rs)) if not _rval[i]]
+for i in range(len(_rs)):
+    if _rval[i] and _ok:
+        lo = max([k for k in _ok if k < i], default=None); hi = min([k for k in _ok if k > i], default=None)
+        if lo is None: _rz[i] = _rz[hi]
+        elif hi is None: _rz[i] = _rz[lo]
+        else: _rz[i] = _rz[lo] + (_rz[hi] - _rz[lo]) * (i - lo) / (hi - lo)
+_pin = [_rprof[i][1] and not _rval[i] for i in range(len(_rs))]
+for _ in range(6):   # moyenne glissante sur ±120 m ; en ville la voie suit le sol (hors vallées)
+    _rz = [(_rz[i] if _pin[i] else sum(_rz[max(0, i - 12):i + 13]) / len(_rz[max(0, i - 12):i + 13])) for i in range(len(_rz))]
 def rail_z(t):
     t = max(0., min(_rL, t)); i = min(len(_rs) - 2, int(t // 10)); f = (t - _rs[i]) / max(1e-6, _rs[i + 1] - _rs[i])
     return _rz[i] + (_rz[i + 1] - _rz[i]) * f

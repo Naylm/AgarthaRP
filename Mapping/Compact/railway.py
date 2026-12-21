@@ -32,21 +32,23 @@ while t < _rL - .01:
     xa, ya, za, aa = _frame(t); xb, yb, zb, ab = _frame(t1); xm, ym, zm, am = _frame(tm)
     s = _rtile(xm, ym)
     over_water = _rwater.contains(_RPt(xm, ym))
+    gnd = BED_Z if over_water else (H(xm, ym) - .045 if _lp.contains(_RPt(xm, ym)) else Hmesh(xm, ym))
+    elevated = over_water or zm - gnd > 1.0
     if _at_crossing(tm):
         # chaussée continue : platelage en caoutchouc entre les rails, rails affleurants
         rbox(xm, ym, zm + .02, t1 - t, 3.4, .06, 'grey', am, True)
         for side in (-1, 1):
             rbox(xm - math.sin(am) * side * (G_ / 2 + .035), ym + math.cos(am) * side * (G_ / 2 + .035), zm + .055, t1 - t, .07, .02, 'metal_rail', am, False)
         t = t1; continue
-    if over_water:
-        # pont à poutres latérales en acier, piles en pierre tous les 15 m
+    if elevated:
+        # pont / viaduc à poutres latérales en acier, piles en pierre tous les 15 m
         n_br += 1
         rbox(xm, ym, zm + .1, t1 - t + .05, 4.6, .4, 'metal_dark', am, True)
         for side in (-1, 1):
             ox, oy = -math.sin(am) * side * 2.45, math.cos(am) * side * 2.45
             rbox(xm + ox, ym + oy, zm + .75, t1 - t + .05, .35, 1.3, 'metal_dark', am, True)
         if int(t // 15) != int(t1 // 15):
-            rbox(xm, ym, (zm - .1 + BED_Z) / 2, 2.2, 5.2, zm - .1 - BED_Z, 'stone', am, True)
+            rbox(xm, ym, (zm - .1 + gnd - .5) / 2, 2.2, 5.2, zm - .1 - gnd + .5, 'stone', am, True)
         zb_top = zm + .3
     else:
         # ballast : prisme trapézoïdal continu (sommet 3,2 m, pied 5 m), visible et solide
@@ -62,10 +64,10 @@ while t < _rL - .01:
     k = t + .3
     while k < t1:
         x_, y_, z_, a_ = _frame(k)
-        rbox(x_, y_, z_ + (.4 if over_water else .3) + .08, .24, 2.6, .16, 'wood', a_, False)
+        rbox(x_, y_, z_ + (.4 if elevated else .3) + .08, .24, 2.6, .16, 'wood', a_, False)
         k += .65; n_sl += 1
     for side in (-1, 1):
-        rbox(xm - math.sin(am) * side * (G_ / 2 + .035), ym + math.cos(am) * side * (G_ / 2 + .035), zb_top + .16 + .075 + (.1 if over_water else 0), t1 - t + .02, .07, .15, 'metal_rail', am, False)
+        rbox(xm - math.sin(am) * side * (G_ / 2 + .035), ym + math.cos(am) * side * (G_ / 2 + .035), zb_top + .16 + .075 + (.1 if elevated else 0), t1 - t + .02, .07, .15, 'metal_rail', am, False)
     t = t1
 
 # passages à niveau : croix de Saint-André, feux rouges clignotants, barrières levées
@@ -106,4 +108,4 @@ for k in range(-11, 11):
     n_q += 1
 xq, yq, zq, aq = _frame(tc)
 dress('train_dv12', xq, yq, zq + .3 + .16 + .3, math.degrees(aq), 1.0, True, 4.3, long=True, street=True)
-print('RAILWAY', round(_rL), 'm, traverses', n_sl, 'pont', n_br * 5, 'm, passages a niveau', len(_crossings), 'quai', n_q * 5, 'm', flush=True)
+print('RAILWAY', round(_rL), 'm, traverses', n_sl, 'pont/viaduc', n_br * 5, 'm, passages a niveau', len(_crossings), 'quai', n_q * 5, 'm', flush=True)
