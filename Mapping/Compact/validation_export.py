@@ -13,7 +13,7 @@ def _vsurf(keys):
     return _VU([_VP(t).buffer(.02) for s_ in plan['surfaces'].values() for k in keys for t in s_.get(k,[]) if len(t)>=3 and _VP(t).area>1e-6])
 _vw=_VU([_vsurf(['water']),_cwater]).buffer(0)
 _vr=_VU([_vsurf(['road','bridge','parking']),_croad_u.buffer(_rw)]).buffer(0)
-_va=_vsurf(['walk','plaza','promenade']).buffer(0)
+_va=_vsurf(['walk','plaza','promenade','venelle']).buffer(0)
 for nm_,fx_,fy_,rot_,rp_ in _farms:
     val_bld.append({'name':nm_,'x':fx_,'y':fy_,'rot':rot_,'w':46,'d':34,'z1':Hc(fx_,fy_)+14,'kind':'farm','door':list(rp_)})
 (OUT/'validation.json').write_text(json.dumps({'buildings':val_bld,'water':_vpolys(_vw),'roads':_vpolys(_vr),'walks':_vpolys(_va)}))

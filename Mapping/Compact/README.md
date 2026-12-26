@@ -1,3 +1,16 @@
+# Estuaire v58 : venelles, placettes et jardins clos
+
+- **Rues** : 37 venelles et petites rues pavées, 13 placettes (`venelles_plan.py`), bordées d'environ 490 maisons étroites.
+- **Recoins** : lanternes murales, puits, pots, bancs, jardins clos de murs, potagers, linge, cabanons, kiosque, jeux, pétanque (`recoins.py`).
+- **Boulevard des Remparts** : terre-plein planté.
+- **Performance** : murs pleins et bandeaux fusionnés dans les secteurs (moins d'objets que la v57 malgré 65 % de bâtiments en plus).
+
+![Plan](preview/v58_plan.png)
+![Bourg](preview/v58_bourg.jpg)
+![Placette](preview/v58_placette.jpg)
+
+---
+
 # Estuaire v57 : ville ligérienne réaliste
 
 - **Façades** : kit français original (`sbox/kit/kit_francais.py`) à la place des modules new-yorkais ; devantures en bois peint ; fenêtres sur tous les pignons percés.

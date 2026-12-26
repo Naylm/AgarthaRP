@@ -29,7 +29,7 @@ for m in list(bpy.data.materials):
     ph(m,'/tmp/phcache/'+slug,lin(tint))
 for m_ in bpy.data.materials:
     if m_.name=='water':m_.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.052,.060,.036,1);m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.07
-near=lambda x,y,r=110:any(math.hypot(x-c[1][0],y-c[1][1])<r or math.hypot(x-c[2][0],y-c[2][1])<r for c in cams)
+near=lambda x,y,r=75:any(math.hypot(x-c[1][0],y-c[1][1])<r or math.hypot(x-c[2][0],y-c[2][1])<r for c in cams)
 def load(f):
     b=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(f));ob=[o for o in bpy.data.objects if o not in b][0];me=ob.data;me.transform(ob.matrix_world);bpy.data.objects.remove(ob);return me
 inst=lambda me,x,y,z,yaw,sc=(1,1,1):(lambda o:(s.collection.objects.link(o),setattr(o,'location',(x,y,z)),setattr(o,'rotation_euler',(0,0,math.radians(yaw))),setattr(o,'scale',sc)))(bpy.data.objects.new('i',me))
@@ -66,7 +66,7 @@ for k in json.load(open(G/'kit.json')):
     inst(cache[key],k['x'],k['y'],k['z'],k['yaw'],(k['sx'],1,k['sz']));n+=1
 mob={}
 for o in json.load(open(G/'mobilier.json'))['objets']:
-    if near(o['x'],o['y'],170):
+    if near(o['x'],o['y'],90):
         if o['m'] not in mob:
             me=mob[o['m']]=load(G/f"mobilier/mob_{o['m']}.fbx")
             for i,sl in enumerate(me.materials):
@@ -104,7 +104,7 @@ def boxes(L,m):
 TR={'tree_oak_big_a':(7,12),'tree_oak_big_b':(6,11),'oak_tree_3':(3.2,7),'tree_oak_medium_a':(4.5,9),'tree_oak_small_a':(2.8,6),'pine_shrub_tall_a':(.9,4),'pine_shrub_tall_b':(1,4),'beech_bush_large':(1.8,2),'beech_bush_medium':(1.3,1.5)}
 P={k:tree(*v) for k,v in TR.items()};P['vista_car']=P['vista_pickup']=boxes([(0,0,.62,4.2,1.75,.65),(-.2,0,1.2,2.3,1.6,.55)],ca);P['street_lamp_tall']=boxes([(0,0,3.75,.12,.12,7.5),(.6,0,7.45,1.3,.2,.1)],la);P['street_lamp_short']=boxes([(0,0,2.3,.1,.1,4.4),(0,0,4.45,.3,.3,.4)],la)
 for d in json.load(open(G/'dressing.json')):
-    if d['kind'] in P and near(d['x'],d['y'],260):inst(P[d['kind']],d['x'],d['y'],d['z'],d['yaw'],(d['scale'],)*3)
+    if d['kind'] in P and near(d["x"],d["y"],170):inst(P[d['kind']],d['x'],d['y'],d['z'],d['yaw'],(d['scale'],)*3)
 w=bpy.data.worlds.new('Ciel');s.world=w;w.use_nodes=True;nt=w.node_tree;sk=nt.nodes.new('ShaderNodeTexSky')
 for a,v in (('sky_type','MULTIPLE_SCATTERING'),('sun_elevation',math.radians(38)),('sun_rotation',math.radians(150)),('sun_disc',False),('air_density',1.0),('aerosol_density',1.6)):
     try:setattr(sk,a,v)

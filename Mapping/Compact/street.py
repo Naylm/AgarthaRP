@@ -260,7 +260,7 @@ def U_(kind_list):
     return SU([SP(t).buffer(.02) for s_ in plan['surfaces'].values() for k_ in kind_list for t in s_.get(k_, []) if SP(t).area > 1e-6])
 
 
-WALK = U_(('walk', 'plaza', 'promenade')); ROAD = U_(('road', 'bridge', 'parking')); PARK = U_(('parking',))
+WALK = U_(('walk', 'plaza', 'promenade','venelle')); ROAD = U_(('road', 'bridge', 'parking')); PARK = U_(('parking',))
 
 
 def fpoly(bb):

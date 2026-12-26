@@ -112,9 +112,9 @@ def polygon_strip(b,p1,p2,za,zb,low,mat):
     b.face([a,a+1,a+2,a+3],mat,uv)
     # back-facing bank remains solid/rendered from either side
     b.face([a+3,a+2,a+1,a],mat,uv[::-1])
-layers={'land':('grass',-.045,True,2.5),'water':('water',-1.0,False,18),'road':('asphalt',.065,True,4.04),'bridge':('asphalt',.065,True,4.04),'walk':('paving',.17,True,1.85),'park':('grass',.015,True,2.0),'plaza':('plaza_stone',.038,True,4.0),'yard':('concrete',.04,True,2.0),'parking':('asphalt',.04,True,4.04),'promenade':('promenade_stone',.025,True,2.0)}
+layers={'land':('grass',-.045,True,2.5),'water':('water',-1.0,False,18),'road':('asphalt',.065,True,4.04),'bridge':('asphalt',.065,True,4.04),'walk':('paving',.17,True,1.85),'park':('grass',.015,True,2.0),'plaza':('plaza_stone',.038,True,4.0),'yard':('concrete',.04,True,2.0),'parking':('asphalt',.04,True,4.04),'promenade':('promenade_stone',.025,True,2.0),'venelle':('promenade_stone',.165,True,2.0)}
 for _n,_c in (('dev_vert',(.030,.085,.055)),('dev_bleu',(.030,.062,.115)),('dev_bordeaux',(.13,.018,.022)),('dev_noir',(.020,.021,.023)),('dev_gris',(.17,.18,.175)),('dev_creme',(.62,.56,.44)),('dev_bois',(.17,.085,.04)),('enseigne_claire',(.80,.72,.52)),('toile_ecrue',(.72,.66,.54)),('toile_verte',(.035,.14,.075)),('toile_bordeaux',(.30,.03,.035))):material(_n,_c,.45 if _n.startswith('dev') else .85,0)
-material('bordure',(.60,.60,.60),.8,0,'concrete');material('enrobe_frais',(.10,.10,.105),.9,0,'concrete');material('souche',(.80,.74,.64),.9,0,'plaster')
+material('bandeau',(.83,.79,.70),.85,0);material('bordure',(.60,.60,.60),.8,0,'concrete');material('enrobe_frais',(.10,.10,.105),.9,0,'concrete');material('souche',(.80,.74,.64),.9,0,'plaster')
 for _n in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','brick','sandstone','stucco'):material('mur_'+_n,(.8,.78,.72),.85,0)
 material('plaza_stone',(.80,.78,.74),.85,0,'paving');material('promenade_stone',(.78,.74,.68),.85,0,'paving')
 # Trémies des passages souterrains : le sol est percé au-dessus des escaliers (voir underpass.py).
@@ -148,7 +148,7 @@ for s,ls in sols_fins.items():
 from shapely.geometry import Polygon as _SP
 from shapely.ops import unary_union as _SU
 _skirts=0
-for _k,_km in (('walk','bordure'),('road','asphalt'),('plaza','plaza_stone'),('promenade','promenade_stone'),('park','grass'),('yard','concrete'),('parking','asphalt')):
+for _k,_km in (('walk','bordure'),('road','asphalt'),('plaza','plaza_stone'),('promenade','promenade_stone'),('venelle','promenade_stone'),('park','grass'),('yard','concrete'),('parking','asphalt')):
     _z=layers[_k][1]
     _u=_SU([_SP(t).buffer(.01) for ls_ in plan['surfaces'].values() for t in ls_.get(_k,[]) if _SP(t).area>1e-6])
     for _g in getattr(_u,'geoms',[_u]):
@@ -206,7 +206,7 @@ for x,y,a,length,width,m in plan['markings']:
 # Bridge deck fascias, guardrails, bridge piers and overhead truss details on long spans.
 from shapely.geometry import Polygon as _Poly,Point as _Pt
 from shapely.ops import unary_union as _union
-_drive=_union([_Poly(t).buffer(.02) for s_ in plan['surfaces'].values() for k_ in ('road','bridge','walk','plaza','promenade') for t in s_.get(k_,[]) if _Poly(t).area>1e-6])
+_drive=_union([_Poly(t).buffer(.02) for s_ in plan['surfaces'].values() for k_ in ('road','bridge','walk','plaza','promenade','venelle') for t in s_.get(k_,[]) if _Poly(t).area>1e-6])
 def _open_side(x,y,a,w,side):
     # A parapet is only drawn where the bridge edge faces the void: if the ground just outside the
     # deck is still a road, sidewalk or square (junction over the canal), the parapet would cut it.
@@ -702,10 +702,21 @@ def kit_holes(kp,w,face,level):
         inf=KIT_INFO[m];c=(inf['win_min_x']+inf['win_w']/2)*kp['sx'];wd=(2.2 if 'double' in m else 1.2 if 'large_02' in m else 1.12 if 'large' in m else 1.0 if 'centered' in m else 1.18 if 'door_window' in m else .94)*kp['sx']
         out.append(((-w/2+i*kp['mw']+c) if face==-1 else (w/2-i*kp['mw']-c),wd))
     return out
+def pan(m,x,y,z,yaw,sx,sz,wv):
+    t=Batch();k=1.3 if wv in ('brick','sandstone') else 1.0
+    if m=='kw_blank':
+        t.v=[(0,0,0),(3*sx,0,0),(3*sx,0,3*sz),(0,0,3*sz)];t.face([0,1,2,3],'mur_'+wv,[(0,0),(1.5*sx*k,0),(1.5*sx*k,1.5*sz*k),(0,1.5*sz*k)])
+    else:
+        pr=[(0,.10),(-.045,.10),(-.045,.24),(-.085,.29),(-.085,.34),(0,.36)]
+        for (y0,z0),(y1,z1) in zip(pr,pr[1:]):
+            a=len(t.v);t.v+=[(0,y0,z0),(3*sx,y0,z0),(3*sx,y1,z1),(0,y1,z1)];t.face([a,a+1,a+2,a+3],'bandeau',[(0,z0/2),(1.5*sx,z0/2),(1.5*sx,z1/2),(0,z1/2)])
+    visual[tile(x,y)].add(t,x,y,z,yaw)
 def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
     count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint']
     def put(m,u,v,z,yaw,zs=None):
-        wx,wy=transform(x,y,rot,u,v);kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(zs or sz,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
+        wx,wy=transform(x,y,rot,u,v)
+        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx,zs or sz,kp['wv']);return
+        kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(zs or sz,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
     # rez-de-chaussée habillé (immeubles non visitables) : travée de la porte laissée à la porte générée
     for face in ground:
         yaw=rot if face==-1 else rot+math.pi;zs=gh/3
@@ -739,7 +750,7 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
                 for i in range(cs):
                     v=(-d/2+i*ms) if side==1 else (d/2-i*ms)
                     wx,wy=transform(x,y,rot,side*(w/2+.02),v)
-                    kit_items.append({'m':'kw_blank','x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sxs,4),'sz':round(zs,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
+                    pan('kw_blank',wx,wy,base+z,yaw,sxs,zs,kp['wv'])
 def building(rec,index):
     x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];style=rec['style'];s=tile(x,y)
     special=index<plan['manifest']['landmark_count']
@@ -829,7 +840,8 @@ def building(rec,index):
             if house or historic:
                 winw=min(w/divide*.68,1.65);winh=1.6 if house else 1.95
             else:winw=min(w/divide*.86,2.5);winh=2.35
-            if historic and index%2==0:
+            if historic or house:
+                winw=min(winw,1.45);winh=min(winh,1.85)
                 wx,wy=transform(x,y,rot,xx,yy+face*.14);cat_windows.append((wx,wy,base+1.65-(winh+.19)/2,math.degrees(rot)+(180 if face==1 else 0),winw+.18,winh+.19))
                 bx(xx,yy+face*.09,1.65,winw,.075,winh,'glass_tint')
             elif house or historic:
@@ -945,7 +957,10 @@ def building(rec,index):
         # Side windows only on buildings with wider separation (keeps dense facade budget sensible).
         if n>1 and not kit:
             for yy in [(-d/2+(j+.5)*d/max(2,int(d/4))) for j in range(max(2,int(d/4)))]:
-                for side in [-1,1]:bx(side*(w/2+.06),yy,zz,.12,1.4,1.72,'glass_blue')
+                
+                for side in [-1,1]:
+                    if n>1 and rr.random()<.55:
+                        wx,wy=transform(x,y,rot,side*(w/2+.02),yy);bx(side*(w/2+.005),yy,zz,.03,1.0,1.6,'win_dark');cat_windows.append((wx,wy,base+zz-.95,math.degrees(rot)+90*side,1.3,1.85))
     # limite régionale : tuile canal au sud de la Loire, ardoise (ou zinc sur les immeubles récents) au nord
     south=district=='Vieux-Bourg' or y<(_nm_(x)+_sm_(x))/2
     roofmat='terracotta' if south else ('slate' if historic or house or index%3==0 else 'roof')

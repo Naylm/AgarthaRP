@@ -134,6 +134,7 @@ for r in routes[1:]:
 walk=walk.Intersection(land).Difference(road).MakeValid()
 # Road surfaces over water are genuine deck meshes, identified separately.
 bridge=road.Intersection(water).MakeValid();ground_road=road.Difference(water).MakeValid()
+exec(compile((ROOT/'venelles_plan.py').read_text(),'venelles_plan.py','exec'))
 # Plan closed footprint with street-front tangent, not axis-aligned lots.
 def tangent_point(points,t):
     dist=0
@@ -157,8 +158,8 @@ zone('Jardin des Remparts','park',MM([(-282,200),(-270,250),(-240,266),(-256,226
 zone('Square du Canal','park',MM([(190,240),(220,290),(250,260),(240,215),(200,215)]))
 zone('Jardin de l’Île','park',MM([(-280,-95),(-120,-110),(60,-80),(220,-50),(240,-25),(60,-30),(-140,-50),(-290,-70)]))
 zone('Place de l’Église','plaza',MM([(-120,-292),(-74,-290),(-74,-330),(-118,-332)]))
-zone('Prés du Lavoir','park',MM([(-300,-300),(-220,-310),(-200,-360),(-290,-375)]))
-zone('Vergers du Bourg','park',MM([(60,-300),(140,-290),(200,-330),(130,-355),(70,-345)]))
+zone('Prés du Lavoir','park',MM([(-300,-300),(-246,-304),(-240,-330),(-290,-336)]))
+zone('Vergers du Bourg','park',MM([(118,-306),(150,-302),(176,-322),(150,-346),(120,-342)]))
 zone('Parking des Halles','parking',MM([(96,160),(130,156),(140,186),(104,196)]))
 zone('Parking du Bourg','parking',MM([(-30,-300),(20,-300),(20,-330),(-30,-330)]))
 reserve=zones[0][2].Clone()
@@ -166,22 +167,24 @@ for _,_,g in zones[1:]:reserve=reserve.Union(g)
 # Polygon placement spatial index; test entire footprint on land and not into road or public plaza.
 occup=defaultdict(list);building_list=[];positions=[]
 blocked=road.Buffer(3.0,5).Union(reserve)
-_rail=line([(x,y) for x,y in RAIL]).Buffer(7,6);blocked=blocked.Union(_rail)
+_rail=line([(x,y) for x,y in RAIL]).Buffer(7,6);blocked=blocked.Union(_rail);blocked_rues=blocked;blocked=blocked.Union(venelle_surf.Buffer(.7,4))
 def buckets(g):
     a,b,c,d=g.GetEnvelope();return [(i,j) for i in range(math.floor(a/60),math.floor(b/60)+1) for j in range(math.floor(c/60),math.floor(d/60)+1)]
 def try_build(r,t,side,w,d,use,n,name=None,extra=0,pad=1.6,typ=None):
+    ven=r.get('kind')=='venelle'
     x,y,a=tangent_point(r['points'],t);nx,ny=-math.sin(a)*side,math.cos(a)*side
-    offset=r['width']/2+4.0+d/2+extra
+    offset=r['width']/2+(1.05 if ven else 4.0)+d/2+extra
     bx,by=x+nx*offset,y+ny*offset
     # local negative y facade points toward road; flip tangent on south/right side.
     rot=a if side>0 else a+math.pi
     fp=oriented(bx,by,w+pad,d+2,rot)
-    if not land.Contains(fp) or fp.Intersects(blocked):return False
+    if not land.Contains(fp) or fp.Intersects(blocked_v if ven else blocked):return False
     if any(fp.Intersects(g) for k in buckets(fp) for g in occup[k]):return False
     for k in buckets(fp):occup[k].append(fp)
     rec={'name':name or f'{r["district"]} {len(building_list)+1:03d}','use':use,'district':r['district'],'center':[round(bx,3),round(by,3)],'w':round(w,2),'d':round(d,2),'angle':round(rot,6),'floors':n,'road':r['name'],'style':rng.choice(FACADES)}
     if use in ('industrial','garage','showroom','fire','supermarket','port','mechanic','fuel'):rec['style']=rng.choice(['brick','grey','metal_skin','brick_dark','bluegrey'])
     if typ:rec['type']=typ
+    if ven:rec['venelle']=True
     # parcelle : du trottoir (jardin de devant) jusqu'au fond (cour ou jardin de derrière)
     back={'bourgeoise':16,'pavillon':14,'longere':14,'mitoyenne':10,'bourg':6}.get(typ,5 if use!='house' else 12)
     c_,s_=math.cos(rot),math.sin(rot);lw=(w+pad)/2;f0=-d/2-extra-1.0;b0=d/2+back
@@ -276,6 +279,27 @@ for r in routes:
             else:
                 t+=2.0
                 if typ=='mitoyenne':state['left']=0;cur=_pick(r,state)
+# Venelles : maisons étroites à l'alignement, en rangs serrés ; le bâti se resserre là où l'îlot est mince.
+blocked_v=blocked_rues.Union(venelle_surf.Buffer(.02,2))
+n_ven=0
+for v in venelles:
+    L=v['line'].Length();nord=v['district']!='Vieux-Bourg'
+    for side in (-1,1):
+        t=3.0
+        while t<L-5:
+            w=rng.uniform(5.2,8.2);ok=False
+            for d in (rng.uniform(8,9.5),7.4,6.2):
+                for ww in (w,5.0):
+                    n=(rng.choice([2,3,3,4]) if d>7 else rng.choice([2,2,3])) if nord else rng.choice([1,2,2,2,3])
+                    use=rng.choice(['housing']*7+['commerce','cafe','commerce']) if nord else rng.choice(['housing']*6+['house','commerce','cafe'])
+                    if n==1:use='house'
+                    if t+ww<L-1.5 and try_build(v,t+ww/2,side,round(ww,2),round(d,2),use,n,extra=rng.uniform(0,.25),pad=.2,typ='bourg'):ok=True;break
+                if ok:break
+            if ok:
+                n_ven+=1;t+=ww+.22
+                if rng.random()<.10:t+=rng.uniform(3,7)      # respiration : porche, jardinet, arbre
+            else:t+=1.2
+print('VENELLES',len(venelles),'maisons',n_ven)
 # Petit écoquartier contemporain à l'ouest des faubourgs (bardage bois, balcons filants, toits végétalisés).
 for b in building_list:
     if b['district']=='Faubourgs' and b['center'][0]<-360 and b['use']=='housing' and 'type' not in b:b['type']='eco'
@@ -284,7 +308,7 @@ blocks=land.Difference(road.Buffer(5.5,8)).MakeValid()
 for block in polygon_parts(blocks):
     area=block.GetArea()
     if not 1500<area<100000:continue
-    inner=block.Buffer(-14,6).Difference(reserve).MakeValid()
+    inner=block.Buffer(-14,6).Difference(reserve.Union(venelle_surf.Buffer(.05,2))).MakeValid()
     if inner.IsEmpty() or inner.GetArea()<400:continue
     inset=inner.Buffer(-2,6)
     if not inset.IsEmpty() and inset.GetArea()>300:zones.append((f'Cœur d’îlot {len(zones)+1}','park',inset))
@@ -330,7 +354,8 @@ def make_surface(g,kind,step=50):
             if not sub.IsValid():sub=sub.MakeValid()
             for part in polygon_parts(sub):
                 if part.GetArea()>1e-5:surfaces[tile(x0+step/2,y0+step/2)][kind].extend(tris(part))
-make_surface(land.Difference(road.Union(walk)).MakeValid(),'land',50)
+make_surface(land.Difference(road.Union(walk).Union(venelle_surf)).MakeValid(),'land',50)
+make_surface(venelle_surf,'venelle',50)
 make_surface(water,'water',50)
 make_surface(ground_road,'road',50)
 make_surface(bridge,'bridge',50)
@@ -352,7 +377,7 @@ for g in polygon_parts(water):
 placements=[];markings=[];bridge_runs=[]
 def is_free(x,y,pad=.5):
     q=pt(x,y)
-    if not land.Contains(q) or road.Distance(q)<pad:return False
+    if not land.Contains(q) or road.Distance(q)<pad or venelle_surf.Distance(q)<pad:return False
     fp=q.Buffer(pad,5)
     return not any(fp.Intersects(g) for k in buckets(fp) for g in occup[k])
 def put(n,x,y,yaw,scale=1,group='',z=None):
@@ -413,9 +438,10 @@ for x in range(-1090,1091,20):
             put('arbre_feuillu' if x%60!=10 else 'banc',x,yy,0,1.1,'Quais',sandstone(x,yy)+.025)
 # Add landmark marker positions and bridge crossing locations; graph and surface metrics.
 for r in routes:del r['line'];del r['surface']
+for v in venelles:del v['line']
 roadlength=sum(sum(math.dist(p,q) for p,q in zip(r['points'],r['points'][1:])) for r in routes)
 manifest={'version':'2.0.0-compacte','territory_m2':round(territory.GetArea()),'land_m2':round(land.GetArea()),'water_m2':round(water.GetArea()),'route_count':len(routes),'centerline_m':round(roadlength),'building_count':len(building_list),'landmark_count':len(major)-len(major_missing)+1,'missing_landmarks':major_missing,'outdoor_prop_instances':len(placements),'bridge_sample_count':len(bridge_runs),'parking_spaces':parking_spaces,'road_surface_components':len(list(polygon_parts(road))),'districts':dict(Counter(b['district'] for b in building_list)),'generated_sectors':len(surfaces),'valid_footprints_checked':True,'sbox_validated':False}
-plan={'railway':{'line':[[x*.48 if False else x,y] for x,y in RAIL],'station':STATION},'surfaces':surfaces,'banks':banks,'buildings':building_list,'routes':routes,'placements':placements,'markings':markings,'bridge_runs':bridge_runs,'zones':[{'name':name,'kind':kind,'area':round(g.GetArea())} for name,kind,g in zones],'manifest':manifest}
+plan={'venelles':venelles,'placettes':[{'name':a,'district':b,'c':c,'r':r_} for a,b,c,r_ in PLACETTES],'railway':{'line':[[x*.48 if False else x,y] for x,y in RAIL],'station':STATION},'surfaces':surfaces,'banks':banks,'buildings':building_list,'routes':routes,'placements':placements,'markings':markings,'bridge_runs':bridge_runs,'zones':[{'name':name,'kind':kind,'area':round(g.GetArea())} for name,kind,g in zones],'manifest':manifest}
 (OUT/'plan.json').write_text(json.dumps(plan,separators=(',',':'),ensure_ascii=False))
 (OUT/'plan_manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
 # GIS-style SVG map actual coordinates shown, not arbitrary concept sketch. Background water and land clip.

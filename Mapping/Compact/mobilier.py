@@ -458,11 +458,149 @@ def bus_electrique():
     b.box(0, 0, .30, L - .4, W - .3, .06, 'm_anthracite'); b.box(L / 2 + .072, 0, .52, .01, .52, .11, 'm_blanc_laque'); b.box(-L / 2 - .072, 0, .62, .01, .52, .11, 'm_blanc_laque'); return b
 
 
-def borne_pmr_ve():
-    return borne_recharge()
+def lanterne_murale():
+    """Lanterne à potence, fixée au mur (le mur est en y = 0, la lanterne avance vers -Y)."""
+    b = Mod(); b.box(0, -.015, 3.35, .10, .03, .46, 'm_anthracite'); b.tube([(0, -.02, 3.50), (0, -.30, 3.56), (0, -.62, 3.50)], .016, 'm_anthracite', 8)
+    b.tube([(0, -.02, 3.18), (0, -.16, 3.24), (0, -.28, 3.40), (0, -.34, 3.54)], .011, 'm_anthracite', 6); b.ring(0, -.17, 3.42, .07, .008, 'm_anthracite', 'x', 14, 5)
+    P = lambda r, z: [(r * x, -.62 + r * y, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    a = len(b.v); b.v += P(.085, 3.02) + P(.145, 3.32)
+    for k in range(4): l = (k + 1) % 4; b.face([a + k, a + l, a + 4 + l, a + 4 + k], 'lamp')
+    for k in range(4): b.tube([P(.088, 3.02)[k], P(.150, 3.33)[k]], .008, 'm_anthracite', 4)
+    b.lathe([(.12, 2.985), (.125, 3.02)], 'm_anthracite', 4, 0, -.62); a = len(b.v); b.v += P(.19, 3.325) + P(.05, 3.45)
+    for k in range(4): l = (k + 1) % 4; b.face([a + k, a + l, a + 4 + l, a + 4 + k], 'm_anthracite')
+    b.face([a + 3, a + 2, a + 1, a], 'm_anthracite'); b.lathe([(.05, 3.45), (.03, 3.50), (0, 3.55)], 'm_anthracite', 8, 0, -.62); return b
+
+
+def puits():
+    b = Mod(); b.lathe([(1.25, 0), (1.25, .12), (.88, .13), (.86, .78), (.98, .80), (.98, .92), (.62, .92), (.62, .10)], 'promenade_stone', 28); b.lathe([(.62, .30), (0, .301)], 'win_dark', 20)
+    for s in (-1, 1): b.box(s * .84, 0, 1.55, .12, .14, 1.9, 'm_chene'); b.tube([(s * .84, 0, 2.05), (s * .84, .62, 2.55)], .035, 'm_chene', 4); b.tube([(s * .84, 0, 2.05), (s * .84, -.62, 2.55)], .035, 'm_chene', 4)
+    b.tube([(-.95, 0, 1.75), (.95, 0, 1.75)], .07, 'm_chene', 12); b.tube([(.95, 0, 1.75), (1.08, 0, 1.75), (1.08, 0, 1.45), (1.24, 0, 1.45)], .016, 'm_bronze', 6)
+    for k in range(5): b.ring(-.12 + k * .06, 0, 1.75, .082, .012, 'm_rotin', 'x', 12, 5)
+    b.tube([(0, .08, 1.75), (0, .08, 1.10)], .010, 'm_rotin', 5); b.lathe([(.10, .82), (.14, 1.06), (.145, 1.08)], 'm_alu', 14, 0, .08)
+    for s in (-1, 1): e = s * .85; pr = [(e, 2.36), (0, 3.02), (0, 3.09), (e, 2.43)]; b.prism(pr if s < 0 else pr[::-1], -1.08, 1.08, 'terracotta', 'm_chene')
+    b.tube([(-1.1, 0, 3.08), (1.1, 0, 3.08)], .07, 'terracotta', 8); return b
+
+
+def _fleurs(b, x, y, z, r, m, k):
+    q = random.Random(k); b.crown(x, y, z + r * .55, r, r, r * .75, 'm_vert_legume', 8)
+    for _ in range(9): t = q.uniform(0, 6.28); u = q.uniform(.3, .95); b.crown(x + _m.cos(t) * r * u, y + _m.sin(t) * r * u, z + r * (.57 + .75 * _m.sqrt(1 - u * u)), r * .17, r * .17, r * .13, m, 5)
+
+
+def pots_fleurs(v):
+    def f():
+        b = Mod(); C = ['m_tomate', 'm_blanc_laque', 'm_toile_rouge', 'm_orange_fruit']
+        for k, (x, y, r, h) in enumerate((((-.30, 0, .19, .36), (.12, .02, .24, .46), (.48, -.03, .15, .28)), ((-.18, 0, .26, .50), (.32, 0, .17, .32)), ((0, 0, .28, .55),))[v]):
+            b.lathe([(r * .66, 0), (r * .95, h - .05), (r * 1.06, h - .05), (r * 1.06, h), (r * .92, h), (r * .88, h - .06)], 'terracotta', 16, x, y); b.lathe([(r * .9, h - .05), (0, h - .045)], 'm_chene', 12, x, y); _fleurs(b, x, y, h - .06, r * 1.15, C[(k + v) % 4], k + v * 7)
+        return b
+    return f
+
+
+def banc_pierre():
+    b = Mod()
+    for x in (-.55, .55): b.box(x, 0, .20, .22, .36, .40, 'promenade_stone')
+    b.box(0, 0, .46, 1.6, .44, .12, 'bandeau'); return b
+
+
+def potager():
+    b = Mod()
+    for c, (x, m) in enumerate(((-1.0, 'm_vert_legume'), (1.0, 'm_vert_ve'))):
+        for y in (-.62, .62): b.box(x, y, .15, 1.6, .05, .30, 'm_chene')
+        for dx in (-.78, .78): b.box(x + dx, 0, .15, .05, 1.24, .30, 'm_chene')
+        b.box(x, 0, .13, 1.52, 1.2, .22, 'soil')
+        for i in range(5):
+            for j in range(3): b.crown(x - .60 + i * .30, -.36 + j * .36, .32, .11, .11, .09 + .03 * (c), 'm_vert_legume' if (j + c) % 2 else 'm_vert_ve', 6)
+    for i in range(3): x = .45 + i * .5; b.tube([(x, -.3, .2), (x + .18, 0, 1.6)], .012, 'm_rotin', 5); b.tube([(x + .36, -.3, .2), (x + .18, 0, 1.6)], .012, 'm_rotin', 5); b.crown(x + .18, -.1, .85, .15, .13, .42, 'm_vert_legume', 6); b.crown(x + .10, -.22, .8, .05, .05, .05, 'm_tomate', 6)
+    return b
+
+
+def cabanon():
+    b = Mod(); b.box(0, 0, .06, 2.6, 2.1, .12, 'concrete'); b.box(0, 0, 1.12, 2.4, 1.9, 2.0, 'deck')
+    for x in (-1.2, 1.2):
+        for y in (-.95, .95): b.box(x, y, 1.12, .10, .10, 2.02, 'm_chene')
+    b.box(-.45, -.965, 1.02, .82, .04, 1.78, 'm_chene'); b.box(-.45, -.99, .55, .82, .02, .10, 'deck'); b.box(-.45, -.99, 1.55, .82, .02, .10, 'deck'); b.box(-.12, -1.0, 1.05, .03, .03, .14, 'm_bronze')
+    b.box(.62, -.96, 1.35, .62, .04, .56, 'm_chene'); b.box(.62, -.985, 1.35, .50, .01, .44, 'win_dark'); b.box(.62, -.99, 1.35, .03, .02, .44, 'm_chene')
+    for s in (-1, 1): e = s * 1.18; pr = [(e, 2.02), (0, 2.72), (0, 2.79), (e, 2.09)]; b.prism(pr if s < 0 else pr[::-1], -1.42, 1.42, 'terracotta', 'm_chene')
+    for x in (-1.2, 1.2): a = len(b.v); b.v += [(x, -.95, 2.1), (x, .95, 2.1), (x, 0, 2.68)]; b.face([a, a + 1, a + 2] if x > 0 else [a + 2, a + 1, a], 'deck')
+    return b
+
+
+def corde_linge():
+    b = Mod(); C = ['m_blanc_laque', 'm_toile_ecru', 'm_toile_rouge', 'm_bleu_nuit', 'm_blanc_laque', 'm_turquoise']; W = 4.2
+    for s in (-1, 1): b.tube([(s * W / 2, 0, 0), (s * W / 2, 0, 1.95)], .035, 'm_chene', 8); b.tube([(s * W / 2, -.45, 1.9), (s * W / 2, .45, 1.9)], .025, 'm_chene', 6)
+    q = random.Random(5)
+    for y in (-.4, .4):
+        b.tube([(-W / 2 + W * k / 8, y, 1.9 - .10 * (1 - (k / 4 - 1) ** 2)) for k in range(9)], .004, 'm_blanc_laque', 4); x = -W / 2 + .25; k = 0
+        while x < W / 2 - .8:
+            w = q.uniform(.4, .95); h = q.uniform(.5, 1.1); n = 4; z = 1.82
+            for u in range(n):
+                xa, xb = x + w * u / n, x + w * (u + 1) / n; da, db = .025 * (-1) ** u, .025 * (-1) ** (u + 1); b.two([(xa, y + da, z - h), (xb, y + db, z - h), (xb, y, z), (xa, y, z)], C[(k + (y > 0) * 2) % 6])
+            x += w + q.uniform(.10, .3); k += 1
+    return b
+
+
+def table_pique_nique():
+    b = Mod()
+    for k in range(5): b.box(0, -.30 + k * .15, .74, 1.8, .135, .04, 'm_chene')
+    for s in (-1, 1):
+        for k in range(2): b.box(0, s * (.68 + k * .13), .45, 1.8, .12, .04, 'm_chene')
+    for x in (-.65, .65): b.tube([(x, -.62, 0), (x, -.22, .72)], .04, 'm_chene', 4); b.tube([(x, .62, 0), (x, .22, .72)], .04, 'm_chene', 4); b.box(x, 0, .41, .05, 1.7, .09, 'm_chene'); b.box(x, 0, .70, .05, .70, .06, 'm_chene')
+    return b
+
+
+def kiosque_musique():
+    b = Mod(); n = 8; R = 3.6; pt = lambda r, k: (r * _m.cos(2 * _m.pi * (k + .5) / n), r * _m.sin(2 * _m.pi * (k + .5) / n))
+    b.slab([pt(R + .25, k) for k in range(n)], 0, .85, 'stone'); b.slab([pt(R + .38, k) for k in range(n)], .85, .97, 'bandeau'); b.slab([pt(R, k) for k in range(n)], .97, 1.0, 'm_chene')
+    for k in range(5): b.box(0, -R - .10 - (4 - k) * .30, .085 + k * .097 * 0 + (k * .19) / 2, 1.7, .32, .17 + k * .19, 'bandeau')
+    for k in range(n):
+        x, y = pt(R - .12, k); b.lathe([(.11, .97), (.11, 1.15), (.055, 1.25), (.045, 3.6), (.09, 3.75), (.12, 3.85)], 'm_vert_fonte', 10, x, y); x2, y2 = pt(R - .12, k + 1)
+        b.tube([(x, y, 3.9), (x2, y2, 3.9)], .06, 'm_vert_fonte', 6)
+        for t in range(1, 8): f = t / 8; b.lathe([(.05, 3.62), (.05, 3.66)], 'm_vert_fonte', 6, x + (x2 - x) * f, y + (y2 - y) * f); b.tube([(x + (x2 - x) * f, y + (y2 - y) * f, 3.64), (x + (x2 - x) * f, y + (y2 - y) * f, 3.88)], .010, 'm_vert_fonte', 4)
+        if k != 5:
+            for z in (1.18, 1.95): b.tube([(x, y, z), (x2, y2, z)], .022, 'm_vert_fonte', 6)
+            for t in range(1, 14): f = t / 14; b.tube([(x + (x2 - x) * f, y + (y2 - y) * f, 1.18), (x + (x2 - x) * f, y + (y2 - y) * f, 1.95)], .009, 'm_vert_fonte', 4)
+    P = [(R + .45, 3.88), (R * .62, 4.55), (R * .28, 5.35), (.16, 5.9)]
+    for (r0, z0), (r1, z1) in zip(P, P[1:]):
+        for k in range(n): a = len(b.v); b.v += [(*pt(r0, k), z0), (*pt(r0, k + 1), z0), (*pt(r1, k + 1), z1), (*pt(r1, k), z1)]; b.face([a, a + 1, a + 2, a + 3], 'metal_skin')
+    b.slab([pt(R + .45, k) for k in range(n)], 3.86, 3.89, 'm_blanc_laque'); b.lathe([(.16, 5.88), (.20, 6.0), (.08, 6.15), (.03, 6.7), (0, 6.75)], 'm_vert_fonte', 10); return b
+
+
+def aire_jeux():
+    b = Mod(); b.slab(rrect(11, 7, 1.2, 5), 0, .05, 'm_caoutchouc'); b.slab(rrect(10.6, 6.6, 1.1, 5), .05, .06, 'terracotta')
+    for x in (-3.9, -2.7):       # tour et toboggan
+        for y in (-.6, .6): b.box(x, y, 1.35, .10, .10, 2.7, 'm_chene')
+    b.box(-3.3, 0, 1.40, 1.3, 1.3, .08, 'm_chene'); b.prism([(-.85, 2.6), (.85, 2.6), (0, 3.4)], -4.05, -2.55, 'm_vert_ve')
+    for k in range(6): b.tube([(-3.95 - .30 + k * .05, -.35, .22 + k * .22), (-3.95 - .30 + k * .05, .35, .22 + k * .22)], .025, 'm_jaune_postal', 8)
+    for y in (-.4, .4): b.tube([(-4.32, y, .05), (-3.92, y, 1.95)], .03, 'm_jaune_postal', 8); b.tube([(-2.68, y * .9, 1.75), (-2.2, y * .9, 1.62), (-.6, y * .9, .42), (-.1, y * .9, .38)], .03, 'm_jaune_postal', 8)
+    b.two([(-2.68, -.34, 1.45), (-.6, -.34, .28), (-.6, .34, .28), (-2.68, .34, 1.45)], 'm_inox'); b.two([(-.6, -.34, .28), (-.1, -.34, .24), (-.1, .34, .24), (-.6, .34, .28)], 'm_inox')
+    for x in (1.2, 4.2):         # portique
+        for y in (-1.0, 1.0): b.tube([(x, y, 0.05), (x, 0, 2.4)], .045, 'm_turquoise', 10)
+    b.tube([(1.1, 0, 2.4), (4.3, 0, 2.4)], .05, 'm_turquoise', 10)
+    for x in (2.0, 3.4):
+        for d in (-.22, .22): b.tube([(x + d, 0, 2.38), (x + d, 0, .55)], .008, 'm_alu', 5)
+        b.box(x, 0, .53, .50, .20, .04, 'm_caoutchouc')
+    b.box(2.7, 2.4, .42, .9, .28, .30, 'm_toile_rouge'); b.crown(3.2, 2.4, .72, .18, .14, .2, 'm_toile_rouge', 8); b.lathe([(.09, .05), (.09, .28)], 'm_inox', 12, 2.7, 2.4); return b
+
+
+def petanque():
+    b = Mod(); W, D = 14, 4.2; b.box(0, 0, .02, W, D, .04, 'gravel_road')
+    for y in (-D / 2, D / 2): b.box(0, y, .09, W + .2, .16, .18, 'm_chene')
+    for x in (-W / 2, W / 2): b.box(x, 0, .09, .16, D, .18, 'm_chene')
+    for x, y in ((3.2, .3), (3.5, -.2), (2.8, -.5), (3.9, .5), (3.1, -.05), (-5.2, .9)): b.crown(x, y, .078, .038, .038, .038, 'm_inox', 10)
+    b.crown(3.35, .08, .056, .016, .016, .016, 'm_orange_fruit', 8); return b
 
 
 MOBILIER = {
+    'lanterne_murale': (lanterne_murale, [], .5),
+    'puits': (puits, [(0, 0, .46, 1.9, 1.9, .92), (0, 0, 2.7, 2.1, 1.6, .6)], 1.3),
+    **{f'pots_fleurs_{k}': (pots_fleurs(k), [(0, 0, .25, [1.0, .75, .55][k], .4, .5)], .6) for k in range(3)},
+    'banc_pierre': (banc_pierre, [(0, 0, .26, 1.6, .44, .52)], .85),
+    'potager': (potager, [(-1, 0, .15, 1.65, 1.3, .3), (1, 0, .15, 1.65, 1.3, .3)], 1.9),
+    'cabanon': (cabanon, [(0, 0, 1.2, 2.6, 2.1, 2.4)], 1.7),
+    'corde_linge': (corde_linge, [(-2.1, 0, 1, .1, .1, 2), (2.1, 0, 1, .1, .1, 2)], 2.2),
+    'table_pique_nique': (table_pique_nique, [(0, 0, .38, 1.8, .75, .76), (0, .74, .23, 1.8, .26, .46), (0, -.74, .23, 1.8, .26, .46)], 1.2),
+    'kiosque_musique': (kiosque_musique, [(0, 0, .5, 7.0, 7.0, 1.0), *[(0, -3.7 - (4 - k) * .30, (.17 + k * .19) / 2, 1.7, .32, .17 + k * .19) for k in range(5)]], 5.2),
+    'aire_jeux': (aire_jeux, [(0, 0, .03, 11, 7, .06), (-3.3, 0, 1.4, 1.3, 1.3, .1), *[(x, y, 1.2, .12, .12, 2.4) for x in (1.2, 4.2) for y in (-.5, .5)]], 6.2),
+    'petanque': (petanque, [(0, 0, .02, 14, 4.2, .04)], 7.2),
     'borne_recharge': (borne_recharge, [(0, 0, .8, .6, .5, 1.6)], .75),
     'velo_libre': (velo_libre, [(0, 0, .5, 1.6, .4, 1.0)], .9),
     'station_velos': (station_velos, [(0, 0, .5, 4.5, 1.7, 1.0), (2.91, .62, 1.13, .64, .2, 2.26)], 3.0),

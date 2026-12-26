@@ -9,7 +9,7 @@ SCALE=39.37
 mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
-PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'sous_bois','bordure':'granit_gris','enrobe_frais':'rustine','souche':'enduit','gravel_road':'gravel_road','asphalt':'enrobe','paving':'trottoir_gris','plaza_stone':'pave_place','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
+PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'sous_bois','bordure':'granit_gris','enrobe_frais':'rustine','souche':'enduit','bandeau':'pierre_lisse','gravel_road':'gravel_road','asphalt':'enrobe','paving':'trottoir_gris','plaza_stone':'pave_place','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
  'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'ardoise','terracotta':'clay_roof_tiles_02',
  'grass':'pelouse','soil':'pelouse','field':'prairie','m_chene':'brown_planks_08','m_granit_poli':'concrete_floor_02','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
  'white':'enduit','facade_green':'enduit','police_blue':'enduit','poste_yellow':'enduit','fire_red':'enduit',
@@ -229,7 +229,7 @@ _mob=json.load(open(SRC/'mobilier.json'))
 def front(name):
     e=ents[name];return e,math.sin(e['angle']),-math.cos(e['angle'])
 # 64 spawns on sidewalks and squares around four hubs, clear of facades, trees and street props.
-walk=_U([_P(t).buffer(.02) for s_ in plan['surfaces'].values() for k in ('walk','plaza','promenade') for t in s_.get(k,[]) if _P(t).area>1e-6])
+walk=_U([_P(t).buffer(.02) for s_ in plan['surfaces'].values() for k in ('walk','plaza','promenade','venelle') for t in s_.get(k,[]) if _P(t).area>1e-6])
 def fp(b):
     cx,cy=b['center'];a=b['angle'];hw,hd=b['w']/2,b['d']/2
     return _P([(cx+math.cos(a)*u-math.sin(a)*v,cy+math.sin(a)*u+math.cos(a)*v) for u,v in [(-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd)]])

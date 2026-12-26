@@ -28,11 +28,12 @@ def sol(x, y):
     return None if h is None else h.z
 
 def _us(*ks): return _VUn([_VPo(t).buffer(.02) for s_ in plan['surfaces'].values() for k in ks for t in s_.get(k, []) if _VPo(t).area > 1e-6]).buffer(0)
-V_ROAD = _us('road', 'bridge'); V_PARK = _us('parking'); V_WATER = _us('water'); V_WALK = _us('walk', 'plaza', 'promenade'); V_GREEN = _us('park', 'land')
+V_ROAD = _us('road', 'bridge'); V_PARK = _us('parking'); V_WATER = _us('water'); V_WALK = _us('walk', 'plaza', 'promenade','venelle'); V_GREEN = _us('park', 'land')
 V_BLD = _VUn([_foot(b) for b in val_bld]); V_BAD = _VUn([V_ROAD, V_PARK, V_WATER]).buffer(0)
 V_DOOR = _VUn([_ML([(e['door'][0], e['door'][1]), (e['door'][0] + math.sin(e['angle']) * (6.0 if e['width'] > 1.9 else 2.0), e['door'][1] - math.cos(e['angle']) * (6.0 if e['width'] > 1.9 else 2.0))]).buffer(1.5 if e['width'] > 1.9 else 1.0) for e in entries]
               + [_VPt(b['door'][0], b['door'][1]).buffer(.9) for b in val_bld if 'door' in b])   # axe des entrées libre : 6 m devant les lieux publics
-for g in (V_ROAD, V_WALK, V_BLD, V_BAD, V_DOOR): _shp_.prepare(g)
+_VERT = _VUn([V_GREEN, V_WALK]).buffer(.05)
+for g in (_VERT, V_ROAD, V_WALK, V_BLD, V_BAD, V_DOOR): _shp_.prepare(g)
 
 own = []; _foots = []; vst = Counter(); _own_rng = random.Random(56)
 _DIM = {}
@@ -62,10 +63,11 @@ def _near_own(f):
     for i in range(int(x0 // 10) - 1, int(x1 // 10) + 2):
         for j in range(int(y0 // 10) - 1, int(y1 // 10) + 2): yield from _grid2.get((i, j), ())
 
-SOCLE = {'monument_morts', 'fontaine_place', 'lavoir'}   # en pente : posés sur un soubassement en pierre, au niveau du point haut
+SOCLE = {'monument_morts', 'fontaine_place', 'lavoir', 'kiosque_musique', 'aire_jeux', 'petanque', 'puits'}   # en pente : posés sur un soubassement en pierre, au niveau du point haut
 def _fits(m, x, y, rot, on='walk', gap=.12, passage=True):
     f = _fp_own(m, x, y, rot); g = f.buffer(gap)
     if on == 'walk' and not V_WALK.contains(f): return None
+    if on == 'green' and (f.intersects(V_WALK) or not _VERT.contains(f)): return None
     if on != 'parking' and (g.intersects(V_BAD) or (on == 'walk' and f.distance(V_ROAD) < .28)): return None
     if g.intersects(V_BLD) or g.intersects(V_DOOR): return None
     if len(_ot.query(g, predicate='intersects')): return None
@@ -183,7 +185,7 @@ for d in sorted(_old, key=lambda d: {'eurorp_hydrant': 0, 'old_bench': 2, 'bike_
     elif k in ('street_bin', 'park_bin'): pose_pres('corbeille_sac', x, y, rmax=3)
     elif k == 'eurorp_bus_stop': pass
     elif k == 'tablerounda': (_n % 3 == 0 and pose('terrasse_parasol', x, y, _route(x, y)[0])) or pose_pres('terrasse_bistro', x, y, _own_rng.uniform(0, 6.28), rmax=1.0)
-    else: pose_pres(f'mupi_{_n % 8}', x, y, turn=math.pi / 2, rmax=6)
+    elif V_ROAD.distance(_VPt(x, y)) < 4.5: pose_pres(f'mupi_{_n % 8}', x, y, turn=math.pi / 2, rmax=6)
 # terrasses sous parasol au bord des deux places
 for pl in (mairie, eglise):
     ring = pl.buffer(-2.2); ring = max(getattr(ring, 'geoms', [ring]), key=lambda g: g.area).exterior
@@ -207,6 +209,7 @@ for nm in ('Gare routière',):
     else: vst['non posé bus'] += 1
 print('VILLE 2026', dict(vst), 'remplacés', len(_old), flush=True)
 
+exec(compile((ROOT / 'recoins.py').read_text(), 'recoins.py', 'exec'))
 # usure de la chaussée : reprises d'enrobé et tranchées de réseaux rebouchées, bien à l'intérieur des voies
 _ur = random.Random(77); _inner = V_ROAD.buffer(-.7); _shp_.prepare(_inner); _nr = 0
 for r_ in plan['routes']:
@@ -220,4 +223,4 @@ for r_ in plan['routes']:
 print('USURE', _nr, flush=True)
 # données pour controle_ville.py
 (OUT / 'sols.json').write_text(_vj.dumps({'surfaces': {k: [t for s_ in plan['surfaces'].values() for t in s_.get(k, [])] for k in {k for s_ in plan['surfaces'].values() for k in s_}},
-    'tri': [[[round(c, 3) for c in _gv[i]] for i in f] for f in _gf], 'marches': marches, 'par_couche': {k: [[[round(x, 3), round(y, 3), round(H(x, y) + layers[k][1], 3)] for x, y in t] for s_ in sols_fins.values() for t in s_.get(k, [])] for k in ('road', 'parking', 'walk', 'plaza', 'land', 'park')}, 'dim': {m: _dim(m) for m in {o['m'] for o in own}}}))
+    'tri': [[[round(c, 3) for c in _gv[i]] for i in f] for f in _gf], 'marches': marches, 'murs': [[list(c) for c in m.exterior.coords[:-1]] for m in murs], 'par_couche': {k: [[[round(x, 3), round(y, 3), round(H(x, y) + layers[k][1], 3)] for x, y in t] for s_ in sols_fins.values() for t in s_.get(k, [])] for k in ('road', 'parking', 'walk', 'plaza', 'venelle', 'land', 'park')}, 'dim': {m: _dim(m) for m in {o['m'] for o in own}}}))

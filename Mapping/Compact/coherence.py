@@ -31,8 +31,34 @@ def _cparts(g):
     return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and q.area > .05]
 
 
+# 0) boulevard planté : terre-plein central en stabilisé, interrompu aux carrefours
+from shapely.geometry import LineString as _CL0
+_rt = {q['name']: _CL0([p[:2] for p in q['points']]) for q in plan['routes']}; mails = []
+for q in plan['routes']:
+    if q['width'] < 20: continue
+    g = _rt[q['name']].buffer(3.0, cap_style='flat')
+    for o in plan['routes']:
+        if o['name'] != q['name']: g = g.difference(_rt[o['name']].buffer(o['width'] / 2 + 7.5))
+    for v in plan.get('venelles', []): g = g.difference(_CU([_CPt(v['points'][0]), _CPt(v['points'][-1])]).buffer(11))
+    mails += [m.buffer(-.8).buffer(.8) for m in _cparts(g) if m.area > 90]
+_mail = _CU(mails) if mails else _CP()
+def _cput0(g, kind):
+    for q0 in _cparts(g):
+        for q in _cs.constrained_delaunay_triangles(_cs.segmentize(q0, 2.0)).geoms:
+            if q.area < 1e-4: continue
+            t = [list(p) for p in list(q.exterior.coords)[:3]]; t = t if _CP(t).exterior.is_ccw else t[::-1]
+            plan['surfaces'].setdefault(f'R{int((q.centroid.x + 1500) // 500)}{int((q.centroid.y + 1250) // 500)}', {}).setdefault(kind, []).append(t)
+for s_ in plan['surfaces'].values():
+    out = []
+    for t in s_.get('road', []):
+        P = _CP(t)
+        if P.area < 1e-6 or not P.intersects(_mail): out.append(t); continue
+        for g in _cparts(P.difference(_mail)): out += [list(z.exterior.coords)[:3] for z in _cs.constrained_delaunay_triangles(g).geoms if z.area > 1e-4]
+    if 'road' in s_: s_['road'] = out
+_cput0(_mail, 'venelle')
+plan['markings'] = [m for m in plan['markings'] if not _mail.buffer(1.5).contains(_CPt(m[0], m[1]))]
 _c_road = _csurf('road', 'bridge', 'parking'); _c_water = _csurf('water')
-_c_walk = _csurf('walk', 'plaza', 'promenade'); _c_block = _CU([_c_road, _c_water, _c_walk]).buffer(0)
+_c_walk = _csurf('walk', 'plaza', 'promenade','venelle'); _c_block = _CU([_c_road, _c_water, _c_walk]).buffer(0)
 _bl = plan['buildings']; coh = Counter(); _drop = []
 
 # 1) emprises
@@ -59,7 +85,7 @@ for i, b in enumerate(_bl):
 _bl[:] = [b for b in _bl if b not in _drop]
 _feet = [_cfoot(b) for b in _bl]; _ftree = _CT(_feet); _allf = _CU(_feet)
 for s_ in plan['surfaces'].values():          # surfaces découpées au nu des façades
-    for k in ('walk', 'plaza', 'promenade'):
+    for k in ('walk', 'plaza', 'promenade','venelle'):
         out = []
         for t in s_.get(k, []):
             P = _CP(t); hit = [_feet[i] for i in _ftree.query(P, predicate='intersects') if _feet[i].intersection(P).area > .001] if P.area > 1e-6 else []
@@ -67,7 +93,7 @@ for s_ in plan['surfaces'].values():          # surfaces découpées au nu des f
             for g in _cparts(P.difference(_CU(hit))):
                 out += [list(q.exterior.coords)[:3] for q in _cs.constrained_delaunay_triangles(g).geoms if q.area > 1e-4]
         if k in s_: s_[k] = out
-_c_walk = _csurf('walk', 'plaza', 'promenade'); _c_block = _CU([_c_road, _c_water, _c_walk]).buffer(0)
+_c_walk = _csurf('walk', 'plaza', 'promenade','venelle'); _c_block = _CU([_c_road, _c_water, _c_walk]).buffer(0)
 
 # 2) et 3) devantures pavées et allées de porte
 URBAN = {'Centre-ville', 'Quartier de la Gare', 'Faubourgs'}
@@ -79,7 +105,7 @@ for b in _bl:
     while gap < 14 and not _target.contains(_CPt(fx + s * (gap + .05), fy - c * (gap + .05))): gap += .25
     if gap >= 14: coh['porte sans rue'] += 1; continue
     if gap <= 0: continue
-    if b['use'] != 'house' and gap <= 6.5 and (b['district'] in URBAN or b['use'] in ('commerce', 'cafe', 'market', 'church', 'bakery', 'pharmacy')):
+    if (b['use'] != 'house' or b.get('venelle')) and gap <= 6.5 and (b.get('venelle') or b['district'] in URBAN or b['use'] in ('commerce', 'cafe', 'market', 'church', 'bakery', 'pharmacy')):
         _strips.append(_crect(x, y, b['angle'], -w / 2 - .7, w / 2 + .7, -d / 2 - gap - 1.2, -d / 2 + .1)); coh['devanture pavée'] += 1
     else:
         pw = 1.6 if b['use'] == 'house' else 3.0
@@ -128,8 +154,25 @@ if _lanes:      # bateau : le trottoir s'interrompt au droit de l'entrée
     _c_road = _csurf('road', 'bridge', 'parking'); _c_block = _CU([_c_block, _lane]).buffer(0)
 _new = _CU([_new, _joint, *_paths]).difference(_CU([_allf, _c_block])).buffer(-.04, join_style='mitre').buffer(.045, join_style='mitre')
 _new = _CU([g for g in _cparts(_new.difference(_allf)) if g.distance(_target) < .1 and g.area > .4])
+# portes encore isolées : allée vers le point pavé le plus proche qui ne traverse aucun bâtiment
+_pave = _CU([_target, _new]).buffer(0); _plus = []
+for b in _bl:
+    c, s = math.cos(b['angle']), math.sin(b['angle']); x, y = b['center']; dx0, dy0 = x + s * (b['d'] / 2 + .8), y - c * (b['d'] / 2 + .8); p = _CPt(dx0, dy0)
+    if _pave.distance(p) < 1.0: continue
+    best = None
+    for k in range(72):
+        a = k * math.pi / 36; L = 1.0
+        while L < 30 and not _pave.contains(_CPt(dx0 + math.cos(a) * L, dy0 + math.sin(a) * L)): L += .5
+        if L >= 30 or best and L >= best[0]: continue
+        g = _CU([_CL([(x + s * b['d'] / 2, y - c * b['d'] / 2), (dx0, dy0)]).buffer(.7), _CL([(dx0, dy0), (dx0 + math.cos(a) * L, dy0 + math.sin(a) * L)]).buffer(.7)])
+        if g.difference(_cfoot(b, .02)).intersection(_allf).area < .05 and g.intersection(_c_water).area < .01: best = (L, g)
+    if best: _plus.append(best[1]); coh['allée rattrapée'] += 1
+    else: coh['PORTE ISOLEE ' + b['name']] += 1
+if _plus: _new = _CU([_new, *_plus]).difference(_CU([_allf, _c_block])).buffer(0)
 _new = _new.buffer(.08, join_style='mitre').difference(_CU([_allf, _c_road, _c_water])).buffer(0)   # recouvre les joints : aucune fente entre dalles
 _cput(_new, 'walk')
+_vn = _csurf('venelle').difference(_mail.buffer(.1)); _coin = _vn.buffer(3.4, join_style='mitre').buffer(-.25).difference(_CU([_allf, _c_block, _new, _csurf('walk', 'plaza', 'promenade', 'venelle', 'parking', 'road')]).buffer(.0))
+_coin = _CU([g for g in _cparts(_coin.buffer(-.15).buffer(.17, join_style='mitre')) if g.area > .3 and g.distance(_vn) < .6]).difference(_CU([_allf, _c_road, _c_water])); _cput(_coin, 'venelle'); coh['recoins pavés m2'] = round(_coin.area)
 
 # 5) sols assez fins pour suivre le relief : sinon l'herbe coupe droit et laisse les chaussées en surplomb
 def _fine(t, lim):
@@ -152,4 +195,5 @@ for nm_, s_ in plan['surfaces'].items():
     for k in s_:
         o = [q for t in s_[k] for q in _fine([tuple(p[:2]) for p in t], 9.0)] if k in ('land', 'park', 'parking') else s_[k]
         _n0 += len(s_[k]); _n1 += len(o); sols_fins[nm_][k] = o
+coh['terre-plein m2'] = round(_mail.area)
 print('COHERENCE', dict(coh), 'pavage ajouté m2', round(_new.area), 'triangles de sol', _n0, '->', _n1, flush=True)

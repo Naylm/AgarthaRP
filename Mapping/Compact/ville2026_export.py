@@ -8,7 +8,7 @@ def model_object(name, bevel=.004):
     bm = _bm.new(); bm.from_mesh(me)
     _bm.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     bm.to_mesh(me); bm.free(); me.update()
-    if bevel and not name.startswith(('terrasse', 'velo', 'station_velos', 'etal')):   # objets fins ou nombreux : pas de chanfrein
+    if bevel and not name.startswith(('terrasse', 'velo', 'station_velos', 'etal', 'pots', 'kiosque', 'potager', 'corde')):   # objets fins ou nombreux : pas de chanfrein
         m = ob.modifiers.new('chanfrein', 'BEVEL'); m.width = bevel; m.segments = 1; m.limit_method = 'ANGLE'; m.angle_limit = math.radians(50); m.use_clamp_overlap = True; m.harden_normals = False
     bpy.context.view_layer.objects.active = ob; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
     if ob.modifiers: bpy.ops.object.modifier_apply(modifier='chanfrein')
