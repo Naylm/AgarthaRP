@@ -1,4 +1,13 @@
-# Estuaire v56 : cohérence urbaine et mobilier original
+# Estuaire v57 : ville ligérienne réaliste
+
+- **Façades** : kit français original (`sbox/kit/kit_francais.py`) à la place des modules new-yorkais ; devantures en bois peint ; fenêtres sur tous les pignons percés.
+- **Toits** : pentes et brisis en ardoise, lucarnes, souches à mitrons, antennes.
+- **Sols** : bordures en granit, peinture au sol sans épaisseur, reprises d'enrobé.
+- **Paysage** : relief bas de l'estuaire à la place des collines de près de 200 m.
+
+Avant `pack_sbox.py`, lancer aussi : `python3 sbox/run_bpy.py sbox/kit/kit_francais.py` puis `python3 sbox/teintes.py`.
+
+## v56 : cohérence urbaine et mobilier original
 
 Ce qui change par rapport à la v55 :
 
@@ -18,8 +27,9 @@ python3 sbox/pack_sbox.py && python3 sbox/verifier_paquet.py
 
 Non vérifié hors de s&box : compilation des modèles, FPS et rendu des paquets du catalogue. Lancer « Estuaire > Valider la carte » dans l'éditeur après import.
 
-![Marché du bourg](preview/v56_marche_bourg.jpg)
-![Place de la Mairie](preview/v56_place_mairie.jpg)
+![Quai](preview/v57_quai.jpg)
+![Marché du bourg](preview/v57_marche.jpg)
+![Place de la Mairie](preview/v57_place.jpg)
 ![Arrêt de bus](preview/v56_arret_bus.jpg)
 
 ---

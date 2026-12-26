@@ -366,7 +366,7 @@ for j in junctions:
             while k <= half:
                 bx_, by_ = cx + rx * k, cy + ry * k
                 if ROAD.contains(SPt(bx_, by_)):
-                    t = Batch(); t.box(0, 0, 0, 2.6, .5, .028, 'paint_white'); visual[tile(bx_, by_)].add(t, bx_, by_, H(bx_, by_) + .082, ang)
+                    trait(bx_, by_, 2.6, .5, 'paint_white', ang)
                 k += 1.0
             stats['passages'] += 1
             ps = on_walk(cx + rx * (w / 2 + .9), cy + ry * (w / 2 + .9), rx, ry, 2.5)

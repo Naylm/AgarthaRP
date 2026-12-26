@@ -37,6 +37,9 @@ for idx,bb in enumerate(plan['buildings']):
         if _free(ax,ay,.9):
             dress(('advertising_board','advertising_board_bank','advertising_board_burger','advertising_board_orange')[idx%4],ax,ay,H(ax,ay)+.17,yaw+90,1.0,True,2.6,long=True,street=True);boards+=1
 print('EXTRA DRESSING',{'frames':frames,'terraces':terr,'racks':racks,'cabinets':cabs,'boards':boards})
-for wx,wy,wz,wyaw,wwid,wh in cat_windows:dress('old_window',wx,wy,wz,wyaw,1.0,False,wh,street=True,w=wwid,dp=.2)
+# fenêtres françaises modélisées (kit_francais.py) à la place des fenêtres anglaises du catalogue
+for i_,(wx,wy,wz,wyaw,wwid,wh) in enumerate(cat_windows):
+    _a=math.radians(wyaw);kit_items.append({'m':'kf_fenetre_volets' if int(abs(wx*3+wy*5))%5<2 and wwid<1.62 else 'kf_fenetre','x':round(wx-math.cos(_a)*wwid/2,3),'y':round(wy-math.sin(_a)*wwid/2,3),'z':round(wz,3),'yaw':round(wyaw,2),
+        'sx':round(wwid,4),'sz':round(wh,4),'tint':(1,1,1),'wv':'sandstone','fv':('white','green','blue','dark')[int(abs(wx+wy)//25)%4]})
 for i_,(wx,wy,wz,wyaw,wwid,wh) in enumerate(shop_windows):dress(('windowframe_metal_a','windowframe_metal_b','windowframe_metal_c')[i_%3],wx,wy,wz,wyaw,1.0,False,wh,street=True,w=wwid,dp=.2)
 print('CATALOGUE WINDOWS',len(cat_windows),'shop',len(shop_windows))

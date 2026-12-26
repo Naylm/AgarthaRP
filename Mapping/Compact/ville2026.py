@@ -72,7 +72,7 @@ def _fits(m, x, y, rot, on='walk', gap=.12, passage=True):
     if any(g.intersects(o) for o in _near_own(f)): return None
     if passage and f.distance(V_BLD) < 1.4 and f.distance(V_BAD) < 1.4: return None
     zs = [sol(*c) for c in list(f.exterior.coords)[:4] + [(x, y)]]
-    if any(z is None for z in zs) or max(zs) - min(zs) > (.75 if m in SOCLE else .35 if f.area > 8 else .16): return None
+    if any(z is None for z in zs) or max(zs) - min(zs) > (.75 if m in SOCLE else .35 if m.startswith(('etal', 'terrasse_parasol')) else .20 if f.area > 8 else .16): return None
     if m in SOCLE: return f, max(zs) + .02
     return f, zs[-1] if f.area < 8 else min(zs) + .01
 
@@ -145,7 +145,7 @@ def arret(rt, frac, sd, m):
                 # zigzag jaune réglementaire le long du quai
                 for k in range(-6, 6):
                     u0 = k * 1.0 + .5; zx, zy = p0.x + dx * u0 + nx * (rt['width'] / 2 - .75), p0.y + dy * u0 + ny * (rt['width'] / 2 - .75)
-                    if V_ROAD.contains(_VPt(zx, zy).buffer(.6)): box(zx, zy, H(zx, zy) + .082, 1.42, .10, .028, 'paint_yellow', math.atan2(dy, dx) + (.78 if k % 2 else -.78))
+                    if V_ROAD.contains(_VPt(zx, zy).buffer(.6)): trait(zx, zy, 1.42, .10, 'paint_yellow', math.atan2(dy, dx) + (.78 if k % 2 else -.78))
                 if m == 'abribus' or True: arrets.append((x, y, nx, ny, dx, dy))
                 return True
     return False
@@ -163,7 +163,7 @@ for pk in getattr(V_PARK, 'geoms', [V_PARK]):
     side = 1 if close and close[0][1] > row[0][1] else -1
     for k in range(0, min(4, len(row) - 1), 2):
         (xa, y), (xb, _) = row[k], row[k + 1]
-        for x in (xa, xb): box(x, y, H(x, y) + .078, 2.5, 4.7, .02, 'm_vert_ve', 0)
+        for x in (xa, xb): trait(x, y, 2.5, 4.7, 'm_vert_ve', 0, .004)
         if pose_pres('borne_recharge', (xa + xb) / 2, y + side * 2.3, 0 if side > 0 else math.pi, rmax=.8, step=.2, on='parking', passage=False): ve += 1
 hub = {e['name']: e['door'] for e in entries}
 for nm in ('Mairie', 'Gare d’Estuaire', 'Marché des Verriers', 'Hôpital du Levant', 'Maison du Port', 'Gare routière'):
@@ -207,6 +207,17 @@ for nm in ('Gare routière',):
     else: vst['non posé bus'] += 1
 print('VILLE 2026', dict(vst), 'remplacés', len(_old), flush=True)
 
+# usure de la chaussée : reprises d'enrobé et tranchées de réseaux rebouchées, bien à l'intérieur des voies
+_ur = random.Random(77); _inner = V_ROAD.buffer(-.7); _shp_.prepare(_inner); _nr = 0
+for r_ in plan['routes']:
+    ln = _ML([q[:2] for q in r_['points']]); t = 14.0
+    while t < ln.length - 14:
+        p0, p1 = ln.interpolate(t), ln.interpolate(t + .5); a = math.atan2(p1.y - p0.y, p1.x - p0.x); off = _ur.uniform(-.38, .38) * r_['width']
+        long_ = _ur.random() < .45; l, w_ = (_ur.uniform(5, 14), _ur.uniform(.5, .9)) if long_ else (_ur.uniform(1.2, 3.2), _ur.uniform(.9, 2.0))
+        x, y = p0.x - math.sin(a) * off, p0.y + math.cos(a) * off
+        if _inner.contains(_Vtr(_Vrot(_Vbox(-l / 2, -w_ / 2, l / 2, w_ / 2), math.degrees(a), origin=(0, 0)), x, y)): trait(x, y, l, w_, 'enrobe_frais', a, .003); _nr += 1
+        t += _ur.uniform(12, 34)
+print('USURE', _nr, flush=True)
 # données pour controle_ville.py
 (OUT / 'sols.json').write_text(_vj.dumps({'surfaces': {k: [t for s_ in plan['surfaces'].values() for t in s_.get(k, [])] for k in {k for s_ in plan['surfaces'].values() for k in s_}},
     'tri': [[[round(c, 3) for c in _gv[i]] for i in f] for f in _gf], 'marches': marches, 'par_couche': {k: [[[round(x, 3), round(y, 3), round(H(x, y) + layers[k][1], 3)] for x, y in t] for s_ in sols_fins.values() for t in s_.get(k, [])] for k in ('road', 'parking', 'walk', 'plaza', 'land', 'park')}, 'dim': {m: _dim(m) for m in {o['m'] for o in own}}}))

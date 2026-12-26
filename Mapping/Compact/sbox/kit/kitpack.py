@@ -4,12 +4,13 @@ import shutil,glob,os,json
 from pathlib import Path
 from PIL import Image
 import numpy as np
-WALLS={'cream':(226,212,186),'white':(236,233,226),'grey':(188,188,184),'ochre':(214,178,118),'rose':(218,176,160),'sage':(182,192,166),
-       'bluegrey':(176,186,196),'terra':None,'brick':'brick_wall_02','sandstone':'white_sandstone_blocks_02','stucco':'white_stucco'}
-FRAMES={'dark':None,'white':(232,230,222),'green':(62,92,70),'wood':(120,82,52),'blue':(92,106,124)}
+# Enduits et pierres du pays nantais : (couleur moyenne) sur l'enduit neutre, ou nom d'une texture de pierre.
+WALLS={'cream':(222,211,188),'white':(229,226,217),'grey':(190,189,183),'ochre':(216,195,155),'rose':(214,192,176),'sage':(196,200,182),
+       'bluegrey':(192,198,201),'terra':(205,176,148),'brick':'brick_wall_02','sandstone':'white_sandstone_blocks_02','stucco':(236,232,222)}
+FRAMES={'dark':((72,76,80),(224,222,214)),'white':((222,220,211),(228,226,219)),'green':((92,116,99),(226,224,216)),'wood':((126,88,58),(126,88,58)),'blue':((116,140,152),(226,225,220))}   # (volets et portes, menuiseries)
 def kit_model_name(it):
     m=it['m']
-    if m.startswith('km_') or m=='kw_blank':return f"{m}__{it['wv']}__{it['fv']}"
+    if m.startswith(('km_','kf_')) or m=='kw_blank':return f"{m}__{it['wv']}__{it['fv']}"
     if m=='kc_pier':return f"{m}__{it['wv']}"
     return m
 def _recolor(src,dst,rgb,scale=1.0):
@@ -76,44 +77,32 @@ VM='''<!-- kv3 encoding:text:version{{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d}} for
 def kitpack(OUT,SCALE=39.37,items=()):
     KM=OUT/'Assets/models/estuaire/kit';KT=OUT/'Assets/materials/estuaire/kit'
     shutil.rmtree(KM,ignore_errors=True);KM.mkdir(parents=True,exist_ok=True);KT.mkdir(parents=True,exist_ok=True)
-    src='/tmp/phm/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_'
-    for m in ['plaster','trim_01','trim_02','objects']:
-        for suf,dst in (('diff','color'),('nor_gl','normal'),('rough','rough')):
-            o=KT/f'kit_{m}_{dst}.jpg'
-            if not o.exists():Image.open(f'{src}{m}_{suf}_2k.png').convert('RGB').save(o,quality=90)
-        _vmat(KT/f'kit_{m}.vmat',f'materials/estuaire/kit/kit_{m}_color.jpg',f'materials/estuaire/kit/kit_{m}_normal.jpg',f'materials/estuaire/kit/kit_{m}_rough.jpg')
-    K='materials/estuaire/kit/'
-    # bandeaux et corniches en pierre claire (l'atlas d'origine est brun)
-    for t in ('trim_01','trim_02'):
-        o=KT/f'kit_{t}_stone_color.jpg'
-        if not o.exists():_recolor(KT/f'kit_{t}_color.jpg',o,(210,203,190))
-        _vmat(KT/f'kit_{t}.vmat',K+o.name,K+f'kit_{t}_normal.jpg',K+f'kit_{t}_rough.jpg')
-    for w,v in WALLS.items():
-        if v is None:_vmat(KT/f'kit_wall_{w}.vmat',K+'kit_plaster_color.jpg',K+'kit_plaster_normal.jpg',K+'kit_plaster_rough.jpg')
-        elif isinstance(v,tuple):
-            o=KT/f'kit_plaster_{w}_color.jpg'
-            if not o.exists():_recolor(KT/'kit_plaster_color.jpg',o,v)
-            _vmat(KT/f'kit_wall_{w}.vmat',K+o.name,K+'kit_plaster_normal.jpg',K+'kit_plaster_rough.jpg')
-        else:
-            for suf in ('color','normal','rough'):shutil.copy(f'/tmp/phcache/{v}_{suf}.jpg',KT/f'{v}_{suf}.jpg')
-            _vmat(KT/f'kit_wall_{w}.vmat',K+f'{v}_color.jpg',K+f'{v}_normal.jpg',K+f'{v}_rough.jpg',1.5 if w!='stucco' else 1.0)
-    for f,v in FRAMES.items():
-        if v is None:_vmat(KT/f'kit_frame_{f}.vmat',K+'kit_objects_color.jpg',K+'kit_objects_normal.jpg',K+'kit_objects_rough.jpg');continue
-        o=KT/f'kit_objects_{f}_color.jpg'
-        if not o.exists():_recolor(KT/'kit_objects_color.jpg',o,v,.9)
-        _vmat(KT/f'kit_frame_{f}.vmat',K+o.name,K+'kit_objects_normal.jpg',K+'kit_objects_rough.jpg')
-    Image.new('RGB',(4,4),(60,72,78)).save(KT/'kit_glass_color.png');Image.new('RGB',(4,4),(110,110,110)).save(KT/'kit_glass_trans.png')
+    K='materials/estuaire/kit/';C='/tmp/phcache/'
+    def tex(slug,dst=None,rgb=None):
+        for suf in ('normal','rough'):shutil.copy(f'{C}{slug}_{suf}.jpg',KT/f'{slug}_{suf}.jpg')
+        o=KT/f'{dst or slug}_color.jpg'
+        if not o.exists():_recolor(f'{C}{slug}_color.jpg',o,rgb) if rgb else shutil.copy(f'{C}{slug}_color.jpg',o)
+        return K+o.name,K+f'{slug}_normal.jpg',K+f'{slug}_rough.jpg'
+    for w,v in WALLS.items():_vmat(KT/f'kit_wall_{w}.vmat',*tex(f'enduit_{w}' if isinstance(v,tuple) else v),1.0 if isinstance(v,tuple) else 1.3)
+    _vmat(KT/'fr_pierre.vmat',*tex('pierre_lisse'))
+    def uni(n,rgb,rough,metal=0.0):
+        Image.new('RGB',(4,4),rgb).save(KT/f'{n}_color.png')
+        (KT/f'{n}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{K}{n}_color.png"',
+            '\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((rough,)*3),'\t"g_flMetalness"\t\t"%.6f"'%metal,'\t"g_bFogEnabled"\t\t"1"','}'])+'\n')
+    for f,(volet,men) in FRAMES.items():uni(f'fr_volet_{f}',volet,.62);uni(f'fr_menuiserie_{f}',men,.42)
+    uni('fr_fer',(34,36,38),.45,.3);uni('fr_rideau',(226,222,212),.95);uni('fr_zinc',(142,148,152),.38,.7)
+    Image.new('RGB',(4,4),(52,62,68)).save(KT/'kit_glass_color.png');Image.new('RGB',(4,4),(96,96,96)).save(KT/'kit_glass_trans.png')
     (KT/'kit_glass.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',
         '\t"TextureColor"\t\t"materials/estuaire/kit/kit_glass_color.png"','\t"TextureTranslucency"\t\t"materials/estuaire/kit/kit_glass_trans.png"',
-        '\t"g_flOpacityScale"\t\t"0.700000"','\t"TextureRoughness"\t\t"[0.050000 0.050000 0.050000 0.000000]"','\t"g_flMetalness"\t\t"0.300000"','}'])+'\n')
+        '\t"g_flOpacityScale"\t\t"0.600000"','\t"TextureRoughness"\t\t"[0.050000 0.050000 0.050000 0.000000]"','\t"g_flMetalness"\t\t"0.300000"','}'])+'\n')
     def remaps(w,f):
-        mp={'plaster':f'kit_wall_{w}','trim_01':'kit_trim_01','trim_02':'kit_trim_02','objects':f'kit_frame_{f}','glass':'kit_glass'}
-        return ''.join(f'\t\t\t\t\t\t\t{{\n\t\t\t\t\t\t\t\tfrom = "modular_urban_apartments_facade_{a}.vmat"\n\t\t\t\t\t\t\t\tto = "materials/estuaire/kit/{b}.vmat"\n\t\t\t\t\t\t\t}},\n' for a,b in mp.items())
-    for f in glob.glob('/tmp/kit/models/*.fbx'):shutil.copy(f,KM/Path(f).name)
+        mp={'mur':f'kit_wall_{w}','pierre':'fr_pierre','menuiserie':f'fr_menuiserie_{f}','volet':f'fr_volet_{f}','fer':'fr_fer','verre':'kit_glass','rideau':'fr_rideau','zinc':'fr_zinc'}
+        return ''.join(f'\t\t\t\t\t\t\t{{\n\t\t\t\t\t\t\t\tfrom = "fr_{a}.vmat"\n\t\t\t\t\t\t\t\tto = "materials/estuaire/kit/{b}.vmat"\n\t\t\t\t\t\t\t}},\n' for a,b in mp.items())
+    for f in glob.glob('/tmp/kit/fr/*.fbx'):shutil.copy(f,KM/Path(f).name)
     done=set()
     for it in items:
         nm=kit_model_name(it)
         if nm in done:continue
-        done.add(nm);parts=nm.split('__');w=parts[1] if len(parts)>1 else 'terra';fr=parts[2] if len(parts)>2 else 'dark'
+        done.add(nm);parts=nm.split('__');w=parts[1] if len(parts)>1 else 'cream';fr=parts[2] if len(parts)>2 else 'dark'
         (KM/f'{nm}.vmdl').write_text(VM.format(remaps=remaps(w,fr),fbx=parts[0]+'.fbx',scale=SCALE))
     return len(done)

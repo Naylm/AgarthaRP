@@ -14,7 +14,7 @@ for f in A.rglob('*.vmdl'):
     for r in re.findall(r'filename = "([^"]+)"', t): need(r, f.name)
     m = dict(re.findall(r'from = "([^"]+)\.vmat"\s+to = "([^"]+)"', t))
     for r in m.values(): need(r, f.name)
-    if '/mobilier/' in f.as_posix():
+    if '/mobilier/' in f.as_posix() or '/kit/' in f.as_posix():
         for r in re.findall(r'filename = "([^"]+)"', t):
             if r.endswith('_col.fbx'): continue
             raw = (A / r).read_bytes(); names = {x.decode() for x in re.findall(rb'([\w]+)\x00\x01Material', raw)}

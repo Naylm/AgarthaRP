@@ -41,9 +41,10 @@ Règle du projet : seulement CC0, CC BY (crédité ici) ou MIT. Aucun asset à l
 - worn_plaster_wall : https://polyhaven.com/a/worn_plaster_wall
 - yellow_plaster : https://polyhaven.com/a/yellow_plaster
 
-## Modèles Poly Haven (CC0)
+## Façades
 
-- modular_urban_apartments_facade (kit de façades découpé en modules) : https://polyhaven.com/a/modular_urban_apartments_facade
+Kit français original (`sbox/kit/kit_francais.py`) : fenêtres à deux vantaux, persiennes, garde-corps, encadrements, portes, corniches,
+chaînages. Il remplace le kit Poly Haven « Modular Urban Apartments », dont il reprend seulement la grille de 3 m.
 
 ## Mobilier original (créé pour AgarthaRP, aucun asset tiers)
 
@@ -91,7 +92,6 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - facepunch.metal_wheely_bin : https://sbox.game/facepunch/metal_wheely_bin
 - facepunch.metalwheelybin02 : https://sbox.game/facepunch/metalwheelybin02
 - facepunch.oak_tree_3 : https://sbox.game/facepunch/oak_tree_3
-- facepunch.old_window : https://sbox.game/facepunch/old_window
 - facepunch.pallet : https://sbox.game/facepunch/pallet
 - facepunch.pine_bush_regular_a : https://sbox.game/facepunch/pine_bush_regular_a
 - facepunch.pine_bush_regular_b : https://sbox.game/facepunch/pine_bush_regular_b

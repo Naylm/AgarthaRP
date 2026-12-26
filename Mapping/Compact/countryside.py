@@ -80,8 +80,8 @@ for _t in (.42, .36, .5, .3, .56):
         _sites.append(('Bistro', _bx, _by, 120, math.degrees(_ang))); break
 def _smooth(t): t = max(0., min(1., t)); return t * t * (3 - 2 * t)
 def _base(x, y, d):
-    hill = 5 * (1 - math.cos(math.pi * min(d, 420) / 420)) / 2 + (max(0, d - 520) / 650) ** 1.7 * 48
-    n = (math.sin(x / 170) * math.cos(y / 210) * 7 + math.sin(x / 61 + y / 83) * 1.6) * min(1, d / 260)
+    hill = 5 * (1 - math.cos(math.pi * min(d, 420) / 420)) / 2 + (max(0, d - 520) / 650) ** 1.7 * 11
+    n = (math.sin(x / 170) * math.cos(y / 210) * 3.2 + math.sin(x / 61 + y / 83) * .9) * min(1, d / 260)
     return hill + n
 # Raccord avec le relief de la ville : le bord de la ville est à la hauteur de T_rel, qui s'estompe sur 350 m.
 _base0 = _base

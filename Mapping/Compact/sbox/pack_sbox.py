@@ -9,12 +9,11 @@ SCALE=39.37
 mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
-PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'forest_ground_04','gravel_road':'gravel_road','asphalt':'enrobe','paving':'trottoir_gris','plaza_stone':'pave_place','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
+PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'sous_bois','bordure':'granit_gris','enrobe_frais':'rustine','souche':'enduit','gravel_road':'gravel_road','asphalt':'enrobe','paving':'trottoir_gris','plaza_stone':'pave_place','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
  'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'ardoise','terracotta':'clay_roof_tiles_02',
  'grass':'pelouse','soil':'pelouse','field':'prairie','m_chene':'brown_planks_08','m_granit_poli':'concrete_floor_02','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
- 'cream':'painted_plaster_wall','ochre':'yellow_plaster','rose':'plastered_wall_02','sage':'worn_plaster_wall','bluegrey':'grey_plaster_02','whitewash':'plastered_wall_02',
- 'sun_yellow':'yellow_plaster','ochre_wall':'worn_plaster_wall','plaster':'plastered_wall_02','white':'plastered_wall_02',
- 'facade_green':'worn_plaster_wall','police_blue':'grey_plaster_02','poste_yellow':'yellow_plaster','fire_red':'plastered_wall_02'}
+ 'white':'enduit','facade_green':'enduit','police_blue':'enduit','poste_yellow':'enduit','fire_red':'enduit',
+ 'mur_brick':'brick_wall_02','mur_sandstone':'white_sandstone_blocks_02',**{'mur_'+w_:'enduit_'+w_ for w_ in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','stucco')}}
 COLORTINT={'white','facade_green','police_blue','poste_yellow','fire_red','metal_dark','door_steel','quai_edge'}
 PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
 TINTED={'brick_dark','stone'}|PLASTER
@@ -32,7 +31,7 @@ _img=_np.clip(128+_acc*17,70,185).astype(_np.uint8)
 Image.fromarray(_np.stack([_img]*3,-1)).save(MAT/'ph'/'ground_variation_detail.png')
 def vmat(name,info):
     c=info['color'];imgs=info['imgs']
-    slug=PH.get(name) or ('painted_plaster_wall' if name in PLASTER else None)
+    slug=PH.get(name) or ('enduit' if name in PLASTER else None)
     if slug:
         for suf in ('color','normal','rough'):shutil.copy(f'/tmp/phcache/{slug}_{suf}.jpg',MAT/'ph'/f'{slug}_{suf}.jpg')
         k=info.get('k',0);tc=info.get('tint') or c
@@ -58,7 +57,7 @@ def vmat(name,info):
         _gx=(_np.roll(_h,-1,1)-_np.roll(_h,1,1))*.9;_gy=(_np.roll(_h,-1,0)-_np.roll(_h,1,0))*.9
         _nz=1/_np.sqrt(1+_gx**2+_gy**2);_nm=_np.stack([(-_gx*_nz+1)*127.5,(_gy*_nz+1)*127.5,_nz*255],-1).clip(0,255).astype(_np.uint8)
         Image.fromarray(_nm).save(MAT/'solid'/'water_normal.png')
-        Image.new('RGB',(4,4),(22,58,66)).save(MAT/'solid'/'water_color.png');Image.new('RGB',(4,4),(200,200,200)).save(MAT/'solid'/'water_trans.png')
+        Image.new('RGB',(4,4),(66,70,54)).save(MAT/'solid'/'water_color.png');Image.new('RGB',(4,4),(200,200,200)).save(MAT/'solid'/'water_trans.png')
         L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',
            '\t"TextureColor"\t\t"materials/estuaire/solid/water_color.png"','\t"TextureNormal"\t\t"materials/estuaire/solid/water_normal.png"',
            '\t"TextureTranslucency"\t\t"materials/estuaire/solid/water_trans.png"','\t"g_flOpacityScale"\t\t"0.880000"',

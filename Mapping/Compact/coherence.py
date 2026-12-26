@@ -128,6 +128,7 @@ if _lanes:      # bateau : le trottoir s'interrompt au droit de l'entrée
     _c_road = _csurf('road', 'bridge', 'parking'); _c_block = _CU([_c_block, _lane]).buffer(0)
 _new = _CU([_new, _joint, *_paths]).difference(_CU([_allf, _c_block])).buffer(-.04, join_style='mitre').buffer(.045, join_style='mitre')
 _new = _CU([g for g in _cparts(_new.difference(_allf)) if g.distance(_target) < .1 and g.area > .4])
+_new = _new.buffer(.08, join_style='mitre').difference(_CU([_allf, _c_road, _c_water])).buffer(0)   # recouvre les joints : aucune fente entre dalles
 _cput(_new, 'walk')
 
 # 5) sols assez fins pour suivre le relief : sinon l'herbe coupe droit et laisse les chaussées en surplomb
