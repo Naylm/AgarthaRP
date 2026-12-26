@@ -1,3 +1,29 @@
+# Estuaire v56 : cohérence urbaine et mobilier original
+
+Ce qui change par rapport à la v55 :
+
+- **Corrigé** : arrivées de l'hôpital sous la carte (altitude lue sur le sol réel), perrons flottants, 8 bâtiments sur la voie ou le trottoir, parkings sans accès, terrain trop grossier, gazon au pied des immeubles, toits du bourg en ardoise (tuile au sud de la Loire), étals dos à dos.
+- **Ajouté** : 19 types d'objets modélisés (`mobilier.py`), implantés par `ville2026.py`.
+- **Contrôlé** : `controle_ville.py` (0 erreur attendue) et `sbox/verifier_paquet.py` (0 référence manquante).
+
+Régénération :
+
+```sh
+bash sbox/fetch_polyhaven.sh <textures de CREDITS.md>; python3 sbox/teintes.py
+python3 textures.py; /usr/bin/python3 plan_compact.py          # GDAL
+python3 sbox/run_bpy.py build.py && python3 controle_ville.py
+python3 sbox/run_bpy.py sbox/dump_materials.py | grep ^MATS | sed 's/^MATS //' > /tmp/tools/mats.json
+python3 sbox/pack_sbox.py && python3 sbox/verifier_paquet.py
+```
+
+Non vérifié hors de s&box : compilation des modèles, FPS et rendu des paquets du catalogue. Lancer « Estuaire > Valider la carte » dans l'éditeur après import.
+
+![Marché du bourg](preview/v56_marche_bourg.jpg)
+![Place de la Mairie](preview/v56_place_mairie.jpg)
+![Arrêt de bus](preview/v56_arret_bus.jpg)
+
+---
+
 # Estuaire compact 0.4
 
 Variante indépendante de la 0.3. Les axes et les rives ont été rapprochés, les bâtiments et les voies restent à échelle humaine. 1,17 km² avec le fleuve. 451 bâtiments dont 251 avec un seuil traversable et deux vantaux. Les étages et 200 bâtiments restent décoratifs.

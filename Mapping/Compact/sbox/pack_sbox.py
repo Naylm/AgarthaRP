@@ -2,16 +2,16 @@ import glob
 import json,shutil,uuid,os
 from pathlib import Path
 from PIL import Image
-SRC=Path('/home/user/AgarthaRP/Mapping/Compact/generated');OUT=Path('/tmp/pkg/my_project');shutil.rmtree(OUT,ignore_errors=True)
+SRC=Path(os.environ.get('ESTUAIRE_GEN',Path(__file__).resolve().parents[1]/'generated'));OUT=Path(os.environ.get('ESTUAIRE_PKG','/tmp/pkg/my_project'));shutil.rmtree(OUT,ignore_errors=True)
 M=OUT/'Assets/models/estuaire';MAT=OUT/'Assets/materials/estuaire';SC=OUT/'Assets/scenes'
 for d in (M,MAT,MAT/'solid',SC):d.mkdir(parents=True,exist_ok=True)
 SCALE=39.37
 mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
-PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'forest_ground_04','gravel_road':'gravel_road','asphalt':'asphalt_04','paving':'concrete_tiles','plaza_stone':'cobblestone_large_01','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
- 'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'roof_slates_02','terracotta':'clay_roof_tiles_02',
- 'grass':'leafy_grass','soil':'leafy_grass','field':'sparse_grass','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
+PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'forest_ground_04','gravel_road':'gravel_road','asphalt':'enrobe','paving':'trottoir_gris','plaza_stone':'pave_place','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
+ 'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'ardoise','terracotta':'clay_roof_tiles_02',
+ 'grass':'pelouse','soil':'pelouse','field':'prairie','m_chene':'brown_planks_08','m_granit_poli':'concrete_floor_02','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
  'cream':'painted_plaster_wall','ochre':'yellow_plaster','rose':'plastered_wall_02','sage':'worn_plaster_wall','bluegrey':'grey_plaster_02','whitewash':'plastered_wall_02',
  'sun_yellow':'yellow_plaster','ochre_wall':'worn_plaster_wall','plaster':'plastered_wall_02','white':'plastered_wall_02',
  'facade_green':'worn_plaster_wall','police_blue':'grey_plaster_02','poste_yellow':'yellow_plaster','fire_red':'plastered_wall_02'}
@@ -184,8 +184,9 @@ for f in (SRC/'models').glob('leaf_*.fbx'):
 shutil.copy(SRC/'doors.json',OUT/'Assets/models/estuaire/doors.json');shutil.copy(SRC/'entrances.json',OUT/'Assets/models/estuaire/entrances.json')
 # scene
 G=lambda:str(uuid.uuid4())
-base=json.load(open('/tmp/minimal.scene'))
+base=json.load(open(Path(__file__).with_name('minimal.scene')))
 objs=[o for o in base['GameObjects'] if o['Name'] in ('Sun','2D Skybox')]
+assert {o['Name'] for o in objs}>={'Sun','2D Skybox'},'minimal.scene doit contenir Sun et 2D Skybox'
 for s in sectors:
     objs.append({"__guid":G(),"Flags":0,"Name":f"Estuaire {s}","Position":"0,0,0","Tags":"world","Enabled":True,"Components":[
       {"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/{s}.vmdl","RenderType":"On","Tint":"1,1,1,1"},
@@ -214,8 +215,18 @@ modelids=set(re.findall(r'"Id": "([0-9a-f-]{36})"',json.dumps(dtobjs,ensure_asci
 dtobjs=regd({'l':dtobjs},keep=modelids|{'318496b2-dea3-4b17-af27-b0657ee2ab94'})['l']
 byname={o['Name']:o for o in dtobjs}
 ents={e['name']:e for e in json.load(open(SRC/'entrances.json'))}
+# Altitude réelle du sol (relief compris), lue sur les triangles construits : les arrivées ne sont jamais sous la carte.
+_sol=json.load(open(SRC/'sols.json'));from shapely.strtree import STRtree as _ST
+_stt=_ST([_P([p[:2] for p in t]) for t in _sol['tri']])
 def H(x,y):
-    r=max(abs(x)*.86,abs(y));return max(0,(r-770)/420)**2*(14+5*math.sin(x/260)*math.cos(y/180))
+    best=None
+    for i in _stt.query(_Pt(x,y),predicate='intersects'):
+        a,b,c=_sol['tri'][i];d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
+        if abs(d)<1e-9:continue
+        l=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/d;m=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/d;z=l*a[2]+m*b[2]+(1-l-m)*c[2]
+        best=z if best is None else max(best,z)
+    return 0.0 if best is None else best
+_mob=json.load(open(SRC/'mobilier.json'))
 def front(name):
     e=ents[name];return e,math.sin(e['angle']),-math.cos(e['angle'])
 # 64 spawns on sidewalks and squares around four hubs, clear of facades, trees and street props.
@@ -224,7 +235,7 @@ def fp(b):
     cx,cy=b['center'];a=b['angle'];hw,hd=b['w']/2,b['d']/2
     return _P([(cx+math.cos(a)*u-math.sin(a)*v,cy+math.sin(a)*u+math.cos(a)*v) for u,v in [(-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd)]])
 blds=_U([fp(b) for b in plan['buildings']])
-obst=[(d_['x'],d_['y'],1.6) for d_ in json.load(open(SRC/'dressing.json')) if d_['solid']]+[(q['x'],q['y'],1.0) for q in plan['placements']]
+obst=[(d_['x'],d_['y'],1.6) for d_ in json.load(open(SRC/'dressing.json')) if d_['solid']]+[(q['x'],q['y'],1.0) for q in plan['placements']]+[(o_['x'],o_['y'],.6+max(abs(v_) for v_ in _sol['dim'][o_['m']])) for o_ in _mob['objets']]
 spawns=[]
 for hub in ['Mairie','Gare routière','Hôpital du Levant','Gendarmerie']:
     e,fx,fy=front(hub);dx,dy,dz=e['door'];got=0
@@ -241,7 +252,7 @@ for hub in ['Mairie','Gare routière','Hôpital du Levant','Gendarmerie']:
     print('spawns',hub,got)
 group={"__guid":G(),"Flags":0,"Name":"Arrivées Estuaire (64)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,"NetworkMode":2,"Components":[],"Children":[]}
 for i,(x,y,hub,yaw) in enumerate(spawns):
-    group['Children'].append({"__guid":G(),"Flags":0,"Name":f"Arrivée {i+1:02d} · {hub}","Position":U(x,y,H(x,y)+.17+.1),"Rotation":quat(yaw),"Scale":"1,1,1","Tags":"spawn","Enabled":True,"NetworkMode":2,"Components":[],"Children":[]})
+    group['Children'].append({"__guid":G(),"Flags":0,"Name":f"Arrivée {i+1:02d} · {hub}","Position":U(x,y,H(x,y)+.1),"Rotation":quat(yaw),"Scale":"1,1,1","Tags":"spawn","Enabled":True,"NetworkMode":2,"Components":[],"Children":[]})
 srv=byname['Serveur RP Downtown'];srv['Name']='Serveur RP Estuaire'
 for c in srv['Components']:
     if c['__type']=='QuartierServer':c['SpawnPoints']=[{"_type":"gameobject","go":ch['__guid']} for ch in group['Children']]
@@ -250,7 +261,7 @@ for c in byname['Modèle du joueur']['Components']:
 # Job stations moved onto Estuaire landmarks (outside the door, État civil inside the Mairie lobby).
 def put(o,name,dist):
     e,fx,fy=front(name);x,y=e['door'][0]+fx*dist,e['door'][1]+fy*dist
-    o['Position']=U(x,y,H(x,y)+e['door'][2]+(.17 if dist>0 else 0));o['Rotation']=quat(math.atan2(-fy,-fx)+(math.pi if dist<0 else 0))
+    o['Position']=U(x,y,H(x,y)+.02 if dist>0 else e['door'][2]+.02);o['Rotation']=quat(math.atan2(-fy,-fx)+(math.pi if dist<0 else 0))
 for ch in byname['Tournée des coursiers · trois relais']['Children']:
     put(ch,{'Marche':'Marché des Verriers','Garage':'Garage du Pont','Cafe':'Boulangerie des Halles'}[next(c['Kind'] for c in ch['Components'] if c['__type']=='RpStation')],2.4)
 put(byname['Guichet municipal · état civil'],'Mairie',-3.5)
@@ -299,6 +310,17 @@ for k_ in _kitj:
     _kit['Children'].append({"__guid":G(),"Flags":0,"Name":k_['m'],"Position":f"{k_['x']*39.37:.1f},{k_['y']*39.37:.1f},{k_['z']*39.37:.1f}",
       "Rotation":f"0,0,{math.sin(_y/2):.6f},{math.cos(_y/2):.6f}","Scale":f"1,{k_['sx']},{k_['sz']}","Tags":"facade","Enabled":True,
       "Components":[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/kit/{kit_model_name(k_)}.vmdl","RenderType":"On","Tint":f"{_t[0]},{_t[1]},{_t[2]},1"}]})
+# Mobilier original (mobilier.py) : un modèle s&box par objet, avec collision propre ; même recalage de -90° que les portes.
+(M/'mobilier').mkdir(exist_ok=True)
+for f_ in (SRC/'mobilier').glob('*.fbx'):shutil.copy(f_,M/'mobilier'/f_.name)
+for m_ in _mob['modeles']:(M/'mobilier'/f'{m_}.vmdl').write_text(vmdl(f'mobilier/mob_{m_}.fbx',f'mobilier/mob_{m_}_col.fbx'))
+_mo={"__guid":G(),"Flags":0,"Name":"Mobilier original d'Estuaire","Enabled":True,"Components":[],"Children":[]}
+for o_ in _mob['objets']:
+    _y=math.radians(o_['yaw']+DOOR_IMPORT_FIX_KIT);_mp=f"models/estuaire/mobilier/{o_['m']}.vmdl"
+    _mo['Children'].append({"__guid":G(),"Flags":0,"Name":o_['m'],"Position":U(o_['x'],o_['y'],o_['z']),"Rotation":f"0,0,{math.sin(_y/2):.6f},{math.cos(_y/2):.6f}","Scale":"1,1,1","Tags":"world","Enabled":True,
+      "Components":[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":_mp,"RenderType":"On","Tint":"1,1,1,1"},
+                    {"__type":"Sandbox.ModelCollider","__guid":G(),"IsTrigger":False,"Model":_mp,"Static":True}]})
+objs.append(_mo);print('mobilier original',len(_mo['Children']))
 objs.append(_kit);print('kit objets',len(_kit['Children']))
 objs.append(veg);print('vehicules',globals().get('_nveh',0),_hubn)
 import math as _m

@@ -10,6 +10,7 @@ sys.path.insert(0,str(ROOT.parent/'CityPrototype'))
 from geometry import Batch
 from props import catalogue
 plan=json.loads((OUT/'plan.json').read_text());rng=random.Random(137)
+exec(compile((ROOT/'coherence.py').read_text(),'coherence.py','exec'))
 bpy.ops.wm.open_mainfile(filepath=str(PILOT/'quarter.blend'))
 scene=bpy.context.scene
 for o in list(scene.objects):bpy.data.objects.remove(o,do_unlink=True)
@@ -65,7 +66,7 @@ for m in materials.values():
             if '_color' not in path.name:node.image.colorspace_settings.name='Non-Color'
 (OUT/'models').mkdir(exist_ok=True);(OUT/'props').mkdir(exist_ok=True)
 props=catalogue()
-visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];shop_windows=[];kit_items=[];val_bld=[]
+visual=defaultdict(Batch);collision=defaultdict(Batch);labels=defaultdict(list);placed=[];entries=[];counts=Counter();cat_windows=[];marches=[];shop_windows=[];kit_items=[];val_bld=[]
 def tile(x,y):return f'R{int((x+1500)//500)}{int((y+1250)//500)}'
 # Relief de la ville (20/12, demande de Melvin : « c'est super flat ») : les quais restent au niveau du
 # fleuve, puis le coteau nord monte doucement vers les faubourgs (~13 m) avec la butte du Château dans le
@@ -133,7 +134,7 @@ def _cut(t):
                 if _HP(c).exterior.is_ccw!=_HP(t).exterior.is_ccw:c=c[::-1]
                 out.append(c)
     return out
-for s,ls in plan['surfaces'].items():
+for s,ls in sols_fins.items():
     for k,tris in ls.items():
         mat,z,col,uv=layers[k]
         for t0 in tris:
@@ -704,7 +705,8 @@ def building(rec,index):
     if _df>.2:
         _ns=min(12,math.ceil(_df/.17));_ri=_df/_ns
         for _j in range(1,_ns):
-            _top=base-_j*_ri;bx(0,-d/2-.025-(_j-.5)*.3,(_top+_gd-.25)/2,doorw+.9,.3+.02,_top-_gd+.25,'stone',True)
+            _top=base-_j*_ri;bx(0,-d/2-.025-(_j-.5)*.3,(_top+_gd-.25)/2-base,doorw+.9,.3+.02,_top-_gd+.25,'stone',True)
+            _mx,_my=transform(x,y,rot,0,-d/2-.025-(_j-.5)*.3);marches.append((rec['name'],round(_mx,3),round(_my,3),round(_gd-.25,3)))
     if stair:
         limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
@@ -858,10 +860,12 @@ def building(rec,index):
         if n>1 and not kit:
             for yy in [(-d/2+(j+.5)*d/max(2,int(d/4))) for j in range(max(2,int(d/4)))]:
                 for side in [-1,1]:bx(side*(w/2+.06),yy,zz,.12,1.4,1.72,'glass_blue')
-    roofmat='slate' if historic else ('terracotta' if house or index%3==0 else 'roof')
+    # limite régionale : tuile canal au sud de la Loire, ardoise (ou zinc sur les immeubles récents) au nord
+    south=district=='Vieux-Bourg' or y<(_nm_(x)+_sm_(x))/2
+    roofmat='terracotta' if south else ('slate' if historic or house or index%3==0 else 'roof')
     roofkind=rr.random()
     if not historic and not industrial and not special and use in ('housing','commerce','cafe','office','pharmacy','bakery') and roofkind<.4:
-        rr2=Batch();rr2.wedge_roof(0,0,ht,w+.5,d+.6,max(1.6,min(3.6,d*.22)),rr.choice(['terracotta','slate','roof']));b.add(rr2)
+        rr2=Batch();rr2.wedge_roof(0,0,ht,w+.5,d+.6,max(1.6,min(3.6,d*.22)),(rr.choice(['terracotta','slate','roof']),roofmat)[1]);b.add(rr2)
         bx(0,0,ht-.08,w+.3,d+.3,.2,'stone')
         bx(-w*.25,d*.15,ht+1.4,.6,.6,1.6,'brick')
     elif historic or house or use=='church':
@@ -874,7 +878,7 @@ def building(rec,index):
         bx(w*.22,d*.12,ht+rise*.86,.55,.65,1.35,'brick')
         if historic and w>14:
             for xx in [-w*.27,0,w*.27]:
-                bx(xx,-d*.28,ht+.68,1.3,1.25,1.05,'stone');bx(xx,-d*.28-.65,ht+.64,1.0,.09,.75,'glass_blue');tmp=Batch();tmp.wedge_roof(xx,-d*.28,ht+1.2,1.52,1.5,.48,'slate');b.add(tmp)
+                bx(xx,-d*.28,ht+.68,1.3,1.25,1.05,'stone');bx(xx,-d*.28-.65,ht+.64,1.0,.09,.75,'glass_blue');tmp=Batch();tmp.wedge_roof(xx,-d*.28,ht+1.2,1.52,1.5,.48,roofmat);b.add(tmp)
     elif industrial:
         # Saw-tooth-like shed silhouette; roof arrangement follows parcel not global axes.
         nroof=max(2,int(w/8));rw=w/nroof
@@ -931,6 +935,8 @@ exec(compile((ROOT/'underpass.py').read_text(),'underpass.py','exec'))
 exec(compile((ROOT/'railway.py').read_text(),'railway.py','exec'))
 exec(compile((ROOT/'tidy.py').read_text(),'tidy.py','exec'))
 exec(compile((ROOT/'placement.py').read_text(),'placement.py','exec'))
+exec(compile((ROOT/'mobilier.py').read_text(),'mobilier.py','exec'))
+exec(compile((ROOT/'ville2026.py').read_text(),'ville2026.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
@@ -957,6 +963,7 @@ for s in sorted(visual):
     if s in collision:
         co=collision.pop(s).mesh(s+'_collision');co.hide_render=True;export(OUT/'models'/f'{s}_collision.fbx',[co]);co.hide_viewport=True
     gc.collect()
+exec(compile((ROOT/'ville2026_export.py').read_text(),'ville2026_export.py','exec'));export_mobilier()
 for n,(b,ca,co,dim) in props.items():
     obj=b.mesh(n,materials);export(OUT/'props'/f'{n}.fbx',[obj]);bpy.data.objects.remove(obj,do_unlink=True)
     if co=='box' and dim:

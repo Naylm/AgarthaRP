@@ -45,6 +45,14 @@ Règle du projet : seulement CC0, CC BY (crédité ici) ou MIT. Aucun asset à l
 
 - modular_urban_apartments_facade (kit de façades découpé en modules) : https://polyhaven.com/a/modular_urban_apartments_facade
 
+## Mobilier original (créé pour AgarthaRP, aucun asset tiers)
+
+Modélisé par code dans `mobilier.py` : borne de recharge, vélo et station en libre-service, conteneurs enterrés, abribus,
+poteau d'arrêt, boîte aux lettres, horodateur, tables, chaises et parasol, banc, corbeille, poteau d'incendie, panneau
+d'affichage, arceaux à vélos, monument aux morts, fontaine, lavoir, étals de marché, bus électrique. Noms, lignes et affiches fictifs.
+
+Teintes dérivées des textures CC0 ci-dessus (`sbox/teintes.py`) : ardoise, trottoir_gris, enrobe, pelouse, prairie, pave_place.
+
 ## Catalogue s&box (paquets chargés par la scène)
 
 Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propre à chaque paquet : à vérifier avant une publication commerciale.
@@ -55,15 +63,9 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - delt.gdfrsign : https://sbox.game/delt/gdfrsign
 - eurorp.bin : https://sbox.game/eurorp/bin
 - eurorp.bollard : https://sbox.game/eurorp/bollard
-- eurorp.bus_stop : https://sbox.game/eurorp/bus_stop
-- eurorp.hydrant : https://sbox.game/eurorp/hydrant
 - eurorp.manhole : https://sbox.game/eurorp/manhole
 - eurorp.speedcamera : https://sbox.game/eurorp/speedcamera
 - eurorp.train_dv12 : https://sbox.game/eurorp/train_dv12
-- facepunch.advertising_board : https://sbox.game/facepunch/advertising_board
-- facepunch.advertising_board_bank : https://sbox.game/facepunch/advertising_board_bank
-- facepunch.advertising_board_burger : https://sbox.game/facepunch/advertising_board_burger
-- facepunch.advertising_board_orange : https://sbox.game/facepunch/advertising_board_orange
 - facepunch.atm : https://sbox.game/facepunch/atm
 - facepunch.beech_bush_large : https://sbox.game/facepunch/beech_bush_large
 - facepunch.beech_bush_medium : https://sbox.game/facepunch/beech_bush_medium
@@ -71,7 +73,6 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - facepunch.beech_shrub_tall_medium : https://sbox.game/facepunch/beech_shrub_tall_medium
 - facepunch.beech_shrub_wide_medium : https://sbox.game/facepunch/beech_shrub_wide_medium
 - facepunch.bench_table_01 : https://sbox.game/facepunch/bench_table_01
-- facepunch.bike_rack : https://sbox.game/facepunch/bike_rack
 - facepunch.binbag_a3 : https://sbox.game/facepunch/binbag_a3
 - facepunch.binbag_pile_a2 : https://sbox.game/facepunch/binbag_pile_a2
 - facepunch.doorframe_double_metal_a : https://sbox.game/facepunch/doorframe_double_metal_a
@@ -89,12 +90,9 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - facepunch.lit_bollard_base : https://sbox.game/facepunch/lit_bollard_base
 - facepunch.metal_wheely_bin : https://sbox.game/facepunch/metal_wheely_bin
 - facepunch.metalwheelybin02 : https://sbox.game/facepunch/metalwheelybin02
-- facepunch.mountainbike : https://sbox.game/facepunch/mountainbike
 - facepunch.oak_tree_3 : https://sbox.game/facepunch/oak_tree_3
-- facepunch.old_bench : https://sbox.game/facepunch/old_bench
 - facepunch.old_window : https://sbox.game/facepunch/old_window
 - facepunch.pallet : https://sbox.game/facepunch/pallet
-- facepunch.park_bin : https://sbox.game/facepunch/park_bin
 - facepunch.pine_bush_regular_a : https://sbox.game/facepunch/pine_bush_regular_a
 - facepunch.pine_bush_regular_b : https://sbox.game/facepunch/pine_bush_regular_b
 - facepunch.pine_shrub_tall_a : https://sbox.game/facepunch/pine_shrub_tall_a
@@ -107,7 +105,6 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - facepunch.shippingcontainer05 : https://sbox.game/facepunch/shippingcontainer05
 - facepunch.shippingcontainer06 : https://sbox.game/facepunch/shippingcontainer06
 - facepunch.star_bin : https://sbox.game/facepunch/star_bin
-- facepunch.street_bin : https://sbox.game/facepunch/street_bin
 - facepunch.street_cabinet_medium : https://sbox.game/facepunch/street_cabinet_medium
 - facepunch.street_cabinet_small : https://sbox.game/facepunch/street_cabinet_small
 - facepunch.street_lamp_short : https://sbox.game/facepunch/street_lamp_short
@@ -122,7 +119,6 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - facepunch.summer_flowers_02 : https://sbox.game/facepunch/summer_flowers_02
 - facepunch.summer_flowers_03 : https://sbox.game/facepunch/summer_flowers_03
 - facepunch.summer_flowers_04 : https://sbox.game/facepunch/summer_flowers_04
-- facepunch.tablerounda : https://sbox.game/facepunch/tablerounda
 - facepunch.tallgrass_a : https://sbox.game/facepunch/tallgrass_a
 - facepunch.tallgrass_b : https://sbox.game/facepunch/tallgrass_b
 - facepunch.tallgrass_c : https://sbox.game/facepunch/tallgrass_c
@@ -132,7 +128,6 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - facepunch.terrace_houses_03 : https://sbox.game/facepunch/terrace_houses_03
 - facepunch.terrace_houses_04 : https://sbox.game/facepunch/terrace_houses_04
 - facepunch.terrace_houses_05 : https://sbox.game/facepunch/terrace_houses_05
-- facepunch.ticket_machine : https://sbox.game/facepunch/ticket_machine
 - facepunch.trash_pile_c_01 : https://sbox.game/facepunch/trash_pile_c_01
 - facepunch.trash_pile_c_03 : https://sbox.game/facepunch/trash_pile_c_03
 - facepunch.tree_oak_big_a : https://sbox.game/facepunch/tree_oak_big_a

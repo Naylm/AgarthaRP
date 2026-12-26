@@ -237,6 +237,7 @@ def pole(b, c, h, r=.035):
 
 
 occupied = []
+OWN_REQ = []   # mobilier original posé en fin de génération (ville2026.py)
 
 
 def free(x, y, r=1.0):
@@ -430,15 +431,11 @@ for r in routes:
         if RANK[r['kind']] >= 3 and int(d0 / 90) % 3 == 1:
             sp = on_walk(p1.x - rx * side * (w / 2 + .7) + dx * 6, p1.y - ry * side * (w / 2 + .7) + dy * 6, -rx * side, -ry * side, 2.5)
             if sp:  # horodateur
-                b, c = Batch(), Batch(); b.box(0, 0, .55, .14, .14, 1.1, 'pole_grey'); b.box(0, 0, 1.3, .36, .26, .5, 'pole_grey'); b.box(0, -.135, 1.36, .24, .01, .2, 'sign_blue')
-                c.box(0, 0, .75, .36, .26, 1.5, 'concrete')
-                occupied.append((sp[0], sp[1], .4)); place(b, sp[0], sp[1], H(*sp) + .17, face_rot(-rx * side, -ry * side), c); stats['horodateurs'] += 1
+                occupied.append((sp[0], sp[1], .4)); OWN_REQ.append(('horodateur', sp[0], sp[1], face_rot(-rx * side, -ry * side))); stats['horodateurs'] += 1
         if int(d0 / 90) % 4 == 2:
             sp = on_walk(p1.x + rx * side * (w / 2 + .8) + dx * 3, p1.y + ry * side * (w / 2 + .8) + dy * 3, rx * side, ry * side, 2.5)
             if sp:  # boîte aux lettres jaune
-                b, c = Batch(), Batch(); b.box(0, 0, .45, .08, .08, .9, 'pole_grey'); b.box(0, 0, 1.12, .42, .3, .5, 'poste_yellow'); b.box(0, -.155, 1.22, .26, .01, .03, 'metal_dark')
-                c.box(0, 0, .7, .42, .3, 1.4, 'concrete')
-                occupied.append((sp[0], sp[1], .4)); place(b, sp[0], sp[1], H(*sp) + .17, face_rot(-rx * side, -ry * side), c); stats['boites_lettres'] += 1
+                occupied.append((sp[0], sp[1], .4)); OWN_REQ.append(('boite_lettres', sp[0], sp[1], face_rot(-rx * side, -ry * side))); stats['boites_lettres'] += 1
         d0 += 45
 
 # colonnes Morris et panneaux d'affichage

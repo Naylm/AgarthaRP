@@ -1,0 +1,111 @@
+{
+ "__guid": "aa0d578d-c729-40fe-a8f3-788c71a3e2ef",
+ "GameObjects": [
+  {
+   "__guid": "1b22c1a8-cca4-40c6-95bf-c6ba5588fc51",
+   "__version": 2,
+   "Flags": 0,
+   "Name": "Sun",
+   "Position": "0,0,200",
+   "Rotation": "-0.161728993,0.390448302,0.346828997,0.837319016",
+   "Scale": "1,1,1",
+   "Tags": "light_directional,light",
+   "Enabled": true,
+   "NetworkMode": 2,
+   "NetworkFlags": 0,
+   "NetworkOrphaned": 0,
+   "NetworkTransmit": true,
+   "OwnerTransfer": 1,
+   "Components": [
+    {
+     "__type": "Sandbox.DirectionalLight",
+     "__guid": "49c48e2d-e341-48f8-ac05-03d9f74bfe67",
+     "__enabled": true,
+     "Flags": 0,
+     "FogMode": "Enabled",
+     "FogStrength": 1,
+     "LightColor": "0.91373,0.98039,1,1",
+     "OnComponentDestroy": null,
+     "OnComponentDisabled": null,
+     "OnComponentEnabled": null,
+     "OnComponentFixedUpdate": null,
+     "OnComponentStart": null,
+     "OnComponentUpdate": null,
+     "ShadowBias": 0.0005,
+     "ShadowCascadeCount": 4,
+     "ShadowCascadeSplitRatio": 0.91,
+     "ShadowHardness": 0,
+     "Shadows": true,
+     "SkyColor": "0,0,0,0",
+     "Visualizer": {}
+    },
+    {
+     "__type": "Sandbox.AmbientLight",
+     "__guid": "6ce3ad52-bcfd-4c3b-890e-53b35a83dd92",
+     "__enabled": true,
+     "Flags": 0,
+     "Color": "0.23721,0.23721,0.23721,1",
+     "OnComponentDestroy": null,
+     "OnComponentDisabled": null,
+     "OnComponentEnabled": null,
+     "OnComponentFixedUpdate": null,
+     "OnComponentStart": null,
+     "OnComponentUpdate": null
+    }
+   ],
+   "Children": []
+  },
+  {
+   "__guid": "3b2faf40-88c0-48f6-a7d1-67153cf1fa0c",
+   "Flags": 0,
+   "Name": "2D Skybox",
+   "Position": "0,0,0",
+   "Tags": "skybox",
+   "Enabled": true,
+   "Components": [
+    {
+     "__type": "Sandbox.SkyBox2D",
+     "__guid": "9fa3dcdc-594c-4ef3-874e-b73f18e6b281",
+     "SkyIndirectLighting": true,
+     "SkyMaterial": "materials/skybox/skybox_day_01.vmat",
+     "Tint": "1,1,1,1"
+    }
+   ]
+  }
+ ],
+ "SceneProperties": {
+  "NetworkInterpolation": true,
+  "TimeScale": 1,
+  "WantsSystemScene": true,
+  "Metadata": {},
+  "NavMesh": {
+   "Enabled": false,
+   "IncludeStaticBodies": true,
+   "IncludeKeyframedBodies": true,
+   "EditorAutoUpdate": false,
+   "AgentHeight": 64,
+   "AgentRadius": 16,
+   "AgentStepSize": 18,
+   "AgentMaxSlope": 40,
+   "ExcludedBodies": "",
+   "IncludedBodies": "",
+   "DeferGeneration": false,
+   "CustomBounds": false
+  },
+  "GameObjectSystems": {
+   "Sandbox.MovieMaker.MovieRecorderSystem": {
+    "DisableClientRecording": false
+   },
+   "Sandbox.Clutter.ClutterGridSystem": {
+    "Storage": {
+     "$blob": "8e4df725-9baa-4753-9a6a-274d50015ea3"
+    }
+   }
+  }
+ },
+ "ResourceVersion": 3,
+ "Title": "minimal",
+ "Description": "Base de scène : soleil et ciel",
+ "__references": [],
+ "__version": 3
+}
