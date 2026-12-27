@@ -725,8 +725,9 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
     count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint'];Q=kp.get('P');ang=None if kp.get('mod') else Q['angle'] if Q else 'kc_pier'
     def put(m,u,v,z,yaw,zs=None):
         wx,wy=transform(x,y,rot,u,v)
-        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx,zs or sz,kp['wv']);return
-        kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx,4),'sz':round(zs or sz,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
+        # recouvrement de 4 mm entre panneaux : sans lui, le fond sombre perce en pointillé aux joints
+        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx*1.0014,(zs or sz)*1.0014,kp['wv']);return
+        kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx*1.0014,4),'sz':round((zs or sz)*1.0014,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
     # rez-de-chaussée habillé (immeubles non visitables) : travée de la porte laissée à la porte générée
     for face in ground:
         yaw=rot if face==-1 else rot+math.pi;zs=gh/3
