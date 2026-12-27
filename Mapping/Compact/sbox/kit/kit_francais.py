@@ -31,7 +31,7 @@ class F(Batch):
                 if x0 <= a + 1e-6 and x1 >= c - 1e-6: zs = [s for u, w in zs for s in ((u, min(w, z0)), (max(u, z1), w)) if s[1] - s[0] > 1e-4]
             for u, w in zs: self.q([(a, 0, u), (c, 0, u), (c, 0, w), (a, 0, w)], 'fr_mur')
         for x0, x1, z0, z1 in ouv:
-            self.q([(x0, 0, z0), (x0, Y, z0), (x0, Y, z1), (x0, 0, z1)][::-1], 'fr_pierre'); self.q([(x1, 0, z0), (x1, Y, z0), (x1, Y, z1), (x1, 0, z1)], 'fr_pierre')
+            self.q([(x0, 0, z0), (x0, Y, z0), (x0, Y, z1), (x0, 0, z1)], 'fr_pierre'); self.q([(x1, 0, z0), (x1, Y, z0), (x1, Y, z1), (x1, 0, z1)][::-1], 'fr_pierre')
             self.q([(x0, 0, z1), (x1, 0, z1), (x1, Y, z1), (x0, Y, z1)][::-1], 'fr_pierre'); self.q([(x0, 0, z0), (x1, 0, z0), (x1, Y, z0), (x0, Y, z0)], 'fr_pierre')
 
     def encadrement(self, x0, x1, z0, z1, clef=True, appui=True, e=.15, s=.03):
@@ -110,6 +110,23 @@ class F(Batch):
         self.cylinder(m + (.10 if vantaux == 2 else 0), y - .055, 1.05, .032, .05, 'fr_fer', 10)
 
     def save(self, name, chanfrein=False):
+        """km_x : la maçonnerie seule ; les menuiseries, volets, vitrages et ferronneries partent dans kj_x"""
+        if name.startswith('km_'):
+            MEN = ('fr_menuiserie', 'fr_volet', 'fr_fer', 'fr_verre', 'fr_rideau', 'fr_store', 'fr_alu', 'fr_feuille', 'fr_fleur')
+            for nm, garde in ((name, lambda m: m not in MEN), ('kj_' + name[3:], lambda m: m in MEN)):
+                o = F(); I = [i for i, m in enumerate(self.mat) if garde(m)]
+                if not I: continue
+                vs = {}; o.v = []
+                for i in I:
+                    fa = []
+                    for k in self.f[i]:
+                        if k not in vs: vs[k] = len(o.v); o.v.append(self.v[k])
+                        fa.append(vs[k])
+                    o.f.append(tuple(fa)); o.mat.append(self.mat[i]); o.uv.append(self.uv[i])
+                F.ecrire(o, nm)
+        else: F.ecrire(self, name)
+
+    def ecrire(self, name):
         ob = self.mesh(name, M); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
         bpy.ops.export_scene.fbx(filepath=str(OUT / f'{name}.fbx'), use_selection=True, apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', object_types={'MESH'}, add_leaf_bones=False, bake_anim=False, path_mode='STRIP')

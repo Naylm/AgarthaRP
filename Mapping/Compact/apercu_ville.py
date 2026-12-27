@@ -48,12 +48,12 @@ def kmat(a,wv,fv):
         w=WALLS[wv];m=bpy.data.materials.new(k)
         if isinstance(w,tuple):ph(m,C+'enduit_'+wv,(1,1,1))
         else:ph(m,C+w,(1,1,1),1.3 if wv=='brick' else 1)
-    elif a in('fr_beton','fr_bois'):m=bpy.data.materials.new(k);ph(m,C+{'fr_beton':'concrete_floor_02','fr_bois':'bardage'}[a],(1,1,1))
+    elif a in('fr_beton','fr_bois','fr_brique','fr_tuile'):m=bpy.data.materials.new(k);ph(m,C+{'fr_beton':'concrete_floor_02','fr_bois':'bardage','fr_brique':'brique_unie','fr_tuile':'terre_cuite'}[a],(1,1,1))
     elif a=='fr_pierre':m=bpy.data.materials.new(k);ph(m,C+'pierre_lisse',(1,1,1))
     elif a=='fr_volet':m=uni(k,FRAMES[fv][0],.62)
     elif a=='fr_menuiserie':m=uni(k,FRAMES[fv][1],.42)
     elif a=='fr_verre':m=verre(k)
-    else:m=uni(k,*{'fr_fer':((34,36,38),.45,.3),'fr_rideau':((226,222,212),.95),'fr_zinc':((142,148,152),.38,.7),'fr_alu':((66,69,73),.4,.3),'fr_store':((214,212,204),.7)}[a])
+    else:m=uni(k,*{'fr_fer':((34,36,38),.45,.3),'fr_rideau':((226,222,212),.95),'fr_zinc':((142,148,152),.38,.7),'fr_alu':((66,69,73),.4,.3),'fr_store':((214,212,204),.7),'fr_feuille':((74,98,44),.75),'fr_fleur':((168,120,176),.8)}[a])
     km[k]=m;return m
 cache={};n=0
 for k in json.load(open(G/'kit.json')):

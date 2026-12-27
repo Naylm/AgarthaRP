@@ -601,8 +601,8 @@ def wall_holes(bx,axis,pos,span0,span1,z0,z1,holes,hz0,hz1,t,mat):
     piece(span0,span1,z0,hz0);piece(span0,span1,hz1,z1)
     edges=[span0]+[e for cc,wd in sorted(holes) for e in (cc-wd/2,cc+wd/2)]+[span1]
     for i in range(0,len(edges),2):piece(edges[i],edges[i+1],hz0,hz1)
-def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp=None):
-    t=.28;gst=('beton_clair' if kp.get('mod') else 'stone') if kp else style;wall=rr.choice(['int_white','int_beige','int_blue','int_green','int_rose'])
+def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp=None,pied='stone'):
+    t=.28;gst=pied if kp else style;wall=rr.choice(['int_white','int_beige','int_blue','int_green','int_rose'])
     levels=[0]+[gh+k*fh for k in range(n-1)]+[ht]
     count=max(2,int((w-1.0)/3.3));ww=1.38 if historic else 1.66
     fx=[(-w/2+(j+.5)*w/count,ww+.02) for j in range(count)]
@@ -722,7 +722,7 @@ def pan(m,x,y,z,yaw,sx,sz,wv):
             a=len(t.v);t.v+=[(0,y0,z0),(3*sx,y0,z0),(3*sx,y1,z1),(0,y1,z1)];t.face([a,a+1,a+2,a+3],'bandeau',[(0,z0/2),(1.5*sx,z0/2),(1.5*sx,z1/2),(0,z1/2)])
     visual[tile(x,y)].add(t,x,y,z,yaw)
 def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
-    count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint']
+    count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint'];Q=kp.get('P');ang=None if kp.get('mod') else Q['angle'] if Q else 'kc_pier'
     def put(m,u,v,z,yaw,zs=None):
         wx,wy=transform(x,y,rot,u,v)
         if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx,zs or sz,kp['wv']);return
@@ -734,11 +734,11 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
             u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);a,b_=sorted((u,u+(mw if face==-1 else -mw)))
             if face==-1 and i==count//2:
                 put('km_'+kp['door'],u,face*d/2,0,yaw,zs);continue
-            m=kp['grid'].get((1,i)) or 'window_centered_large_02'
+            m=kp.get('sol') or kp['grid'].get((1,i)) or 'window_centered_large_02'
             if kp.get('mod'):m='mod_a2' if m[4] in 'bc' else m
             put('km_'+m,u,face*d/2,0,yaw,zs)
-        for corner in (() if kp.get('mod') else (0,1)):
-            u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,0,yaw+corner*math.pi/2,zs)
+        for corner in ((0,1) if ang else ()):
+            u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier' if ang=='kc_a_bois' else ang,u,face*d/2,0,yaw+corner*math.pi/2,zs)
     for face in (-1,1):
         yaw=rot if face==-1 else rot+math.pi
         for level in range(1,n):
@@ -746,11 +746,12 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
             for i in range(count):
                 u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);m=kp['grid'][level,i]
                 put('km_'+m if m else 'kw_blank',u,face*d/2,z,yaw)
-            for corner in (() if kp.get('mod') else (0,1)):
-                u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,z,yaw+corner*math.pi/2)
+            for corner in ((0,1) if ang else ()):
+                u=(-w/2 if corner==0 else w/2)*(-face);put(ang,u,face*d/2,z,yaw+corner*math.pi/2)
         for i in range(0 if kp.get('mod') else count):
             u=(-w/2+i*mw) if face==-1 else (w/2-i*mw)
-            put('kc_crown',u,face*d/2,ht-.75,yaw);put('kc_dado',u,face*d/2,gh-.25,yaw)
+            put(Q['corn'] if Q else 'kc_crown',u,face*d/2,ht-.75,yaw)
+            for l_ in ((1,) if not Q or Q['bandeau']=='un' else range(1,n) if Q['bandeau']=='tous' else ()):put('kc_dado',u,face*d/2,gh-.25+(l_-1)*fh,yaw)
     if sides:
         # pignons enduits (mur plein), posés 2 cm devant le mur généré
         cs=max(1,round(d/3));ms=d/cs;sxs=ms/3
@@ -779,9 +780,14 @@ def building(rec,index):
     house=use=='house'
     # Elevate grade against sloped outskirts; foundations continue down so buildings don't float.
     corners=[H(*transform(x,y,rot,u,v)) for u in [-w/2,w/2] for v in [-d/2,d/2]]
+    P=PERSO.get(index)
+    if P:style='mur_'+P['wv']
     base=max(corners)+.14 if accessible else max(corners)+.11;bottom=min(corners)-.2
     shopfront=use in ('commerce','cafe','pharmacy','bakery','bank','post','civic','police','gendarmerie','hospital','school','market','theatre','hotel','community')
-    gh=4.4 if industrial else (3.5 if shopfront else 2.96);fh=2.96;ht=gh+(n-1)*fh
+    gh=4.4 if industrial else (3.5 if shopfront else 2.96);fh=2.96
+    kit=not special and not industrial and use not in ('church','theatre','courtyard') and n>=2;moderne=est_moderne(rec,n,kit)
+    if P and not moderne and not (accessible and n>1 and d>=10 and w>=10):gh+=P['rdc'];fh=P['etage']   # (escaliers : hauteurs d'origine)
+    ht=gh+(n-1)*fh
     val_bld.append({'name':rec['name'],'x':x,'y':y,'rot':rot,'w':w,'d':d,'z1':base+ht,'kind':'plan','door':list(transform(x,y,rot,0,-d/2-1.0))})
     rec['_z']=base
     b=Batch();c=Batch()
@@ -796,14 +802,13 @@ def building(rec,index):
     dcol=rr.choice(['facade_green','shutter_blue','shutter_red','wood','metal_dark','paint_white']) if dstyle in ('histo','house') else 'metal_dark'
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
     # Kit Poly Haven « Modular Urban Apartments » (CC0) : étages habillés de modules de façade photoréalistes de 3 m.
-    kit=not special and not industrial and use not in ('house','church','theatre','courtyard') and n>=2
-    moderne=est_moderne(rec,n,kit)
-    kp=(plan_moderne(rec,w,n,fh,rr) if moderne else kit_plan(w,n,fh,historic,rr)) if kit else None
+    kp=(plan_moderne(rec,w,n,fh,rr) if moderne else plan_perso(P,w,n,fh) if P else kit_plan(w,n,fh,historic,rr)) if kit else None
+    if moderne and P and kp['kind']!='bureau':kp['wv']=P['wv'] if P['wv'] not in ('sandstone','moellon') else kp['wv'];kp['fv']=P['fv'];style='mur_'+kp['wv']
     boutique=use in ('cafe','commerce') and not special;rec.pop('_fen',None);rec.pop('_metier',None)
     if accessible and not industrial and use not in ('church','theatre'):
         rec['_fen']=fenetres_rdc(rec,w,d,doorw_(use,industrial,special),boutique,historic or house or (kit and not shopfront))
         if boutique:rec['_metier']=_metier((SHOPS[index%len(SHOPS)] if use=='commerce' else CAFES[index%len(CAFES)])[0])
-    fen=rec.get('_fen');pied='beton_clair' if moderne else 'stone'
+    fen=rec.get('_fen');pied='beton_clair' if moderne else {'stone':'stone','mur':style,'moellon':'mur_moellon'}[P['pied']] if P else 'stone'
     if kit:wf='kit'
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
         # Real see-through glass only where a finished interior lies behind it; elsewhere a dark
@@ -825,7 +830,7 @@ def building(rec,index):
             _top=base-_j*_ri;bx(0,-d/2-.025-(_j-.5)*.3,(_top+_gd-.25)/2-base,doorw+.9,.3+.02,_top-_gd+.25,'stone',True)
             _mx,_my=transform(x,y,rot,0,-d/2-.025-(_j-.5)*.3);marches.append((rec['name'],round(_mx,3),round(_my,3),round(_gd-.25,3)))
     if stair:
-        limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp)
+        limit=multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp,pied)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
     elif accessible:
         for xx in [-w/2+.16,w/2-.16]:
@@ -1006,6 +1011,7 @@ def building(rec,index):
     roofkind=rr.random()
     ville=not special and not industrial and not house and use!='church' and (kit or district=='Centre-ville')
     if moderne:toit_moderne(b,bx,rr,w,d,ht,kp['kind'])
+    elif P:toit_perso(b,bx,rec,P,w,d,ht,base,rot)
     elif ville and (n<=5 or district=='Centre-ville') and not (use=='office' and district!='Centre-ville'):
         toit_ville(b,w,d,ht,roofmat if roofmat!='roof' else 'slate',(n>=3 and not south and roofkind<.42),rr,max(1,int(w/3.4)) if n>=2 and rr.random()<.8 else 0,'mur_'+kp['wv'] if kp else style)
     elif not historic and not industrial and not special and use in ('housing','commerce','cafe','office','pharmacy','bakery') and roofkind<.4:
@@ -1058,6 +1064,7 @@ def building(rec,index):
     if special:
         rec['_base']=base;landmark(b,c,bx,rec,index,w,d,n,ht,gh,fh,doorw,doorh,base)
     extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr)
+    if P:details_perso(b,bx,rec,P,kp,w,d,n,gh,fh,ht,base,rot,accessible,doorw,shopfront,stair)
     if use=='house' or (use=='housing' and rr.random()<.3):
         for side in (-1,1):
             for k in range(2):
@@ -1070,7 +1077,11 @@ def building(rec,index):
 exec(compile((ROOT/'rdc_moderne.py').read_text(),'rdc_moderne.py','exec'))
 exec(compile((ROOT/'landmarks.py').read_text(),'landmarks.py','exec'))
 exec(compile((ROOT/'countryside.py').read_text(),'countryside.py','exec'))
-for i,b in enumerate(plan['buildings']):building(b,i)
+exec(compile((ROOT/'personnalite.py').read_text(),'personnalite.py','exec'))
+for i,b in enumerate(plan['buildings']):
+    _k0=len(cat_windows);building(b,i)
+    if i in PERSO:signer_fenetres(PERSO[i],_k0)
+(OUT/'personnalites.json').write_text(json.dumps([{'nom':plan['buildings'][i]['name'],'x':plan['buildings'][i]['center'][0],'y':plan['buildings'][i]['center'][1],'n':plan['buildings'][i]['floors'],'sig':signature(P,plan['buildings'][i]['floors']),**{k:P[k] for k in ('wv','fv','fen','ryt','toit','luc')}} for i,P in PERSO.items()],ensure_ascii=False))
 # Add original tram shelter & café seating near actual historic streets using the plan's reusable assets.
 # Reuse safe planning positions from the actual outdoor props, avoid adding into any building/road.
 for p in plan['placements']:
@@ -1156,7 +1167,7 @@ for i,e in enumerate(entries):
         for frame,angle in [(1,a),(36,a+sign*math.pi/2)]:
             o.rotation_euler.z=angle;o.keyframe_insert(data_path='rotation_euler',frame=frame)
         doorlist.append(dict(entry=i,asset=key,hinge_m=list(o.location),closed_deg=math.degrees(a),delta_deg=90*sign))
-(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));(OUT/'kit.json').write_text(json.dumps(kit_items));exec(compile((ROOT/'validation_export.py').read_text(),'validation_export.py','exec'));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
+(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));_ko=len(kit_items);kit_items+=[dict(k,m='kj_'+k['m'][3:]) for k in kit_items if k['m'].startswith('km_') and Path(f"/tmp/kit/fr/kj_{k['m'][3:]}.fbx").exists()];(OUT/'kit.json').write_text(json.dumps(kit_items));exec(compile((ROOT/'validation_export.py').read_text(),'validation_export.py','exec'));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
 # Light model. Original geometry, actual renders. No source map recreation.
 world=bpy.data.worlds.new('Estuaire — ciel lumineux');scene.world=world;world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.83,1);world.node_tree.nodes['Background'].inputs[1].default_value=.55

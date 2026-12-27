@@ -13,13 +13,13 @@ PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'sous_bois','
  'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'ardoise','terracotta':'tuile_canal',
  'grass':'pelouse','soil':'pelouse','field':'prairie','m_chene':'brown_planks_08','m_granit_poli':'concrete_floor_02','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'pierre_lisse','beton_clair':'concrete_floor_02','ag_bois':'brown_planks_08','gravillon':'gravel_road','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
  'white':'enduit','facade_green':'enduit','police_blue':'enduit','poste_yellow':'enduit','fire_red':'enduit',
- 'mur_brick':'brick_wall_02','mur_sandstone':'tuffeau',**{'mur_'+w_:'enduit_'+w_ for w_ in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','stucco')}}
+ 'mur_brick':'brick_wall_02','mur_sandstone':'tuffeau','mur_moellon':'moellon','slate_b':'ardoise_mousse','slate_c':'ardoise_brune','terracotta_b':'tuile_vieille','terracotta_c':'tuile_rose',**{'mur_'+w_:'enduit_'+w_ for w_ in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','stucco','miel','abricot','saumon','lin','sable','vert_eau','bleu_pale','jaune','brique_rose','ardoise_claire','perle','mastic','vieux_rose')}}
 COLORTINT={'white','facade_green','police_blue','poste_yellow','fire_red','metal_dark','door_steel','quai_edge'}
 PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
 TINTED={'brick_dark'}|PLASTER
 (MAT/'ph').mkdir(exist_ok=True)
 GROUND={'riprap','mudflat','furrows','farmsoil','forest_floor','gravel_road','asphalt','paving','plaza_stone','promenade_stone','grass','field','soil','concrete','grey'}
-FACADE=PLASTER|{'white','facade_green','stone','brick','brick_dark','souche','bandeau','roof','slate','terracotta','quai_edge'}|{n_ for n_ in mats if n_.startswith('mur_')}
+FACADE=PLASTER|{'white','facade_green','stone','brick','brick_dark','souche','bandeau','roof','slate','slate_b','slate_c','terracotta','terracotta_b','terracotta_c','quai_edge'}|{n_ for n_ in mats if n_.startswith('mur_')}
 # Tissus et feuilles : lumière qui traverse la matière (foliage.shader, F_TRANSMISSIVE).
 TRANSLUCIDE=('m_toile_','toile_','flag_','canopy_white','leaf_light','m_vert_legume')
 # Large-scale wear/variation (mod2x, neutral grey 128): periodic low-frequency noise + stains, breaks visible tiling.

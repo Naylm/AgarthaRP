@@ -27,6 +27,7 @@ Règle du projet : seulement CC0, CC BY (crédité ici) ou MIT. Aucun asset à l
 - leafy_grass : https://polyhaven.com/a/leafy_grass
 - low_tide_rocks : https://polyhaven.com/a/low_tide_rocks
 - metal_plate : https://polyhaven.com/a/metal_plate
+- old_stone_wall : https://polyhaven.com/a/old_stone_wall
 - painted_metal_shutter : https://polyhaven.com/a/painted_metal_shutter
 - painted_plaster_wall : https://polyhaven.com/a/painted_plaster_wall
 - pavement_02 : https://polyhaven.com/a/pavement_02

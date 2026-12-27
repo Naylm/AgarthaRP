@@ -23,12 +23,13 @@ V = {'ardoise':       ('roof_slates_02',      (74, 81, 92),       .15),   # ardo
      'rustine':       ('asphalt_02',          (66, 66, 68),       .20),
      'pave_place':    ('cobblestone_large_01', (146, 138, 124),   .45)}
 # enduits de façade : mêmes couleurs que kit/kitpack.py
-_t = (Path(__file__).resolve().parent / 'kit/kitpack.py').read_text(); exec(_t[_t.index('WALLS={'):_t.index('FRAMES=')])
+_t = (Path(__file__).resolve().parent / 'kit/kitpack.py').read_text(); exec(_t[_t.index('WALLS={'):_t.index('FRAMES=')])   # (24 teintes)
 for w, c in WALLS.items():
     if isinstance(c, tuple): V['enduit_' + w] = ('painted_plaster_wall', c, .0)
 V['tuile_canal'] = ('clay_roof_tiles_02', (168, 112, 82), .45); V['bardage'] = ('brown_planks_08', (150, 116, 82), .4)
+V['moellon'] = ('old_stone_wall', (176, 162, 138), .45); V['tuile_vieille'] = ('clay_roof_tiles_02', (142, 100, 78), .45); V['tuile_rose'] = ('clay_roof_tiles_02', (186, 134, 106), .40); V['brique_unie'] = ('white_stucco', (166, 98, 74), .1); V['terre_cuite'] = ('white_stucco', (176, 112, 82), .1)
 # (atténuation des grandes taches, contraste restant, force du relief) : sans cela le motif se répète à vue d'oeil sur les façades
-LISSE = {'enduit': (1.0, .45, .30), 'ardoise': (.9, .8, .8), 'tuile_canal': (.8, .60, .8), 'pierre_lisse': (1.0, .6, .5), 'trottoir_gris': (.9, 1, 1), 'enrobe': (.8, 1, 1), 'pelouse': (.85, .8, 1), 'prairie': (.85, .8, 1), 'bardage': (.6, .8, .8)}
+LISSE = {'enduit': (1.0, .45, .30), 'ardoise': (.9, .8, .8), 'tuile_canal': (.8, .60, .8), 'tuile_vieille': (.8, .65, .8), 'tuile_rose': (.8, .60, .8), 'pierre_lisse': (1.0, .6, .5), 'trottoir_gris': (.9, 1, 1), 'enrobe': (.8, 1, 1), 'pelouse': (.85, .8, 1), 'prairie': (.85, .8, 1), 'bardage': (.6, .8, .8)}
 def flou(a, r):
     f = np.fft.fft2(a); y, x = np.meshgrid(np.fft.fftfreq(a.shape[0]), np.fft.fftfreq(a.shape[1]), indexing='ij'); return np.real(np.fft.ifft2(f * np.exp(-2 * (np.pi * r) ** 2 * (x * x + y * y)))).astype(np.float32)
 for n, (src, rgb, keep) in V.items():
@@ -55,5 +56,5 @@ def appareil(n, rangs, larg, joint, base, var, seed, ardoise=False):
             if ardoise: h[np.ix_(range(y0, y1), idx)] = np.linspace(0, 1, y1 - y0)[:, None] + g.normal(0, .10); h[np.ix_(range(y0, y1), idx[:joint])] = -.6; ton[np.ix_(range(y0, y1), idx[:joint])] *= .55; ton[np.ix_(range(max(y0, y1 - 3), y1), idx)] *= .62
             else: h[np.ix_(range(y0, y1), idx[:joint])] = 0; h[y0:y0 + joint][:, idx] = 0; ton[np.ix_(range(y0, y1), idx[:joint])] *= .86; ton[np.ix_(range(y0, y0 + joint), idx)] *= .86
     fin = bruit(N, 1.2, g, .018) + bruit(N, 9, g, .014); h2 = flou(h, 1.1) + fin * (1.2 if ardoise else 2.2); ecrire(n, ton * np.array(base) * (1 + fin)[..., None], h2, .62 + fin * 2 if ardoise else .86 + fin, 1.6 if ardoise else 1.1)
-appareil('tuffeau', 6, .56, 4, (221, 211, 187), .022, 5); appareil('ardoise', 18, .20, 2, (80, 87, 97), .075, 9, True)
+appareil('tuffeau', 6, .56, 4, (221, 211, 187), .022, 5); appareil('ardoise', 18, .20, 2, (80, 87, 97), .075, 9, True); appareil('ardoise_mousse', 18, .20, 2, (84, 91, 84), .085, 10, True); appareil('ardoise_brune', 16, .22, 2, (92, 88, 90), .095, 11, True)
 print('teintes', len(V) + 2)

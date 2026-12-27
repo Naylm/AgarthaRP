@@ -6,12 +6,17 @@ from PIL import Image
 import numpy as np
 # Enduits et pierres du pays nantais : (couleur moyenne) sur l'enduit neutre, ou nom d'une texture de pierre.
 WALLS={'cream':(222,211,188),'white':(229,226,217),'grey':(190,189,183),'ochre':(216,195,155),'rose':(214,192,176),'sage':(196,200,182),
-       'bluegrey':(192,198,201),'terra':(205,176,148),'brick':'brick_wall_02','sandstone':'tuffeau','stucco':(236,232,222)}
-FRAMES={'dark':((72,76,80),(224,222,214)),'white':((222,220,211),(228,226,219)),'green':((92,116,99),(226,224,216)),'wood':((126,88,58),(126,88,58)),'blue':((116,140,152),(226,225,220))}   # (volets et portes, menuiseries)
+       'bluegrey':(192,198,201),'terra':(205,176,148),'brick':'brick_wall_02','sandstone':'tuffeau','stucco':(236,232,222),
+       'miel':(224,190,132),'abricot':(226,180,142),'saumon':(212,160,140),'lin':(206,196,176),'sable':(214,200,164),'vert_eau':(180,196,184),'bleu_pale':(172,190,204),
+       'jaune':(234,212,150),'brique_rose':(190,132,108),'ardoise_claire':(158,166,172),'perle':(214,214,208),'mastic':(188,176,156),'vieux_rose':(204,170,164),'moellon':'moellon'}
+FRAMES={'dark':((72,76,80),(224,222,214)),'white':((222,220,211),(228,226,219)),'green':((92,116,99),(226,224,216)),'wood':((126,88,58),(126,88,58)),'blue':((116,140,152),(226,225,220)),   # (volets et portes, menuiseries)
+        'marine':((44,64,92),(228,226,219)),'bordeaux':((112,40,42),(226,222,212)),'olive':((112,116,76),(224,220,206)),'lavande':((134,132,164),(228,226,222)),'sapin':((36,68,54),(222,218,206)),
+        'taupe':((132,120,104),(226,222,212)),'turquoise':((70,134,138),(230,228,222)),'rouge':((158,54,42),(228,224,214)),'ocre':((186,140,74),(226,220,206)),'anthracite':((52,54,57),(58,60,63))}
+MACONNERIE=('kw_blank','kc_pier','kc_a_brique','kc_a_pilastre','kc_a_bois')
 def kit_model_name(it):
     m=it['m']
-    if m.startswith(('km_','kf_')) or m=='kw_blank':return f"{m}__{it['wv']}__{it['fv']}"
-    if m=='kc_pier':return f"{m}__{it['wv']}"
+    if m.startswith('km_') or m=='kw_blank':return f"{m}__{it['wv']}"          # maçonnerie : seule la teinte du mur compte
+    if m.startswith(('kj_','kf_')):return f"{m}__cream__{it['fv']}"               # menuiseries : seule la couleur des volets compte
     return m
 def _recolor(src,dst,rgb,scale=1.0):
     a=np.asarray(Image.open(src).convert('RGB')).astype(np.float32)
@@ -92,19 +97,24 @@ def kitpack(OUT,SCALE=39.37,items=()):
         Image.new('RGB',(4,4),rgb).save(KT/f'{n}_color.png')
         (KT/f'{n}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{K}{n}_color.png"',
             '\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((rough,)*3),'\t"g_flMetalness"\t\t"%.6f"'%metal,'\t"g_bFogEnabled"\t\t"1"','}'])+'\n')
+    def feuillage(n,rgb):
+        # feuilles et pétales : la lumière traverse, visibles des deux côtés
+        Image.new('RGB',(4,4),rgb).save(KT/f'{n}_color.png')
+        (KT/f'{n}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/foliage.shader"','\t"F_TRANSMISSIVE"\t\t"1"','\t"F_RENDER_BACKFACES"\t\t"1"',f'\t"TextureColor"\t\t"{K}{n}_color.png"',
+            f'\t"TextureTransmissiveColor"\t\t"{K}{n}_color.png"','\t"TextureRoughness"\t\t"[0.750000 0.750000 0.750000 0.000000]"','\t"NormalVariation"\t\t"0.000"','}'])+'\n')
     def voilage():
         # rideaux : la lumière traverse le tissu
         Image.new('RGB',(4,4),(226,222,212)).save(KT/'fr_rideau_color.png')
         (KT/'fr_rideau.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/foliage.shader"','\t"F_TRANSMISSIVE"\t\t"1"','\t"F_RENDER_BACKFACES"\t\t"1"',f'\t"TextureColor"\t\t"{K}fr_rideau_color.png"',
             f'\t"TextureTransmissiveColor"\t\t"{K}fr_rideau_color.png"','\t"TextureRoughness"\t\t"[0.950000 0.950000 0.950000 0.000000]"','\t"NormalVariation"\t\t"0.000"','}'])+'\n')
     for f,(volet,men) in FRAMES.items():uni(f'fr_volet_{f}',volet,.62);uni(f'fr_menuiserie_{f}',men,.42)
-    uni('fr_fer',(34,36,38),.45,.3);voilage();uni('fr_zinc',(142,148,152),.38,.7);uni('fr_alu',(66,69,73),.4,.3);uni('fr_store',(214,212,204),.7);_vmat(KT/'fr_beton.vmat',*tex('concrete_floor_02'));_vmat(KT/'fr_bois.vmat',*tex('bardage'))
+    uni('fr_fer',(34,36,38),.45,.3);voilage();uni('fr_zinc',(142,148,152),.38,.7);uni('fr_alu',(66,69,73),.4,.3);uni('fr_store',(214,212,204),.7);_vmat(KT/'fr_beton.vmat',*tex('concrete_floor_02'));_vmat(KT/'fr_bois.vmat',*tex('bardage'));_vmat(KT/'fr_brique.vmat',*tex('brique_unie'));_vmat(KT/'fr_tuile.vmat',*tex('terre_cuite'));feuillage('fr_feuille',(74,98,44));feuillage('fr_fleur',(168,120,176))
     Image.new('RGB',(4,4),(52,62,68)).save(KT/'kit_glass_color.png');Image.new('RGB',(4,4),(96,96,96)).save(KT/'kit_glass_trans.png')
     (KT/'kit_glass.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',
         '\t"TextureColor"\t\t"materials/estuaire/kit/kit_glass_color.png"','\t"TextureTranslucency"\t\t"materials/estuaire/kit/kit_glass_trans.png"',
         '\t"g_flOpacityScale"\t\t"0.600000"','\t"TextureRoughness"\t\t"[0.050000 0.050000 0.050000 0.000000]"','\t"g_flMetalness"\t\t"0.300000"','}'])+'\n')
     def remaps(w,f):
-        mp={'mur':f'kit_wall_{w}','pierre':'fr_pierre','menuiserie':f'fr_menuiserie_{f}','volet':f'fr_volet_{f}','fer':'fr_fer','verre':'kit_glass','rideau':'fr_rideau','zinc':'fr_zinc','alu':'fr_alu','store':'fr_store','beton':'fr_beton','bois':'fr_bois'}
+        mp={'mur':f'kit_wall_{w}','pierre':'fr_pierre','menuiserie':f'fr_menuiserie_{f}','volet':f'fr_volet_{f}','fer':'fr_fer','verre':'kit_glass','rideau':'fr_rideau','zinc':'fr_zinc','alu':'fr_alu','store':'fr_store','beton':'fr_beton','bois':'fr_bois','brique':'fr_brique','tuile':'fr_tuile','feuille':'fr_feuille','fleur':'fr_fleur'}
         return ''.join(f'\t\t\t\t\t\t\t{{\n\t\t\t\t\t\t\t\tfrom = "fr_{a}.vmat"\n\t\t\t\t\t\t\t\tto = "materials/estuaire/kit/{b}.vmat"\n\t\t\t\t\t\t\t}},\n' for a,b in mp.items())
     for f in glob.glob('/tmp/kit/fr/*.fbx'):shutil.copy(f,KM/Path(f).name)
     done=set()

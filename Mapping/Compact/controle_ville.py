@@ -128,6 +128,15 @@ FB = U(F)
 for o, f in zip(O, FO):
     if o['m'].startswith(('lanterne', 'pots', 'banc_pierre', 'puits', 'potager', 'cabanon', 'corde', 'table', 'kiosque', 'aire', 'petanque', 'bus', 'borne', 'etal', 'lavoir', 'monument', 'fontaine', 'terrasse_parasol')): continue
     if f.distance(FB) < 1.38 and f.distance(troad.union(S['water'])) < 1.38: err['passage piéton inférieur à 1,40 m'].append((o['m'], round(o['x']), round(o['y'])))
+# ressemblances entre maisons (personnalite.py) : aucune jumelle dans la ville, aucune voisine avec le même mur et les mêmes fenêtres
+import math as _m
+_P = json.load(open(G / 'personnalites.json')) if 'G' in globals() else json.load(open('generated/personnalites.json')); _vu = {}
+for q in _P: _vu.setdefault(q['sig'], []).append(q['nom'])
+for v in _vu.values():
+    if len(v) > 1: err['maisons jumelles'].append(v) if hasattr(err, 'default_factory') else err.setdefault('maisons jumelles', []).append(v)
+for i, a_ in enumerate(_P):
+    for b_ in _P[i + 1:]:
+        if a_['wv'] == b_['wv'] and a_['fen'] == b_['fen'] and _m.dist((a_['x'], a_['y']), (b_['x'], b_['y'])) < 30: err['voisines trop semblables'].append((a_['nom'], b_['nom'])) if hasattr(err, 'default_factory') else err.setdefault('voisines trop semblables', []).append((a_['nom'], b_['nom']))
 print(json.dumps({'bâtiments': len(B), 'objets originaux': len(O), 'décor': len(dr), 'erreurs': {k: len(x) for k, x in err.items()}}, ensure_ascii=False))
 for k, x in err.items(): print(' -', k, len(x), x[:6])
 (G / 'controle.json').write_text(json.dumps(err, ensure_ascii=False, indent=1)); sys.exit(1 if err else 0)

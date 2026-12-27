@@ -184,6 +184,7 @@ def plan_moderne(rec, w, n, fh, rr):
 
 def trous_etage(kp, w, face, level, n, z0):
     """Ouvertures réelles d'un étage habillé : (centre, largeur, bas, haut)."""
+    if kp.get('P'): return trous_perso(kp, w, face, level, z0)
     if not kp.get('mod'):
         a, h = (.88, 2.32) if level == n - 1 and n >= 4 else (.64, 2.46)
         return [(c, wd, z0 + a, z0 + h) for c, wd in kit_holes(kp, w, face, level)]
