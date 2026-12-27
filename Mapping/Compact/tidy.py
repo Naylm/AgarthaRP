@@ -157,7 +157,7 @@ for s_ in plan['surfaces'].values():
         x, y = sum(p[0] for p in t) / 3, sum(p[1] for p in t) / 3
         dist, q, (ux, uy) = _edge(x, y)
         if not .8 < dist < 6: continue
-        if _add('lit_bollard_base', q.x + ux * .9, q.y + uy * .9, 0, .9, .3): added['bornes lumineuses'] += 1
+        # (lit_bollard_base n'est qu'un cadre noir vide dans le jeu : non posé)
     # Horodateurs à l'entrée des parkings.
     for t in s_.get('parking', []):
         if _krng.random() > .02: continue

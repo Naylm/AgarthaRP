@@ -473,8 +473,8 @@ def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
             b.add(q,cx,cy,ht+3.0,a-math.pi/2)
         for side in (-1,1):flag(bx,side*(doorw/2+2.2),front-2.2,0)
         for k in range(3):bx(0,front-.9-k*.4,-.02-k*.0,doorw+4-k*.6,.4+k*.0,.18*(3-k),'stone',True)
-        sign(rec,'MAIRIE',0,front-1.05,ht-1.2,1.1)
-        sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.35,doorh+1.05,.32)
+        sign(rec,'MAIRIE',0,front-1.05,ht-1.2,1.1,'metal_dark')
+        sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.35,doorh+1.05,.32,'metal_dark')
     elif use in ('police','gendarmerie'):
         col='police_blue'
         bx(0,front-.06,gh+.25,w+.06,.12,.55,col)
@@ -489,7 +489,7 @@ def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
         sign(rec,'URGENCES',0,front-5.15,3.0,.55,'flag_red')
     elif use=='school':
         sign(rec,'ÉCOLE PRIMAIRE',0,front-.2,ht-1,.9)
-        sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.2,doorh+.6,.3)
+        sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.2,doorh+.6,.3,'metal_dark')
         flag(bx,w/2+1,front-1,0)
     elif use=='post':
         bx(0,front-.08,doorh+.75,w*.7,.1,.7,'paint_yellow');sign(rec,'BUREAU DE POSTE',0,front-.2,doorh+.75,.42,'sign_blue')
@@ -829,7 +829,7 @@ def building(rec,index):
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
     elif accessible:
         for xx in [-w/2+.16,w/2-.16]:
-            if kit:bx(xx,0,gh/2,.32,d,gh,pied,True);bx(xx,0,(gh+ht)/2,.32,d,ht-gh,style,True)
+            if kit:bx(xx,0,gh/2,.32,d,gh,style,True);bx(xx,0,(gh+ht)/2,.32,d,ht-gh,style,True)
             else:bx(xx,0,ht/2,.32,d,ht,style,True)
         if kit:
             # étages en retrait de 30 cm : place pour l'embrasure des fenêtres du kit posées au nu de la façade

@@ -32,6 +32,12 @@ public static class EstuaireValidator
 	[EditorEvent.Frame]
 	public static void Poll()
 	{
+		if ( views.Count > 0 )
+		{
+			try { CaptureStep( Project.Current?.GetRootPath() ); }
+			catch ( Exception e ) { views.Clear(); Log.Warning( $"Captures Estuaire : {e.Message}" ); }
+			return;
+		}
 		if ( ++frame % 120 != 0 ) return;
 		try
 		{
@@ -44,7 +50,7 @@ public static class EstuaireValidator
 			if ( lines.Length > 0 && lines[0].StartsWith( "probe" ) ) Probe( root, lines.Skip( 1 ).ToArray() );
 			else if ( lines.Length > 0 && lines[0].StartsWith( "reload" ) ) Reload( root );
 			else if ( lines.Length > 0 && lines[0].StartsWith( "bounds" ) ) Bounds( root );
-			else if ( lines.Length > 0 && lines[0].StartsWith( "capture" ) ) Capture( root, lines.Skip( 1 ).ToArray() );
+			else if ( lines.Length > 0 && lines[0].StartsWith( "capture" ) ) Capture( lines.Skip( 1 ).ToArray() );
 			else Run();
 		}
 		catch ( Exception e ) { Log.Warning( $"Validateur Estuaire : {e.Message}" ); }
@@ -190,51 +196,70 @@ public static class EstuaireValidator
 		File.WriteAllText( Path.Combine( root, "estuaire_probe.txt" ), sb.ToString() );
 	}
 
+	// ---------- captures ----------
+	static readonly Queue<string[]> views = new();
+	static StringBuilder shotLog;
+	static GameObject shotGo;
+	static Bitmap shotBmp;
+	static int shotStep;
+
 	/// <summary>
 	/// Captures de contrôle rendues par le moteur, sans toucher à l'écran. Une ligne par vue :
-	/// nom x y z cx cy cz [champ] [heure] (plan, en mètres ; z et cz au-dessus du niveau 0). Fichiers : estuaire_captures/nom.png.
+	/// nom x y z cx cy cz [champ] [heure] (plan, en mètres). Fichiers : estuaire_captures/nom.png.
+	/// Chaque vue s'étale sur plusieurs images : les lumières, l'occlusion et l'exposition ont le temps de se stabiliser.
 	/// </summary>
-	static void Capture( string root, string[] views )
+	static void Capture( string[] lines )
+	{
+		foreach ( var l in lines )
+		{
+			var a = l.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
+			if ( a.Length >= 7 ) views.Enqueue( a );
+		}
+		shotLog = new StringBuilder();
+		shotStep = 0;
+	}
+
+	static void CaptureStep( string root )
 	{
 		var scene = SceneEditorSession.Active?.Scene;
 		var anchor = scene?.GetAllObjects( true ).FirstOrDefault( g => g.Name.StartsWith( "Ancrage Estuaire" ) );
-		if ( anchor is null ) return;
-		var dir = Path.Combine( root, "estuaire_captures" );
-		Directory.CreateDirectory( dir );
-		var log = new StringBuilder();
-		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		if ( anchor is null ) { views.Clear(); return; }
 		var cycle = scene.GetAllComponents<EstuaireDayNight>().FirstOrDefault();
+		var a = views.Peek();
+		float F( int i ) => float.Parse( a[i], System.Globalization.CultureInfo.InvariantCulture );
 		using ( scene.Push() )
 		{
-			var go = new GameObject( true, "Caméra de contrôle" ) { Flags = GameObjectFlags.NotSaved | GameObjectFlags.Hidden };
-			try
+			if ( !shotGo.IsValid() )
 			{
-				var cam = go.AddComponent<CameraComponent>();
-				cam.IsMainCamera = false; cam.ZNear = 4; cam.ZFar = 150000; cam.EnablePostProcessing = true;
-				go.AddComponent<AmbientOcclusion>().Radius = 96;
-				go.AddComponent<Tonemapping>();
-				foreach ( var l in views )
-				{
-					var a = l.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
-					if ( a.Length < 7 ) continue;
-					float F( int i ) => float.Parse( a[i], inv );
-					var from = anchor.WorldTransform.PointToWorld( new Vector3( F( 1 ), F( 2 ), F( 3 ) ) * U );
-					var to = anchor.WorldTransform.PointToWorld( new Vector3( F( 4 ), F( 5 ), F( 6 ) ) * U );
-					cam.FieldOfView = a.Length > 7 ? F( 7 ) : 70;
-					if ( cycle is not null ) cycle.Apply( a.Length > 8 ? F( 8 ) : 11 );
-					go.WorldPosition = from;
-					go.WorldRotation = Rotation.LookAt( to - from );
-					var bmp = new Bitmap( 1600, 900 );
-					// plusieurs rendus : l'occlusion, les réflexions et l'exposition s'accumulent d'une image à l'autre
-					for ( int k = 0; k < 6; k++ ) cam.RenderToBitmap( bmp );
-					File.WriteAllBytes( Path.Combine( dir, a[0] + ".png" ), bmp.ToPng() );
-					log.AppendLine( $"{a[0]} ok" );
-				}
+				shotGo = new GameObject( true, "Caméra de contrôle" ) { Flags = GameObjectFlags.NotSaved | GameObjectFlags.Hidden };
+				var c = shotGo.AddComponent<CameraComponent>();
+				c.IsMainCamera = false; c.ZNear = 4; c.ZFar = 150000; c.EnablePostProcessing = true;
+				shotGo.AddComponent<AmbientOcclusion>().Radius = 96;
+				shotGo.AddComponent<Tonemapping>();
+				shotBmp = new Bitmap( 1600, 900 );
 			}
-			catch ( Exception e ) { log.AppendLine( $"erreur : {e}" ); }
-			finally { go.Destroy(); if ( cycle is not null ) cycle.Apply( 10 ); }
+			var cam = shotGo.GetComponent<CameraComponent>();
+			if ( shotStep == 0 )
+			{
+				var from = anchor.WorldTransform.PointToWorld( new Vector3( F( 1 ), F( 2 ), F( 3 ) ) * U );
+				var to = anchor.WorldTransform.PointToWorld( new Vector3( F( 4 ), F( 5 ), F( 6 ) ) * U );
+				cam.FieldOfView = a.Length > 7 ? F( 7 ) : 70;
+				shotGo.WorldPosition = from;
+				shotGo.WorldRotation = Rotation.LookAt( to - from );
+				cycle?.Apply( a.Length > 8 ? F( 8 ) : 11 );
+			}
+			if ( ++shotStep > 6 ) cam.RenderToBitmap( shotBmp );
+			if ( shotStep < 30 ) return;
+			var dir = Path.Combine( root, "estuaire_captures" );
+			Directory.CreateDirectory( dir );
+			File.WriteAllBytes( Path.Combine( dir, a[0] + ".png" ), shotBmp.ToPng() );
+			shotLog.AppendLine( $"{a[0]} ok" );
+			views.Dequeue(); shotStep = 0;
+			if ( views.Count > 0 ) return;
+			shotGo.Destroy(); shotGo = null;
+			cycle?.Apply( 10 );
+			File.WriteAllText( Path.Combine( root, "estuaire_captures.txt" ), shotLog.ToString() );
 		}
-		File.WriteAllText( Path.Combine( root, "estuaire_captures.txt" ), log.ToString() );
 	}
 
 	public static void Run()

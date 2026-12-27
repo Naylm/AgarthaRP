@@ -26,7 +26,8 @@ def particules(nom,pos,emetteur,vie,taille,vitesse,teinte,force,maxi,feather=20,
 def effets_scene(objs,cam):
     for o in objs:
         for c in o.get('Components',[]):
-            if c['__type']=='Sandbox.DirectionalLight':c.update(ShadowHardness=0,ShadowCascadeCount=4,ShadowCascadeSplitRatio=.91,ContactShadows=True,FogMode='Enabled',FogStrength=1,LightColor='1,0.955,0.88,1')
+            if c['__type']=='Sandbox.DirectionalLight':c.update(ShadowHardness=0,ShadowCascadeCount=4,ShadowCascadeSplitRatio=.91,ContactShadows=True,FogMode='Enabled',FogStrength=1,LightColor='2.3,2.17,1.97,1',SkyColor='0.16,0.20,0.26,1')
+            if c['__type']=='Sandbox.AmbientLight':c['Color']='0.09,0.095,0.105,1'
             if c['__type']=='Sandbox.SkyBox2D':c.update(SkyMaterial='materials/estuaire/ciel/ciel_jour.vmat',SkyIndirectLighting=True)
     cam['Components']+=[
         {"__type":"Sandbox.AmbientOcclusion","__guid":G(),"__version":1,"DenoiseMode":"Temporal","FalloffRange":.6,"Intensity":1,"Quality":"Medium","Radius":96,"ThinCompensation":5},
@@ -38,8 +39,8 @@ def effets_scene(objs,cam):
     objs.append(_go('Eau du fleuve',f'0,0,{-1.0*_M:.2f}',[{"__type":"Sandbox.WaterBody","__guid":G(),"Size":f"{3600*_M:.0f},{3600*_M:.0f}","Depth":round(2.15*_M,1),"Ocean":False,"Material":"materials/estuaire/eau/fleuve.vmat",
         "Reflections":"Planar","ReflectionEnvironment":"Sky","Refraction":True,"Waves":True,"WaveHeight":2.5,"WaveLength":220,"WaveSpeed":.6,"Effects":True,"Underwater":True}],'water'))
     # Brume légère qui accroche la lumière, plus dense au ras du sol et du fleuve
-    objs.append(_go('Brume volumétrique','0,0,0',[{"__type":"Sandbox.VolumetricFogVolume","__guid":G(),"Bounds":_boite(1700,1700,-4,45),"Color":"1,0.98,0.95,1","FalloffExponent":.5,"Strength":.06},
-        {"__type":"Sandbox.CubemapFog","__guid":G(),"Blur":.35,"StartDistance":round(180*_M),"EndDistance":round(1900*_M),"FalloffExponent":1.6,"HeightExponent":2,"HeightStart":round(120*_M),"HeightWidth":round(160*_M),"Sky":"materials/estuaire/ciel/ciel_jour.vmat","Tint":"1,1,1,1"}]))
+    objs.append(_go('Brume volumétrique','0,0,0',[{"__type":"Sandbox.VolumetricFogVolume","__guid":G(),"Bounds":_boite(1700,1700,-4,45),"Color":"1,0.98,0.95,1","FalloffExponent":.5,"Strength":.018},
+        {"__type":"Sandbox.CubemapFog","__guid":G(),"Blur":.35,"StartDistance":round(350*_M),"EndDistance":round(1900*_M),"FalloffExponent":2.2,"HeightExponent":2,"HeightStart":round(120*_M),"HeightWidth":round(160*_M),"Sky":"materials/estuaire/ciel/ciel_jour.vmat","Tint":"1,1,1,1"}]))
     # Sondes de réflexion : une par case de 330 m sur la ville, calculées une seule fois au chargement
     sondes=[]
     for ix in (-1,0,1):

@@ -41,6 +41,7 @@ def vmat(name,info):
         k=info.get('k',0);tc=info.get('tint') or c
         if name in TINTED and k:tint=[min(1,((1-k)+k*x)**(1/1.4)) for x in tc]
         elif name=='brick_dark':tint=[.55,.45,.42]
+        elif name=='slate':tint=[.62,.64,.70]   # l'ardoise paraissait presque blanche au soleil dans le jeu
         elif name in COLORTINT:tint=[min(1,x**(1/1.6)) for x in c]
         else:tint=[1,1,1]
         L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',
@@ -360,7 +361,7 @@ for o in objs:
     if o['Name']=='Sun':o['Components'][0]['SkyColor']="0.45,0.55,0.65,1"
 effets_scene(objs,cam)
 objs.append({"__guid":G(),"Flags":0,"Name":"Cycle jour/nuit","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,
-  "Components":[{"__type":"EstuaireDayNight","__guid":G(),"DayLengthMinutes":48,"StartHour":10,"Running":True,"Hour":10,"SkyYawOffset":0,"DaySky":"materials/estuaire/ciel/ciel_jour.vmat","DuskSky":"materials/estuaire/ciel/ciel_couchant.vmat","NightSky":"materials/estuaire/ciel/ciel_nuit.vmat"}],"Children":[]})
+  "Components":[{"__type":"EstuaireDayNight","__guid":G(),"DayLengthMinutes":48,"StartHour":10,"Running":True,"Hour":10,"SkyYawOffset":36,"DaySky":"materials/estuaire/ciel/ciel_jour.vmat","DuskSky":"materials/estuaire/ciel/ciel_couchant.vmat","NightSky":"materials/estuaire/ciel/ciel_nuit.vmat"}],"Children":[]})
 # Everything placed from plan coordinates goes under one anchor that re-aligns itself on the imported sector geometry.
 _top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP','Cycle jour/nuit','Eau du fleuve','Brume volumétrique') or o['Name'].startswith(('Estuaire R','Estuaire C')) or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
 _sb=json.load(open(SRC/'manifest.json'))['sector_bounds'];_ref='R11' if 'R11' in _sb else sorted(_sb)[0];_b=_sb[_ref]

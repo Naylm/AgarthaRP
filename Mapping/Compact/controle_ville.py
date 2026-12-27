@@ -88,6 +88,9 @@ for m in MU:
     if any(F[j].intersection(g).area > .06 for j in T.query(g)): err['mur dans un bâtiment'].append(c)
     if any(FO[j].intersects(g) for j in TO.query(g)): err['mur contre un objet'].append(c)
     if len(TD.query(m.buffer(.5), predicate='intersects')): err['mur devant une porte'].append(c)
+_mu = U(MU)
+for d in dr:
+    if d['kind'].startswith(('summer_flowers', 'grass_clump', 'tallgrass', 'leaves_')) and _mu.contains(Point(d['x'], d['y'])): err['plante dans un mur'].append((d['kind'], round(d['x'], 1), round(d['y'], 1)))
 # décor du catalogue contre le mobilier original
 R = {'vista_car': (2.3, .95), 'vista_pickup': (2.6, 1.0)}; SOL = ('street_lamp', 'tree_', 'oak_tree', 'plantpot', 'eurorp_bollard', 'metal_wheely', 'street_cabinet')
 for d in dr:

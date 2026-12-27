@@ -247,7 +247,10 @@ print('USURE', _nr, flush=True)
 # Calage du décor sur le sol réel : ce qui a été posé à l'altitude théorique (relief ignoré) rejoint le sol ;
 # un objet du centre sans sol dessous est retiré.
 _mural = ('gdfrsign', 'old_window', 'azka_traffic_light', 'windowframe', 'doorframe', 'wooden_door_frame', 'wall_', 'train_', 'nvbistro'); _cal = Counter(); _garde = []
+_VEG = ('summer_flowers', 'grass_clump', 'tallgrass', 'leaves_'); _mz = _shp_.union_all([m.buffer(.12) for m in murs]); _shp_.prepare(_mz)
 for d_ in dressing:
+    if d_['kind'].startswith(_VEG) and _shp_.intersects_xy(_mz, d_['x'], d_['y']): _cal['plante dans un mur'] += 1; continue
+    if d_['kind'].startswith('tree_'): d_['x'] += .07; d_['y'] += .04   # jamais pile sur l'arête de deux triangles
     g_ = sol(d_['x'], d_['y'])
     if d_['kind'].startswith(_mural): _garde.append(d_); continue
     if g_ is None:
