@@ -6,7 +6,7 @@ from PIL import Image
 import numpy as np
 # Enduits et pierres du pays nantais : (couleur moyenne) sur l'enduit neutre, ou nom d'une texture de pierre.
 WALLS={'cream':(222,211,188),'white':(229,226,217),'grey':(190,189,183),'ochre':(216,195,155),'rose':(214,192,176),'sage':(196,200,182),
-       'bluegrey':(192,198,201),'terra':(205,176,148),'brick':'brick_wall_02','sandstone':'white_sandstone_blocks_02','stucco':(236,232,222)}
+       'bluegrey':(192,198,201),'terra':(205,176,148),'brick':'brick_wall_02','sandstone':'tuffeau','stucco':(236,232,222)}
 FRAMES={'dark':((72,76,80),(224,222,214)),'white':((222,220,211),(228,226,219)),'green':((92,116,99),(226,224,216)),'wood':((126,88,58),(126,88,58)),'blue':((116,140,152),(226,225,220))}   # (volets et portes, menuiseries)
 def kit_model_name(it):
     m=it['m']
@@ -18,10 +18,12 @@ def _recolor(src,dst,rgb,scale=1.0):
     L=a@np.array([.299,.587,.114],np.float32);L/=L.mean()
     out=np.clip(L[...,None]*np.array(rgb,np.float32)*scale,0,255).astype(np.uint8)
     Image.fromarray(out).save(dst,quality=90)
-def _vmat(path,col,nrm,rgh,scale=1.0,metal=0.0):
+def _vmat(path,col,nrm,rgh,ao=None,scale=1.0,metal=0.0):
     L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{col}"',f'\t"TextureNormal"\t\t"{nrm}"',
        f'\t"TextureRoughness"\t\t"{rgh}"','\t"g_flModelTintAmount"\t\t"0.000000"','\t"g_flMetalness"\t\t"%.6f"'%metal,'\t"g_bFogEnabled"\t\t"1"',
-       '\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[%.3f %.3f]"'%(scale,scale),'}']
+       '\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[%.3f %.3f]"'%(scale,scale),
+       '\t"F_DETAIL_TEXTURE"\t\t"1"','\t"TextureDetail"\t\t"materials/estuaire/ph/ground_variation_detail.png"','\t"g_flDetailBlendFactor"\t\t"0.700"','\t"g_vDetailTexCoordScale"\t\t"[0.071 0.071]"',
+       *([f'\t"TextureAmbientOcclusion"\t\t"{ao}"'] if ao else []),'}']
     Path(path).write_text('\n'.join(L)+'\n')
 VM='''<!-- kv3 encoding:text:version{{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d}} format:modeldoc29:version{{3cec427c-1b0e-4d48-a90a-0436f33a6041}} -->
 {{
@@ -82,21 +84,27 @@ def kitpack(OUT,SCALE=39.37,items=()):
         for suf in ('normal','rough'):shutil.copy(f'{C}{slug}_{suf}.jpg',KT/f'{slug}_{suf}.jpg')
         o=KT/f'{dst or slug}_color.jpg'
         if not o.exists():_recolor(f'{C}{slug}_color.jpg',o,rgb) if rgb else shutil.copy(f'{C}{slug}_color.jpg',o)
-        return K+o.name,K+f'{slug}_normal.jpg',K+f'{slug}_rough.jpg'
-    for w,v in WALLS.items():_vmat(KT/f'kit_wall_{w}.vmat',*tex(f'enduit_{w}' if isinstance(v,tuple) else v),1.0 if isinstance(v,tuple) else 1.3)
+        ao=os.path.exists(f'{C}{slug}_ao.jpg') and shutil.copy(f'{C}{slug}_ao.jpg',KT/f'{slug}_ao.jpg')
+        return K+o.name,K+f'{slug}_normal.jpg',K+f'{slug}_rough.jpg',(K+f'{slug}_ao.jpg' if ao else None)
+    for w,v in WALLS.items():_vmat(KT/f'kit_wall_{w}.vmat',*tex(f'enduit_{w}' if isinstance(v,tuple) else v),1.3 if w=='brick' else 1.0)
     _vmat(KT/'fr_pierre.vmat',*tex('pierre_lisse'))
     def uni(n,rgb,rough,metal=0.0):
         Image.new('RGB',(4,4),rgb).save(KT/f'{n}_color.png')
         (KT/f'{n}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{K}{n}_color.png"',
             '\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((rough,)*3),'\t"g_flMetalness"\t\t"%.6f"'%metal,'\t"g_bFogEnabled"\t\t"1"','}'])+'\n')
+    def voilage():
+        # rideaux : la lumière traverse le tissu
+        Image.new('RGB',(4,4),(226,222,212)).save(KT/'fr_rideau_color.png')
+        (KT/'fr_rideau.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/foliage.shader"','\t"F_TRANSMISSIVE"\t\t"1"','\t"F_RENDER_BACKFACES"\t\t"1"',f'\t"TextureColor"\t\t"{K}fr_rideau_color.png"',
+            f'\t"TextureTransmissiveColor"\t\t"{K}fr_rideau_color.png"','\t"TextureRoughness"\t\t"[0.950000 0.950000 0.950000 0.000000]"','\t"NormalVariation"\t\t"0.000"','}'])+'\n')
     for f,(volet,men) in FRAMES.items():uni(f'fr_volet_{f}',volet,.62);uni(f'fr_menuiserie_{f}',men,.42)
-    uni('fr_fer',(34,36,38),.45,.3);uni('fr_rideau',(226,222,212),.95);uni('fr_zinc',(142,148,152),.38,.7)
+    uni('fr_fer',(34,36,38),.45,.3);voilage();uni('fr_zinc',(142,148,152),.38,.7);uni('fr_alu',(66,69,73),.4,.3);uni('fr_store',(214,212,204),.7);_vmat(KT/'fr_beton.vmat',*tex('concrete_floor_02'));_vmat(KT/'fr_bois.vmat',*tex('bardage'))
     Image.new('RGB',(4,4),(52,62,68)).save(KT/'kit_glass_color.png');Image.new('RGB',(4,4),(96,96,96)).save(KT/'kit_glass_trans.png')
     (KT/'kit_glass.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',
         '\t"TextureColor"\t\t"materials/estuaire/kit/kit_glass_color.png"','\t"TextureTranslucency"\t\t"materials/estuaire/kit/kit_glass_trans.png"',
         '\t"g_flOpacityScale"\t\t"0.600000"','\t"TextureRoughness"\t\t"[0.050000 0.050000 0.050000 0.000000]"','\t"g_flMetalness"\t\t"0.300000"','}'])+'\n')
     def remaps(w,f):
-        mp={'mur':f'kit_wall_{w}','pierre':'fr_pierre','menuiserie':f'fr_menuiserie_{f}','volet':f'fr_volet_{f}','fer':'fr_fer','verre':'kit_glass','rideau':'fr_rideau','zinc':'fr_zinc'}
+        mp={'mur':f'kit_wall_{w}','pierre':'fr_pierre','menuiserie':f'fr_menuiserie_{f}','volet':f'fr_volet_{f}','fer':'fr_fer','verre':'kit_glass','rideau':'fr_rideau','zinc':'fr_zinc','alu':'fr_alu','store':'fr_store','beton':'fr_beton','bois':'fr_bois'}
         return ''.join(f'\t\t\t\t\t\t\t{{\n\t\t\t\t\t\t\t\tfrom = "fr_{a}.vmat"\n\t\t\t\t\t\t\t\tto = "materials/estuaire/kit/{b}.vmat"\n\t\t\t\t\t\t\t}},\n' for a,b in mp.items())
     for f in glob.glob('/tmp/kit/fr/*.fbx'):shutil.copy(f,KM/Path(f).name)
     done=set()

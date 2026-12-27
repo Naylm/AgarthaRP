@@ -35,6 +35,29 @@ V_DOOR = _VUn([_ML([(e['door'][0], e['door'][1]), (e['door'][0] + math.sin(e['an
 _VERT = _VUn([V_GREEN, V_WALK]).buffer(.05)
 for g in (_VERT, V_ROAD, V_WALK, V_BLD, V_BAD, V_DOOR): _shp_.prepare(g)
 
+# Rien devant les entrées : lampadaires et arbres plantés dans l'axe d'une porte glissent le long de la rue.
+_ent = [(b_['door'][0], b_['door'][1], b_['rot'], 3.6 if b_['w'] > 17 else 1.9) for b_ in val_bld if 'door' in b_]
+_et = _VT([_VPt(e[0], e[1]) for e in _ent]); _dep = Counter(); _ote = set()
+def _devant(x, y, marge=0):
+    for j in _et.query(_VPt(x, y).buffer(7.5)):
+        ex, ey, r_, l_ = _ent[j]; u = (x - ex) * math.cos(r_) + (y - ey) * math.sin(r_); v = -(x - ex) * math.sin(r_) + (y - ey) * math.cos(r_)
+        if abs(u) < l_ - marge and (-5.5 if l_ > 2 else -4.0) < v < .9: return r_
+    return None
+_poses = _VT([_VPt(d_['x'], d_['y']) for d_ in dressing]); _bv_, _tv_ = V_BLD.buffer(.35), V_BLD.buffer(3.0)
+for i_, d_ in enumerate(dressing):
+    tr_ = _is_tree(d_['kind'])
+    if not (tr_ or d_['kind'].startswith('street_lamp')): continue
+    r_ = _devant(d_['x'], d_['y'], .5)
+    if r_ is None: continue
+    for k_ in [s * q for q in (1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7) for s in (-1, 1)]:
+        x_, y_ = d_['x'] + k_ * math.cos(r_), d_['y'] + k_ * math.sin(r_); q_ = _VPt(x_, y_)
+        if _devant(x_, y_) is None and V_ROAD.distance(q_) > .3 and V_PARK.distance(q_) > .3 and V_WATER.distance(q_) > .5 and not (_tv_ if tr_ else _bv_).contains(q_) \
+           and all(j == i_ for j in _poses.query(q_.buffer(1.0), predicate='intersects')) and sol(x_, y_) is not None:
+            d_['x'], d_['y'], d_['z'] = round(x_, 3), round(y_, 3), round(sol(x_, y_), 3); _dep['déplacé'] += 1; break
+    else: _ote.add(i_); _dep['retiré'] += 1
+dressing[:] = [d_ for i_, d_ in enumerate(dressing) if i_ not in _ote]
+print('ENTRÉES DÉGAGÉES', dict(_dep), flush=True)
+
 own = []; _foots = []; vst = Counter(); _own_rng = random.Random(56)
 _DIM = {}
 def _dim(m):
@@ -221,6 +244,20 @@ for r_ in plan['routes']:
         if _inner.contains(_Vtr(_Vrot(_Vbox(-l / 2, -w_ / 2, l / 2, w_ / 2), math.degrees(a), origin=(0, 0)), x, y)): trait(x, y, l, w_, 'enrobe_frais', a, .003); _nr += 1
         t += _ur.uniform(12, 34)
 print('USURE', _nr, flush=True)
+# Calage du décor sur le sol réel : ce qui a été posé à l'altitude théorique (relief ignoré) rejoint le sol ;
+# un objet du centre sans sol dessous est retiré.
+_mural = ('gdfrsign', 'old_window', 'azka_traffic_light', 'windowframe', 'doorframe', 'wooden_door_frame', 'wall_', 'train_', 'nvbistro'); _cal = Counter(); _garde = []
+for d_ in dressing:
+    g_ = sol(d_['x'], d_['y'])
+    if d_['kind'].startswith(_mural): _garde.append(d_); continue
+    if g_ is None:
+        near_ = [q for q in (sol(d_['x'] + .3 * math.cos(t), d_['y'] + .3 * math.sin(t)) for t in (0, 1.57, 3.14, 4.71)) if q is not None]
+        if near_ and len(near_) < 4 and d_['kind'].startswith(('lit_bollard', 'eurorp')): _cal['retiré'] += 1; continue
+        _garde.append(d_); continue
+    if d_['z'] < g_ - .15 or (d_['kind'].startswith('summer_flowers') and d_['z'] > g_ + .55): d_['z'] = round(g_, 3); _cal['calé'] += 1
+    _garde.append(d_)
+dressing[:] = _garde
+print('CALAGE AU SOL', dict(_cal), flush=True)
 # données pour controle_ville.py
 (OUT / 'sols.json').write_text(_vj.dumps({'surfaces': {k: [t for s_ in plan['surfaces'].values() for t in s_.get(k, [])] for k in {k for s_ in plan['surfaces'].values() for k in s_}},
     'tri': [[[round(c, 3) for c in _gv[i]] for i in f] for f in _gf], 'marches': marches, 'murs': [[list(c) for c in m.exterior.coords[:-1]] for m in murs], 'par_couche': {k: [[[round(x, 3), round(y, 3), round(H(x, y) + layers[k][1], 3)] for x, y in t] for s_ in sols_fins.values() for t in s_.get(k, [])] for k in ('road', 'parking', 'walk', 'plaza', 'venelle', 'land', 'park')}, 'dim': {m: _dim(m) for m in {o['m'] for o in own}}}))

@@ -161,6 +161,12 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 - rust.compactcard : https://sbox.game/rust/compactcard
 - rust.sedana : https://sbox.game/rust/sedana
 
+## Créations originales AgarthaRP
+
+- Façades françaises et modernes (sbox/kit/kit_francais.py, sbox/kit/kit_moderne.py), mobilier urbain (mobilier.py), bâtiments phares, vitrines.
+- Textures tuffeau (pierre de taille) et ardoise : dessinées par sbox/teintes.py.
+- Enduits, tuile canal, bardage, pelouse, trottoirs : textures Poly Haven CC0 ci-dessus, recolorées et lissées par sbox/teintes.py.
+
 ## CC BY 4.0 (attribution obligatoire)
 
 - Amazon Lumberyard Bistro (metalheart.nvbistro sur sbox.game), Amazon Lumberyard, CC BY 4.0 : https://sbox.game/metalheart/nvbistro
@@ -168,3 +174,10 @@ Ces paquets sont publiés sur sbox.game et chargés par le moteur. Licence propr
 ## Code (MIT / CC0)
 
 Bibliothèques listées dans Bureau\AgarthaRP\addons\COMPARATIF.md (non intégrées à la carte pour l'instant).
+
+## Ciels HDRI (Poly Haven, CC0)
+- kloofendal_48d_partly_cloudy_puresky, qwantani_sunset_puresky, qwantani_night_puresky : https://polyhaven.com/hdris (disque solaire écrêté par `sbox/ciels.py`)
+- Cartes d'occlusion ambiante des textures Poly Haven déjà citées (CC0)
+
+## Contenu du moteur s&box (Facepunch)
+- Particules : réglages dérivés de `particles/smoke.prefab` ; eau : `shaders/water.shader`

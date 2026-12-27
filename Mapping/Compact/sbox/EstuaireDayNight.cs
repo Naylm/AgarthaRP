@@ -3,8 +3,8 @@ using System.Linq;
 
 /// <summary>
 /// Cycle jour/nuit d'Estuaire : fait tourner le soleil, baisse la lumière du soleil et du ciel
-/// la nuit, et allume les lampadaires (objets tagués « light ») au crépuscule.
-/// Une journée complète dure DayLengthMinutes minutes réelles.
+/// la nuit, change de ciel HDRI (jour, couchant, nuit) et allume les lampadaires (objets tagués
+/// « light ») au crépuscule. Une journée complète dure DayLengthMinutes minutes réelles.
 /// </summary>
 public sealed class EstuaireDayNight : Component
 {
@@ -13,9 +13,17 @@ public sealed class EstuaireDayNight : Component
 	[Property] public bool Running { get; set; } = true;
 	[Property] public float Hour { get; set; }
 
+	/// <summary>Écart entre le cap du soleil et celui du ciel, pour que le soleil peint dans le HDRI tombe sur le vrai.</summary>
+	[Property] public float SkyYawOffset { get; set; } = 0f;
+	[Property] public Material DaySky { get; set; }
+	[Property] public Material DuskSky { get; set; }
+	[Property] public Material NightSky { get; set; }
+
 	DirectionalLight sun;
 	SkyBox2D sky;
+	VolumetricFogVolume mist;
 	Color dayColor, daySky, skyTint;
+	float mistStrength;
 	bool lampsOn = true;
 	bool started;
 
@@ -26,40 +34,65 @@ public sealed class EstuaireDayNight : Component
 
 	protected override void OnUpdate()
 	{
-		if ( sun is null )
-		{
-			sun = Scene.GetAllComponents<DirectionalLight>().FirstOrDefault();
-			if ( sun is null ) return;
-			dayColor = sun.LightColor;
-			daySky = sun.SkyColor;
-			sky = Scene.GetAllComponents<SkyBox2D>().FirstOrDefault();
-			if ( sky is not null ) skyTint = sky.Tint;
-		}
-
+		if ( !Find() ) return;
 		if ( Running && DayLengthMinutes > 0.1f )
 			Hour = (Hour + Time.Delta * 24f / (DayLengthMinutes * 60f)) % 24f;
+		Apply( Hour );
+	}
+
+	bool Find()
+	{
+		if ( sun is not null ) return true;
+		sun = Scene.GetAllComponents<DirectionalLight>().FirstOrDefault();
+		if ( sun is null ) return false;
+		dayColor = sun.LightColor;
+		daySky = sun.SkyColor;
+		sky = Scene.GetAllComponents<SkyBox2D>().FirstOrDefault();
+		if ( sky is not null ) skyTint = sky.Tint;
+		mist = Scene.GetAllComponents<VolumetricFogVolume>().FirstOrDefault();
+		if ( mist is not null ) mistStrength = mist.Strength;
+		return true;
+	}
+
+	/// <summary>Met la scène à l'heure voulue (utilisé en jeu à chaque image, et par les captures de contrôle dans l'éditeur).</summary>
+	public void Apply( float hour )
+	{
+		if ( !Find() ) return;
 
 		// 0 à 6 h, 1 à 18 h : hauteur du soleil en sinus, négative la nuit.
-		float t = (Hour - 6f) / 12f;
+		float t = (hour - 6f) / 12f;
 		float elevation = MathF.Sin( t * MathF.PI );
-		float pitch = Math.Clamp( elevation, 0.06f, 1f ) * 68f;
-		sun.WorldRotation = Rotation.From( pitch, 200f + 140f * t, 0f );
+		float yaw = 200f + 140f * t;
+		sun.WorldRotation = Rotation.From( System.Math.Clamp( elevation, 0.06f, 1f ) * 68f, yaw, 0f );
 
-		float k = Math.Clamp( elevation * 1.6f, 0.04f, 1f );
-		var warm = elevation < 0.35f ? new Color( 1f, 0.72f, 0.5f ) : Color.White;
+		float k = System.Math.Clamp( elevation * 1.6f, 0.04f, 1f );
+		float low = 1f - System.Math.Clamp( elevation / 0.45f, 0f, 1f );
+		var warm = Color.Lerp( Color.White, new Color( 1f, 0.66f, 0.42f ), low );
 		sun.LightColor = new Color( dayColor.r * k * warm.r, dayColor.g * k * warm.g, dayColor.b * k * warm.b, 1f );
-		float ks = Math.Clamp( elevation * 1.4f + 0.12f, 0.12f, 1f );
+		float ks = System.Math.Clamp( elevation * 1.4f + 0.12f, 0.12f, 1f );
 		sun.SkyColor = new Color( daySky.r * ks, daySky.g * ks, daySky.b * ks, 1f );
 
-		if ( sky is not null ) sky.Tint = new Color( skyTint.r * ks, skyTint.g * ks, skyTint.b * ks, 1f );
+		if ( sky is not null )
+		{
+			// Le couchant et la nuit HDRI sont exposés plus fort que le jour : on compense, et on assombrit un peu
+			// autour de chaque changement de ciel pour qu'il ne se voie pas.
+			var wanted = elevation < -0.12f ? NightSky : elevation < 0.30f ? DuskSky : DaySky;
+			if ( wanted is not null && sky.SkyMaterial != wanted ) sky.SkyMaterial = wanted;
+			float gain = elevation < -0.12f ? 0.07f : elevation < 0.30f ? System.Math.Clamp( 0.12f + (elevation + 0.12f) * 1.3f, 0.12f, 0.6f ) : 0.75f + 0.25f * ks;
+			sky.Tint = new Color( skyTint.r * gain, skyTint.g * gain, skyTint.b * gain, 1f );
+			sky.WorldRotation = Rotation.FromYaw( yaw + SkyYawOffset );
+		}
+
+		// Brume du matin et du soir, presque rien à midi.
+		if ( mist is not null ) mist.Strength = mistStrength * (1f + 2.5f * low * System.Math.Clamp( elevation * 6f + 1f, 0.3f, 1f ));
 
 		bool wantLamps = elevation < 0.18f;
 		if ( !started || wantLamps != lampsOn )
 		{
 			started = true;
 			lampsOn = wantLamps;
-			foreach ( var lamp in Scene.GetAllComponents<PointLight>() )
-				if ( lamp.GameObject.Tags.Has( "light" ) ) lamp.Enabled = wantLamps;
+			foreach ( var lamp in Scene.GetAllComponents<PointLight>().Where( l => l.GameObject.Tags.Has( "light" ) ).ToList() )
+				lamp.Enabled = wantLamps;
 		}
 	}
 }

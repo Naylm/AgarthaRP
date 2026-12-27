@@ -92,6 +92,9 @@ for m in MU:
 R = {'vista_car': (2.3, .95), 'vista_pickup': (2.6, 1.0)}; SOL = ('street_lamp', 'tree_', 'oak_tree', 'plantpot', 'eurorp_bollard', 'metal_wheely', 'street_cabinet')
 for d in dr:
     k = d['kind']; p = Point(d['x'], d['y'])
+    if not k.startswith(('gdfrsign', 'old_window', 'azka', 'windowframe', 'doorframe', 'wooden_door', 'wall_', 'train_', 'nvbistro', 'reed_')):
+        g = ground(d['x'], d['y'])
+        if g is not None and d['z'] < g - .3: err['décor enterré'].append((k, round(d['x']), round(d['y']), round(g - d['z'], 2)))
     if k in R: g = rect(d['x'], d['y'], math.radians(d['yaw']), -R[k][0], -R[k][1], R[k][0], R[k][1])
     elif k.startswith(SOL): g = p.buffer(.18)
     else: continue
@@ -100,6 +103,18 @@ for d in dr:
     if k.startswith(('tree_', 'oak')):
         if road.contains(p) or water.contains(p): err['arbre sur route ou eau'].append((k, round(d['x']), round(d['y'])))
         if any(F[j].distance(p) < 2.95 for j in T.query(p.buffer(3))): err['tronc à moins de 3 m d’une façade'].append((k, round(d['x']), round(d['y'])))
+# entrées : ni lampadaire ni arbre dans l'axe d'une porte
+for d in dr:
+    if not d['kind'].startswith(('street_lamp', 'tree_', 'oak')): continue
+    for j in TD.query(Point(d['x'], d['y']).buffer(5)):
+        e = ent[j]; dx, dy = d['x'] - e['door'][0], d['y'] - e['door'][1]; c_, s_ = math.cos(e['angle']), math.sin(e['angle']); u, v = dx * c_ + dy * s_, -dx * s_ + dy * c_
+        if abs(u) < e['width'] / 2 + .2 and -4.5 < v < 0: err['lampadaire ou arbre devant une porte'].append((d['kind'], e['name']))
+# le fleuve est un plan unique à -1 m : aucun sol ne doit passer dessous hors de l'eau
+from shapely.geometry import Point as _Pt
+from shapely.prepared import prep as _prep
+_eau = _prep(water.buffer(6))
+for x, y, z in json.load(open(G / 'bas.json')):
+    if not _eau.contains(_Pt(x, y)): err['sol sous le niveau du fleuve'].append((x, y, z))
 # trottoir : 1,40 m libres d'un côté ou de l'autre de chaque objet
 FB = U(F)
 for o, f in zip(O, FO):

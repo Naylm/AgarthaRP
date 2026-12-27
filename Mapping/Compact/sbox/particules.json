@@ -1,0 +1,214 @@
+[
+ {
+  "__type": "Sandbox.ParticleEffect",
+  "__guid": "f9288a4f-a725-45ee-8737-28d12a654de8",
+  "__enabled": true,
+  "Flags": 0,
+  "__version": 3,
+  "Alpha": {
+   "Type": "Curve",
+   "Evaluation": "Life",
+   "CurveA": {
+    "rangey": "0,0.909027874",
+    "frames": [
+     {
+      "x": 0,
+      "y": 0,
+      "in": 0,
+      "out": 0,
+      "mode": "Mirrored"
+     },
+     {
+      "x": 0.228125,
+      "y": 1,
+      "in": 0,
+      "out": 0,
+      "mode": "Mirrored"
+     },
+     {
+      "x": 1,
+      "y": 0,
+      "in": 0,
+      "out": 0,
+      "mode": "Mirrored"
+     }
+    ]
+   },
+   "CurveB": [
+    {
+     "x": 0.5,
+     "y": 0.5,
+     "in": 0,
+     "out": 0,
+     "mode": "Mirrored"
+    }
+   ]
+  },
+  "AngularVelocity": {
+   "X": 0,
+   "Y": 0,
+   "Z": 0
+  },
+  "ApplyAlpha": true,
+  "ApplyColor": true,
+  "ApplyRotation": true,
+  "ApplyShape": true,
+  "Bounce": 1,
+  "Brightness": 1,
+  "Bumpiness": 0,
+  "Collision": false,
+  "CollisionIgnore": null,
+  "CollisionPrefab": null,
+  "CollisionPrefabAlign": false,
+  "CollisionPrefabChance": 1,
+  "CollisionPrefabRotation": 0,
+  "CollisionRadius": 1,
+  "ConstantMovement": {
+   "X": 0,
+   "Y": 0,
+   "Z": 0
+  },
+  "Damping": 5,
+  "DieOnCollisionChance": 0,
+  "FollowerPrefab": null,
+  "FollowerPrefabChance": 1,
+  "FollowerPrefabKill": true,
+  "Force": true,
+  "ForceDirection": "0,50,500",
+  "ForceScale": 1,
+  "ForceSpace": "World",
+  "Friction": 1,
+  "Gradient": {
+   "Type": "Range",
+   "Evaluation": "Particle",
+   "ConstantA": "0.53488,0.47685,0.44781,0.82",
+   "ConstantB": "1,1,1,1"
+  },
+  "InitialPitch": 0,
+  "InitialRoll": {
+   "Type": "Range",
+   "Evaluation": "Seed",
+   "Constants": "-40,40,0,0"
+  },
+  "InitialScale": 1,
+  "InitialVelocity": {
+   "X": 0,
+   "Y": 0,
+   "Z": 0
+  },
+  "InitialYaw": 0,
+  "Lifetime": {
+   "Type": "Range",
+   "Evaluation": "Seed",
+   "Constants": "6,10,0,0"
+  },
+  "LocalSpace": 0,
+  "MaxParticles": 5000,
+  "OrbitalForce": {
+   "X": 0,
+   "Y": 0,
+   "Z": 0
+  },
+  "OrbitalPull": 0,
+  "PerParticleTimeScale": 1,
+  "Pitch": 0,
+  "PreWarm": 0,
+  "PushStrength": 0,
+  "Roll": 0,
+  "Scale": {
+   "Type": "Range",
+   "Evaluation": "Life",
+   "Constants": "20,220,0,0"
+  },
+  "SequenceFitToLifetime": false,
+  "SequenceId": 0,
+  "SequenceSpeed": 0.2,
+  "SequenceTime": 1,
+  "SheetSequence": true,
+  "SnapToFrame": false,
+  "StartDelay": 0,
+  "StartVelocity": {
+   "Type": "Range",
+   "Evaluation": "Seed",
+   "Constants": "80,100,0,0"
+  },
+  "Stretch": 0,
+  "TimeScale": 1,
+  "Timing": "GameTime",
+  "Tint": "1,1,1,0.6",
+  "UsePrefabFeature": false,
+  "Yaw": {
+   "Type": "Range",
+   "Evaluation": "Seed",
+   "Constants": "0,360,0,0"
+  }
+ },
+ {
+  "__type": "Sandbox.ParticleSpriteRenderer",
+  "__guid": "d7cbb83b-2618-40ff-8099-457faa60197d",
+  "__enabled": true,
+  "Flags": 0,
+  "__version": 2,
+  "Additive": false,
+  "Alignment": "LookAtCamera",
+  "BlurAmount": 0.5,
+  "BlurOpacity": 0.91,
+  "BlurSpacing": 0.73,
+  "CameraFadeFar": 0,
+  "CameraFadeNear": 0,
+  "DepthFeather": 33.1,
+  "FaceVelocity": false,
+  "FogStrength": 1,
+  "LeadingTrail": true,
+  "Lighting": true,
+  "MotionBlur": false,
+  "NormalTexture": null,
+  "Opaque": false,
+  "PlaybackSpeed": 1,
+  "Refraction": false,
+  "RefractionStrength": 8,
+  "RenderOptions": {
+   "GameLayer": true,
+   "OverlayLayer": false,
+   "BloomLayer": false,
+   "AfterUILayer": false
+  },
+  "RotationOffset": 0,
+  "Scale": 1,
+  "Shadows": false,
+  "SortMode": "Unsorted",
+  "Sprite": {
+   "$compiler": "embed",
+   "$source": null,
+   "data": {
+    "Animations": [
+     {
+      "Name": "Default",
+      "FrameRate": 15,
+      "Origin": "0.5,0.5",
+      "LoopMode": "Loop",
+      "LoopStart": -1,
+      "LoopEnd": -1,
+      "Frames": [
+       {
+        "Texture": {
+         "Id": "7a8d7769-3075-4791-a980-b97a72372c30",
+         "Path": "textures/particles/smoke/smoke_loop_b.vtex"
+        },
+        "BroadcastMessages": []
+       }
+      ]
+     }
+    ],
+    "__references": null
+   },
+   "compiled": null
+  },
+  "StartingAnimationName": "Default",
+  "StretchFadeIn": 0,
+  "StretchLengthLimits": "0,2000",
+  "StretchTime": 0.1,
+  "TextureFilter": "Bilinear",
+  "VelocityStretch": false
+ }
+]

@@ -155,7 +155,8 @@ def glass_canopy(b, u0, u1, v0, v1, z, rise, nrib=12):
 
 def landmark(b, c, bx, rec, index, w, d, n, ht, gh, fh, doorw, doorh, base):
     name = rec['name']; use = rec['use']; front = -d / 2
-    quoins(b, w, d, ht); courses(b, w, d, gh, fh, n, ht)
+    if use not in ('police', 'gendarmerie'): quoins(b, w, d, ht)
+    courses(b, w, d, gh, fh, n, ht)
     if name == 'Mairie':
         vcol = portico(b, rec, w, d, 6, 15.0, gh + fh, 'MAIRIE D\'ESTUAIRE', pedi=True, c=c)
         clock(b, 0, vcol - .6, gh + fh + 2.0, .8)                      # horloge dans le tympan
@@ -201,11 +202,14 @@ def landmark(b, c, bx, rec, index, w, d, n, ht, gh, fh, doorw, doorh, base):
         lm_lights.append((rec, 0, 0, ht + 4.5, 'cool'))
     elif use in ('police', 'gendarmerie'):
         col = 'police_blue'
-        for s in (-1, 1): b.box(s * (doorw / 2 + 1.0), front - .9, 2.2, .6, 1.8, 4.4, col)
+        # portique : les montants descendent jusqu'au trottoir, même en pente
+        for s in (-1, 1):
+            pied_ = min(H(*transform(*rec['center'], rec['angle'], s * (doorw / 2 + 1.0) + du, front - dv)) for du in (-.3, .3) for dv in (0, 1.8)) - base - .15
+            for q in (b, c): q.box(s * (doorw / 2 + 1.0), front - .9, (4.4 + pied_) / 2, .6, 1.8, 4.4 - pied_, col)
         b.box(0, front - .9, 4.7, doorw + 2.6, 1.8, .7, col)
         sign(rec, 'POLICE' if use == 'police' else 'GENDARMERIE', 0, front - 1.85, 4.7, .5)
         for k, m in enumerate(['flag_blue', 'canopy_white', 'flag_red']):
-            b.box(w / 2 - 1.2 - (2 - k) * .5, front - .08, ht / 2, .5, .08, ht - .6, m)       # bande tricolore verticale
+            b.box(w / 2 - .25 - (2 - k) * .22, front - .08, ht / 2, .22, .08, ht - .6, m)       # bande tricolore verticale
         b.box(0, front - 1.9, 5.25, .6, .3, .3, 'awning_blue'); lm_lights.append((rec, 0, front - 2.4, 5.2, 'blue'))
         for u in (-w / 2 + 2, w / 2 - 4): lm_lights.append((rec, u, front - 1.5, .3, 'cool'))
     elif use == 'fire':

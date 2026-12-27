@@ -44,6 +44,7 @@ public static class EstuaireValidator
 			if ( lines.Length > 0 && lines[0].StartsWith( "probe" ) ) Probe( root, lines.Skip( 1 ).ToArray() );
 			else if ( lines.Length > 0 && lines[0].StartsWith( "reload" ) ) Reload( root );
 			else if ( lines.Length > 0 && lines[0].StartsWith( "bounds" ) ) Bounds( root );
+			else if ( lines.Length > 0 && lines[0].StartsWith( "capture" ) ) Capture( root, lines.Skip( 1 ).ToArray() );
 			else Run();
 		}
 		catch ( Exception e ) { Log.Warning( $"Validateur Estuaire : {e.Message}" ); }
@@ -187,6 +188,53 @@ public static class EstuaireValidator
 			sb.AppendLine( $"   rendu z={r.EndPosition.z / U:F2} m obj={r.GameObject?.Name} hit={r.Hit}" );
 		}
 		File.WriteAllText( Path.Combine( root, "estuaire_probe.txt" ), sb.ToString() );
+	}
+
+	/// <summary>
+	/// Captures de contrôle rendues par le moteur, sans toucher à l'écran. Une ligne par vue :
+	/// nom x y z cx cy cz [champ] [heure] (plan, en mètres ; z et cz au-dessus du niveau 0). Fichiers : estuaire_captures/nom.png.
+	/// </summary>
+	static void Capture( string root, string[] views )
+	{
+		var scene = SceneEditorSession.Active?.Scene;
+		var anchor = scene?.GetAllObjects( true ).FirstOrDefault( g => g.Name.StartsWith( "Ancrage Estuaire" ) );
+		if ( anchor is null ) return;
+		var dir = Path.Combine( root, "estuaire_captures" );
+		Directory.CreateDirectory( dir );
+		var log = new StringBuilder();
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		var cycle = scene.GetAllComponents<EstuaireDayNight>().FirstOrDefault();
+		using ( scene.Push() )
+		{
+			var go = new GameObject( true, "Caméra de contrôle" ) { Flags = GameObjectFlags.NotSaved | GameObjectFlags.Hidden };
+			try
+			{
+				var cam = go.AddComponent<CameraComponent>();
+				cam.IsMainCamera = false; cam.ZNear = 4; cam.ZFar = 150000; cam.EnablePostProcessing = true;
+				go.AddComponent<AmbientOcclusion>().Radius = 96;
+				go.AddComponent<Tonemapping>();
+				foreach ( var l in views )
+				{
+					var a = l.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
+					if ( a.Length < 7 ) continue;
+					float F( int i ) => float.Parse( a[i], inv );
+					var from = anchor.WorldTransform.PointToWorld( new Vector3( F( 1 ), F( 2 ), F( 3 ) ) * U );
+					var to = anchor.WorldTransform.PointToWorld( new Vector3( F( 4 ), F( 5 ), F( 6 ) ) * U );
+					cam.FieldOfView = a.Length > 7 ? F( 7 ) : 70;
+					if ( cycle is not null ) cycle.Apply( a.Length > 8 ? F( 8 ) : 11 );
+					go.WorldPosition = from;
+					go.WorldRotation = Rotation.LookAt( to - from );
+					var bmp = new Bitmap( 1600, 900 );
+					// plusieurs rendus : l'occlusion, les réflexions et l'exposition s'accumulent d'une image à l'autre
+					for ( int k = 0; k < 6; k++ ) cam.RenderToBitmap( bmp );
+					File.WriteAllBytes( Path.Combine( dir, a[0] + ".png" ), bmp.ToPng() );
+					log.AppendLine( $"{a[0]} ok" );
+				}
+			}
+			catch ( Exception e ) { log.AppendLine( $"erreur : {e}" ); }
+			finally { go.Destroy(); if ( cycle is not null ) cycle.Apply( 10 ); }
+		}
+		File.WriteAllText( Path.Combine( root, "estuaire_captures.txt" ), log.ToString() );
 	}
 
 	public static void Run()

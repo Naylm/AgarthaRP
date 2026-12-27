@@ -16,6 +16,12 @@ class Batch:
         p=[self.v[i] for i in inds];a,b,c=p[0],p[1],p[2]
         ux,uy,uz=b[0]-a[0],b[1]-a[1],b[2]-a[2];vx,vy,vz=c[0]-a[0],c[1]-a[1],c[2]-a[2]
         n=(abs(uy*vz-uz*vy),abs(uz*vx-ux*vz),abs(ux*vy-uy*vx))
+        nx,ny,nz=uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx;ln=math.sqrt(nx*nx+ny*ny+nz*nz) or 1;hl=math.hypot(nx,ny)
+        if .17<abs(nz)/ln<.985 and hl>1e-9:
+            # pan incliné : rangs horizontaux, pente réelle ; tuiles et ardoises suivent chaque versant (croupes comprises)
+            hx,hy=-ny/hl,nx/hl;sx,sy,sz=-nx*nz/(ln*hl),-ny*nz/(ln*hl),hl/ln
+            if sz*nz<0:sx,sy,sz=-sx,-sy,-sz
+            return [((q[0]*hx+q[1]*hy)/tile,(q[0]*sx+q[1]*sy+q[2]*sz)/tile) for q in p]
         if n[2]>=n[0] and n[2]>=n[1]:return [(q[0]/tile,q[1]/tile) for q in p]
         # vertical face: horizontal axis follows the face direction, vertical axis is world Z
         hx,hy=(1,0) if n[1]>=n[0] else (0,1)

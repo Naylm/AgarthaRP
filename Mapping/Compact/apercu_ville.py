@@ -22,13 +22,13 @@ lin=lambda t:[x**2.2 for x in t]
 for m in list(bpy.data.materials):
     n=m.name;slug=PH.get(n) or ('enduit' if n in PLASTER else None)
     if n.startswith('glass') or n=='win_dark':
-        p=m.node_tree.nodes['Principled BSDF'];p.inputs[0].default_value=(.012,.017,.02,1);p.inputs['Metallic'].default_value=0;p.inputs['Roughness'].default_value=.04;continue
+        p=m.node_tree.nodes['Principled BSDF'];p.inputs[0].default_value=(.012,.017,.02,1);p.inputs['Metallic'].default_value=0;p.inputs['Roughness'].default_value=.04;p.inputs['Alpha'].default_value=1 if n=='win_dark' else .22;continue
     if not slug or not m.use_nodes:continue
     k,tc=infos(m)
     tint=[min(1,((1-k)+k*x)**(1/1.4)) for x in tc] if n in TINTED and k else [.55,.45,.42] if n=='brick_dark' else [min(1,x**(1/1.6)) for x in tc] if n in COLORTINT else [1,1,1]
     ph(m,'/tmp/phcache/'+slug,lin(tint))
 for m_ in bpy.data.materials:
-    if m_.name=='water':m_.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.052,.060,.036,1);m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.07
+    if m_.name in ('water','eau_fleuve'):m_.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.052,.060,.036,1);m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.07
 near=lambda x,y,r=75:any(math.hypot(x-c[1][0],y-c[1][1])<r or math.hypot(x-c[2][0],y-c[2][1])<r for c in cams)
 def load(f):
     b=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(f));ob=[o for o in bpy.data.objects if o not in b][0];me=ob.data;me.transform(ob.matrix_world);bpy.data.objects.remove(ob);return me
@@ -47,12 +47,13 @@ def kmat(a,wv,fv):
     if a=='fr_mur':
         w=WALLS[wv];m=bpy.data.materials.new(k)
         if isinstance(w,tuple):ph(m,C+'enduit_'+wv,(1,1,1))
-        else:ph(m,C+w,(1,1,1),1.3)
+        else:ph(m,C+w,(1,1,1),1.3 if wv=='brick' else 1)
+    elif a in('fr_beton','fr_bois'):m=bpy.data.materials.new(k);ph(m,C+{'fr_beton':'concrete_floor_02','fr_bois':'bardage'}[a],(1,1,1))
     elif a=='fr_pierre':m=bpy.data.materials.new(k);ph(m,C+'pierre_lisse',(1,1,1))
     elif a=='fr_volet':m=uni(k,FRAMES[fv][0],.62)
     elif a=='fr_menuiserie':m=uni(k,FRAMES[fv][1],.42)
     elif a=='fr_verre':m=verre(k)
-    else:m=uni(k,*{'fr_fer':((34,36,38),.45,.3),'fr_rideau':((226,222,212),.95),'fr_zinc':((142,148,152),.38,.7)}[a])
+    else:m=uni(k,*{'fr_fer':((34,36,38),.45,.3),'fr_rideau':((226,222,212),.95),'fr_zinc':((142,148,152),.38,.7),'fr_alu':((66,69,73),.4,.3),'fr_store':((214,212,204),.7)}[a])
     km[k]=m;return m
 cache={};n=0
 for k in json.load(open(G/'kit.json')):
@@ -112,6 +113,14 @@ for a,v in (('sky_type','MULTIPLE_SCATTERING'),('sun_elevation',math.radians(38)
 nt.links.new(sk.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.16
 l=bpy.data.lights.new('S','SUN');l.energy=4.0;l.angle=.0095;l.color=(1,.93,.82);o=bpy.data.objects.new('S',l);s.collection.objects.link(o);o.rotation_euler=(math.radians(52),0,math.radians(30))
 s.render.engine='CYCLES';s.cycles.samples=28;s.cycles.use_denoising=True;s.cycles.max_bounces=4;s.render.resolution_x=1000;s.render.resolution_y=580;s.view_settings.exposure=.0;s.view_settings.look='AgX - Medium High Contrast'
+# comme s&box : l'envers des faces est invisible (une face retournée se voit donc tout de suite)
+for m in bpy.data.materials:
+    if not m.use_nodes or m.name.startswith(('fe','tr')) :continue
+    nt=m.node_tree;o=next((q for q in nt.nodes if q.type=='OUTPUT_MATERIAL'),None)
+    if m.name.startswith('lum_') and 'Principled BSDF' in nt.nodes:q=nt.nodes['Principled BSDF'];q.inputs['Emission Color'].default_value=q.inputs[0].default_value;q.inputs['Emission Strength'].default_value=6 if m.name=='lum_vitrine' else 1
+    if not o or not o.inputs[0].links:continue
+    f=o.inputs[0].links[0].from_socket;g=nt.nodes.new('ShaderNodeNewGeometry');t=nt.nodes.new('ShaderNodeBsdfTransparent');x=nt.nodes.new('ShaderNodeMixShader');nt.links.new(g.outputs['Backfacing'],x.inputs[0]);nt.links.new(f,x.inputs[1]);nt.links.new(t.outputs[0],x.inputs[2]);nt.links.new(x.outputs[0],o.inputs[0])
+s.cycles.transparent_max_bounces=16
 print('INST',n)
 for nm,loc,tgt,lens in cams:
     d=bpy.data.cameras.new(nm);c=bpy.data.objects.new(nm,d);s.collection.objects.link(c);c.location=loc;c.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler();d.lens=lens;d.clip_end=7000;s.camera=c;s.render.filepath=f'/tmp/apercu/{nm}.jpg';bpy.ops.render.render(write_still=True)

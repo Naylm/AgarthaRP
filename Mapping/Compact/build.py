@@ -56,6 +56,7 @@ wa=materials['water'];node=wa.node_tree.nodes;links=wa.node_tree.links;p=node.ge
 noise=node.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=8;noise.inputs['Detail'].default_value=3
 bump=node.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.24;bump.inputs['Distance'].default_value=.12
 links.new(noise.outputs['Fac'],bump.inputs['Height']);links.new(bump.outputs['Normal'],p.inputs['Normal'])
+materials['eau_fleuve']=wa.copy();materials['eau_fleuve'].name='eau_fleuve'  # fleuve et canaux : surface animée par le moteur (WaterBody), absente des FBX
 for m in materials.values():
     if not m.use_nodes:continue
     for node in list(m.node_tree.nodes):
@@ -91,6 +92,15 @@ _rel+=_tnp_.where(_north,5.0*_tnp_.exp(-((_gx+215)**2+(_gy-185)**2)/(2*85**2)),4
 _rel*=_tsm((_dw-10)/240)          # quais, berges et île restent au niveau de l'eau
 _rel=_tnp_.maximum(_rel,0)
 _TREL=_rel
+_TERR={'Commissariat de police': 10, 'Gare d’Estuaire': 10, 'Marché des Verriers': 10, 'Hôpital du Levant': 10, 'Boulangerie des Halles': 10}
+# Terrasses sous les bâtiments phares : le terrain rejoint la hauteur du trottoir devant l'entrée, puis se
+# raccorde au relief sur 14 m. Sans cela le rez-de-chaussée se perche sur un soubassement de 2 m.
+for _b in [q for q in plan['buildings'] if q['name'] in _TERR]:
+    _bx,_by=_b['center'];_ca,_sa=math.cos(_b['angle']),math.sin(_b['angle'])
+    _u=(_gx-_bx)*_ca+(_gy-_by)*_sa;_v=-(_gx-_bx)*_sa+(_gy-_by)*_ca
+    _i=int(_tnp_.argmin(_u**2+(_v+_b['d']/2+2)**2));_hz=float(_TREL.ravel()[_i])
+    _dd=_tnp_.hypot(_tnp_.maximum(abs(_u)-_b['w']/2-3,0),_tnp_.maximum(abs(_v)-_b['d']/2-3,0))
+    _TREL=_TREL+(_hz-_TREL)*(1-_tsm(_dd/_TERR[_b['name']]))
 def T_rel(x,y):
     fx=(x-_TX0)/_TG;fy=(y-_TY0)/_TG
     if not (0<=fx<_TNX-1 and 0<=fy<_TNY-1):return 0.0
@@ -112,7 +122,7 @@ def polygon_strip(b,p1,p2,za,zb,low,mat):
     b.face([a,a+1,a+2,a+3],mat,uv)
     # back-facing bank remains solid/rendered from either side
     b.face([a+3,a+2,a+1,a],mat,uv[::-1])
-layers={'land':('grass',-.045,True,2.5),'water':('water',-1.0,False,18),'road':('asphalt',.065,True,4.04),'bridge':('asphalt',.065,True,4.04),'walk':('paving',.17,True,1.85),'park':('grass',.015,True,2.0),'plaza':('plaza_stone',.038,True,4.0),'yard':('concrete',.04,True,2.0),'parking':('asphalt',.04,True,4.04),'promenade':('promenade_stone',.025,True,2.0),'venelle':('promenade_stone',.165,True,2.0)}
+layers={'land':('grass',-.045,True,2.5),'water':('eau_fleuve',-1.0,False,18),'road':('asphalt',.065,True,4.04),'bridge':('asphalt',.065,True,4.04),'walk':('paving',.17,True,1.85),'park':('grass',.015,True,2.0),'plaza':('plaza_stone',.038,True,4.0),'yard':('concrete',.04,True,2.0),'parking':('asphalt',.04,True,4.04),'promenade':('promenade_stone',.025,True,2.0),'venelle':('promenade_stone',.165,True,2.0)}
 for _n,_c in (('dev_vert',(.030,.085,.055)),('dev_bleu',(.030,.062,.115)),('dev_bordeaux',(.13,.018,.022)),('dev_noir',(.020,.021,.023)),('dev_gris',(.17,.18,.175)),('dev_creme',(.62,.56,.44)),('dev_bois',(.17,.085,.04)),('enseigne_claire',(.80,.72,.52)),('toile_ecrue',(.72,.66,.54)),('toile_verte',(.035,.14,.075)),('toile_bordeaux',(.30,.03,.035))):material(_n,_c,.45 if _n.startswith('dev') else .85,0)
 material('bandeau',(.83,.79,.70),.85,0);material('bordure',(.60,.60,.60),.8,0,'concrete');material('enrobe_frais',(.10,.10,.105),.9,0,'concrete');material('souche',(.80,.74,.64),.9,0,'plaster')
 for _n in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','brick','sandstone','stucco'):material('mur_'+_n,(.8,.78,.72),.85,0)
@@ -354,9 +364,10 @@ def mansard(b,w,d,z,rise,m):
     for i in range(4):j=(i+1)%4;b.face([a+i,a+j,a+4+j,a+4+i],m)
     # Upper flatter hip is deliberately original, not an exact named monument.
     temp=Batch();hip(temp,w*.78,d*.66,z+rise*.69,rise*.31,m);b.add(temp)
+_SOUCHES=[];cheminees=[]
 def souche(b,u,v,z,h=1.5,l=1.1):
     # souche de cheminée enduite, couronnement et mitrons en terre cuite
-    b.box(u,v,z,.48,l,h,'souche');b.box(u,v,z+h/2+.05,.60,l+.12,.10,'stone')
+    _SOUCHES.append((id(b),u,v,z+h/2+.35));b.box(u,v,z,.48,l,h,'souche');b.box(u,v,z+h/2+.05,.60,l+.12,.10,'stone')
     k=max(2,int(l/.36))
     for i in range(k):b.cylinder(u,v-l/2+(i+.5)*l/k,z+h/2+.27,.105,.34,'terracotta',8,.085)
 def rateau(b,u,v,z):
@@ -370,7 +381,7 @@ def lucarne(b,u,v,z,face,mat,w=1.15,h=1.45,dp=1.7):
     for s_ in (-1,0,1):b.box(u+s_*(w/2-.21),y+f*.035,z+h/2,.05,.05,h-.32,'paint_white')
     for k in (.36,.62):b.box(u,y+f*.035,z+h*k+.05,w-.34,.045,.035,'paint_white')
     a=len(b.v);y0,y1=(v+f*.16,v-f*dp);b.v.extend([(u-w/2-.12,y0,z+h),(u+w/2+.12,y0,z+h),(u,y0,z+h+.62),(u-w/2-.12,y1,z+h),(u+w/2+.12,y1,z+h),(u,y1,z+h+.62)])
-    for t in ((0,3,5,2),(1,2,5,4)):b.face([a+i for i in (t if f<0 else t[::-1])],mat)
+    for t in ((0,3,5,2),(1,2,5,4)):b.face([a+i for i in (t[::-1] if f<0 else t)],mat)
     b.face([a+i for i in ((0,1,2) if f<0 else (2,1,0))],'stone')
 def toit_ville(b,w,d,z,mat,brisis,rr,lucs,mur='whitewash'):
     # toit entre pignons (rue mitoyenne) : faîtage parallèle à la rue, débord de 35 cm sur la gouttière seulement
@@ -380,7 +391,7 @@ def toit_ville(b,w,d,z,mat,brisis,rr,lucs,mur='whitewash'):
         a=len(b.v);b.v.extend([(-w/2,y0,z0),(w/2,y0,z0),(w/2,y1,z1),(-w/2,y1,z1)]);L=math.hypot(y1-y0,z1-z0);o=0 if y0<0 else 1
         b.face([a,a+1,a+2,a+3],mat,[(0,0),(w/2,0),(w/2,L/2),(0,L/2)] if o==0 else [(0,L/2),(w/2,L/2),(w/2,0),(0,0)])
     for s_ in (-1,1):
-        a=len(b.v);b.v.extend([(s_*w/2,y,q) for y,q in prof]);b.face([a+i for i in (range(len(prof)) if s_>0 else range(len(prof)-1,-1,-1))],mur)
+        a=len(b.v);b.v.extend([(s_*w/2,y,q) for y,q in prof]);b.face([a+i for i in (range(len(prof)-1,-1,-1) if s_>0 else range(len(prof)))],mur)
     top=max(q for _,q in prof);b.box(0,0,top+.02,w,.26,.10,'metal_skin' if mat!='terracotta' else mat)
     n=lucs
     for f in (-1,1):
@@ -408,11 +419,17 @@ def interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit=None):
     ih=gh-.28
     # lining on the inside of the shell so rooms do not show the street render
     for side in (-1,1):bx(side*(w/2-.34),0,ih/2,.02,d-.66,ih,wall)
-    bx(0,d/2-.3,ih/2,w-.66,.02,ih,wall)
-    for side in (-1,1):
-        seg=(w-doorw)/2-.33;bx(side*(doorw/2+seg/2),-d/2+.3,ih/2,seg,.02,ih,wall)
+    fen=rec.get('_fen')
+    if fen:doublage_rdc(bx,w,d,ih,doorw,fen,wall)
+    else:
+        bx(0,d/2-.3,ih/2,w-.66,.02,ih,wall)
+        for side in (-1,1):
+            seg=(w-doorw)/2-.33;bx(side*(doorw/2+seg/2),-d/2+.3,ih/2,seg,.02,ih,wall)
     if industrial:return
     layout=index%5
+    if rec.get('_metier'):
+        layout=1 if d>7.5 else 0;agencement(b,c,rr,rec['_metier'],w,d,gh,limit if limit is not None else w/2-.32)
+        for xx_,aa_ in fen[-1][2]:vitrine(b,rr,rec['_metier'],xx_,aa_,d)
     dw=1.0;t=.14
     def wall_x(v,u0,u1,gap_u):
         # wall along x at local y=v, from u0 to u1, with a doorway centred on gap_u
@@ -436,7 +453,7 @@ def interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit=None):
     else:
         wall_x(d*.22,u0,u1,w*.3);wall_y(-w*.18,d*.22,v1,d*.34);wall_y(w*.12,d*.22,v1,d*.34)  # back corridor rooms
 def sign(rec,text,u,v,z,size,mat='paint_white'):
-    x,y=rec['center'];xx,yy=transform(x,y,rec['angle'],u,v);label(text,xx,yy,z,rec['angle'],size,mat)
+    x,y=rec['center'];xx,yy=transform(x,y,rec['angle'],u,v);label(text,xx,yy,z+rec.get('_z',0),rec['angle'],size,mat)
 def flag(bx,u,v,z0):
     bx(u,v,z0+3.5,.08,.08,7.0,'metal_rail')
     for k,m in enumerate(['flag_blue','canopy_white','flag_red']):bx(u+.35+k*.5,v,z0+6.4,.5,.03,1.0,m)
@@ -460,14 +477,10 @@ def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
         sign(rec,'LIBERTÉ ÉGALITÉ FRATERNITÉ',0,front-.35,doorh+1.05,.32)
     elif use in ('police','gendarmerie'):
         col='police_blue'
-        bx(0,front-.06,gh+.25,w+.06,.12,.55,col);bx(0,front-.08,gh+.25,w+.06,.06,.12,'white')
-        sign(rec,'POLICE NATIONALE' if use=='police' else 'GENDARMERIE NATIONALE',0,front-.2,gh+.3,.42)
+        bx(0,front-.06,gh+.25,w+.06,.12,.55,col)
         bx(w*.3,d*.2,ht+4,.25,.25,8,'metal_rail');bx(w*.3,d*.2,ht+7.5,1.2,.05,.05,'metal_rail')
         flag(bx,-w/2-1.5,front-1.5,0)
-        b.cylinder(doorw/2+.7,front-.25,doorh+.2,.18,.35,'awning_blue',12)
-        # vehicle gate with steel doors beside the entrance
-        bx(w*.32,front-.05,1.6,4.4,.2,3.2,'door_steel',True)
-        sign(rec,'COMMISSARIAT' if use=='police' else 'BRIGADE TERRITORIALE',0,front-.25,ht-1,.7)
+        sign(rec,'COMMISSARIAT' if use=='police' else 'BRIGADE TERRITORIALE',-w*.28,front-.16,gh+.25,.40)
     elif use=='fire':
         sign(rec,'SAPEURS-POMPIERS',0,front-.3,ht-.9,.8)
     elif use=='hospital':
@@ -490,17 +503,14 @@ def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
         if not special:
             # devanture en applique : soubassement à panneaux, pilastres, bandeau et corniche en bois peint
             dv=('dev_vert','dev_bleu','dev_bordeaux','dev_noir','dev_gris','dev_creme','dev_bois')[(index*5+index//7)%7];divide=max(2,int(w/3.3));winw=min(w/divide*.86,2.5)
-            for j in range(divide):
-                xx=-w/2+(j+.5)*w/divide
-                if abs(xx)<doorw/2+.65:continue
+            _vit=fenetres_rdc(rec,w,d,doorw,True,False)[-1][2]
+            for xx,winw in _vit:
                 bx(xx,front-.17,.40,winw+.06,.10,.62,dv);bx(xx,front-.17,.74,winw+.14,.17,.06,dv)
                 for k in range(max(1,round(winw/.9))):q=max(1,round(winw/.9));bx(xx-winw/2+(k+.5)*winw/q,front-.23,.40,winw/q-.16,.03,.40,dv)
                 for k in (-1,1):bx(xx+k*(winw/2+.10),front-.16,1.45,.18,.16,2.82,dv);bx(xx+k*(winw/2+.10),front-.17,.12,.22,.20,.24,dv);bx(xx+k*(winw/2+.10),front-.17,2.80,.22,.20,.10,dv)
                 bx(xx,front-.17,2.33,winw,.06,.05,dv);bx(xx,front-.17,2.80,winw,.08,.09,dv)
             _ed=[]
-            for j in range(divide):
-                xx=-w/2+(j+.5)*w/divide
-                if abs(xx)>=doorw/2+.65:_ed+=[(xx-winw/2-.19,xx+winw/2+.19)]
+            for xx,winw in _vit:_ed+=[(xx-winw/2-.19,xx+winw/2+.19)]
             _z=[(-w/2+.10,None)]+sorted(_ed)+[(None,w/2-.10)]
             for (p0,p1),(q0,q1) in zip(_z,_z[1:]):       # trumeaux lambrissés entre vitrines et porte
                 u0,u1=(p1 if p1 is not None else p0),(q0 if q0 is not None else q1)
@@ -592,41 +602,41 @@ def wall_holes(bx,axis,pos,span0,span1,z0,z1,holes,hz0,hz1,t,mat):
     edges=[span0]+[e for cc,wd in sorted(holes) for e in (cc-wd/2,cc+wd/2)]+[span1]
     for i in range(0,len(edges),2):piece(edges[i],edges[i+1],hz0,hz1)
 def multistorey(b,c,bx,rec,index,w,d,n,gh,fh,ht,doorw,doorh,style,historic,rr,kp=None):
-    t=.28;gst='stone' if kp else style;wall=rr.choice(['int_white','int_beige','int_blue','int_green','int_rose'])
+    t=.28;gst=('beton_clair' if kp.get('mod') else 'stone') if kp else style;wall=rr.choice(['int_white','int_beige','int_blue','int_green','int_rose'])
     levels=[0]+[gh+k*fh for k in range(n-1)]+[ht]
     count=max(2,int((w-1.0)/3.3));ww=1.38 if historic else 1.66
     fx=[(-w/2+(j+.5)*w/count,ww+.02) for j in range(count)]
     cnt2=max(2,int(d/4));sy=[(-d/2+(j+.5)*d/cnt2,1.42) for j in range(cnt2)]
     # ground storey shell
     for side in (-1,1):bx(side*(w/2-.16),0,gh/2,.32,d,gh,gst,True)
-    bx(0,d/2-.14,gh/2,w,t,gh,gst,True)
-    bx(0,-d/2+.14,(gh+doorh)/2,w,t,gh-doorh,gst,True)
-    for side in (-1,1):
-        seg=(w-doorw)/2;bx(side*(doorw/2+seg/2),-d/2+.14,doorh/2,seg,.30,doorh,gst,True)
+    if rec.get('_fen'):murs_rdc(bx,w,d,gh,doorw,doorh,rec['_fen'],gst)
+    else:
+        bx(0,d/2-.14,gh/2,w,t,gh,gst,True)
+        bx(0,-d/2+.14,(gh+doorh)/2,w,t,gh-doorh,gst,True)
+        for side in (-1,1):
+            seg=(w-doorw)/2;bx(side*(doorw/2+seg/2),-d/2+.14,doorh/2,seg,.30,doorh,gst,True)
     # upper storeys with real window openings
     for k in range(1,n):
         z0,z1=levels[k],levels[k+1];zz=gh+(k-.5)*fh
         if kp:
             # façade du kit posée au nu extérieur : mur réel en retrait de 30 cm, ouvertures alignées sur ses fenêtres
             for face in (-1,1):
-                hl=kit_holes(kp,w,face,k);wall_holes(bx,'x',face*(d/2-.44),-w/2,w/2,z0,z1,hl,z0+(.88 if k==n-1 and n>=4 else .64),z0+(2.32 if k==n-1 and n>=4 else 2.46),t,style)
-                for cc,wd in hl:
-                    # embrasure intérieure enduite, appui de fenêtre et vitre côté pièce
-                    for su in (-1,1):b.box(cc+su*(wd/2+.02),face*(d/2-.33),z0+1.225,.04,.52,1.75,wall)
-                    b.box(cc,face*(d/2-.33),z0+2.12,wd+.08,.52,.04,wall)
-                    bx(cc,face*(d/2-.62),z0+.33,wd+.3,.2,.05,'wood')
-                    b.box(cc,face*(d/2-.33),z0+.33,wd,.52,.03,wall)
-                    bx(cc,face*(d/2-.2),z0+1.225,wd,.02,1.75,'glass_light')
+                hl=trous_etage(kp,w,face,k,n,z0);mur_perce(bx,face*(d/2-.44),-w/2,w/2,z0,z1,hl,t,style)
+                for cc,wd,a0,a1 in hl:
+                    # embrasure intérieure enduite et tablette de fenêtre, à la hauteur réelle de l'ouverture
+                    for su in (-1,1):b.box(cc+su*(wd/2+.02),face*(d/2-.42),(a0+a1)/2,.04,.34,a1-a0,wall)
+                    b.box(cc,face*(d/2-.42),a1+.02,wd+.08,.34,.04,wall);b.box(cc,face*(d/2-.42),a0-.015,wd,.34,.03,wall)
+                    if a0-z0>.4:bx(cc,face*(d/2-.62),a0-.02,wd+.2,.2,.04,'wood')
         else:
             for face in (-1,1):wall_holes(bx,'x',face*(d/2-.14),-w/2,w/2,z0,z1,fx,zz-.875,zz+.875,t,style)
         for side in (-1,1):wall_holes(bx,'y',side*(w/2-.16),-d/2+.28,d/2-.28,z0,z1,sy,zz-.86,zz+.86,.32,style)
         if kp:      # fenêtres françaises dans les ouvertures des pignons
             for side in (-1,1):
                 for vv,wv_ in sy:
-                    wx,wy=transform(*rec['center'],rec['angle'],side*(w/2+.02),vv);cat_windows.append((wx,wy,rec['_z']+zz-.98,math.degrees(rec['angle'])+90*side,1.72,1.96))
+                    wx,wy=transform(*rec['center'],rec['angle'],side*(w/2+.02),vv);cat_windows.append((wx,wy,rec['_z']+zz-.98,math.degrees(rec['angle'])+90*side,1.72,1.96,*(('kf_moderne',) if kp.get('mod') else ())))
         # interior lining between windows (visual)
         for face in (-1,1):
-            if kp:wall_holes(lambda *a:b.box(*a[:7]),'x',face*(d/2-.59),-w/2+.33,w/2-.33,z0,z1-.26,kit_holes(kp,w,face,k),z0+(.88 if k==n-1 and n>=4 else .64),z0+(2.32 if k==n-1 and n>=4 else 2.46),.02,wall)
+            if kp:mur_perce(lambda *a:b.box(*a[:7]),face*(d/2-.59),-w/2+.33,w/2-.33,z0,z1-.26,trous_etage(kp,w,face,k,n,z0),.02,wall)
             else:wall_holes(lambda *a:b.box(*a[:7]),'x',face*(d/2-.29),-w/2+.33,w/2-.33,z0,z1-.26,fx,zz-.875,zz+.875,.02,wall)
         for side in (-1,1):wall_holes(lambda *a:b.box(*a[:7]),'y',side*(w/2-.33),-d/2+.3,d/2-.3,z0,z1-.26,sy,zz-.86,zz+.86,.02,wall)
         for face in (() if kp else (-1,1)):
@@ -703,7 +713,7 @@ def kit_holes(kp,w,face,level):
         out.append(((-w/2+i*kp['mw']+c) if face==-1 else (w/2-i*kp['mw']-c),wd))
     return out
 def pan(m,x,y,z,yaw,sx,sz,wv):
-    t=Batch();k=1.3 if wv in ('brick','sandstone') else 1.0
+    t=Batch();k=1.3 if wv=='brick' else 1.0
     if m=='kw_blank':
         t.v=[(0,0,0),(3*sx,0,0),(3*sx,0,3*sz),(0,0,3*sz)];t.face([0,1,2,3],'mur_'+wv,[(0,0),(1.5*sx*k,0),(1.5*sx*k,1.5*sz*k),(0,1.5*sz*k)])
     else:
@@ -725,8 +735,9 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
             if face==-1 and i==count//2:
                 put('km_'+kp['door'],u,face*d/2,0,yaw,zs);continue
             m=kp['grid'].get((1,i)) or 'window_centered_large_02'
+            if kp.get('mod'):m='mod_a2' if m[4] in 'bc' else m
             put('km_'+m,u,face*d/2,0,yaw,zs)
-        for corner in (0,1):
+        for corner in (() if kp.get('mod') else (0,1)):
             u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,0,yaw+corner*math.pi/2,zs)
     for face in (-1,1):
         yaw=rot if face==-1 else rot+math.pi
@@ -735,9 +746,9 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
             for i in range(count):
                 u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);m=kp['grid'][level,i]
                 put('km_'+m if m else 'kw_blank',u,face*d/2,z,yaw)
-            for corner in (0,1):
+            for corner in (() if kp.get('mod') else (0,1)):
                 u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier',u,face*d/2,z,yaw+corner*math.pi/2)
-        for i in range(count):
+        for i in range(0 if kp.get('mod') else count):
             u=(-w/2+i*mw) if face==-1 else (w/2-i*mw)
             put('kc_crown',u,face*d/2,ht-.75,yaw);put('kc_dado',u,face*d/2,gh-.25,yaw)
     if sides:
@@ -751,8 +762,12 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
                     v=(-d/2+i*ms) if side==1 else (d/2-i*ms)
                     wx,wy=transform(x,y,rot,side*(w/2+.02),v)
                     pan('kw_blank',wx,wy,base+z,yaw,sxs,zs,kp['wv'])
+def doorw_(use,industrial,special):return 4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55)
+from shapely import affinity as _SAF
+_BTREE=_shp_.STRtree([_SAF.translate(_SAF.rotate(_shp_.box(-q['w']/2,-q['d']/2,q['w']/2,q['d']/2),math.degrees(q['angle']),origin=(0,0)),*q['center']) for q in plan['buildings']])
 def building(rec,index):
-    x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];style=rec['style'];s=tile(x,y)
+    x,y=rec['center'];rot=rec['angle'];w,d,n=rec['w'],rec['d'],rec['floors'];use=rec['use'];district=rec['district'];s=tile(x,y)
+    style={'stone':'mur_sandstone','whitewash':'mur_white','plaster':'mur_stucco','sun_yellow':'mur_ochre','cream':'mur_cream','rose':'mur_rose','sage':'mur_sage','bluegrey':'mur_bluegrey','grey':'mur_grey' if use=='housing' else 'grey'}.get(rec['style'],rec['style'])
     special=index<plan['manifest']['landmark_count']
     rr=random.Random(index*7919+13)
     if use=='fuel':
@@ -782,7 +797,13 @@ def building(rec,index):
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
     # Kit Poly Haven « Modular Urban Apartments » (CC0) : étages habillés de modules de façade photoréalistes de 3 m.
     kit=not special and not industrial and use not in ('house','church','theatre','courtyard') and n>=2
-    kp=kit_plan(w,n,fh,historic,rr) if kit else None
+    moderne=est_moderne(rec,n,kit)
+    kp=(plan_moderne(rec,w,n,fh,rr) if moderne else kit_plan(w,n,fh,historic,rr)) if kit else None
+    boutique=use in ('cafe','commerce') and not special;rec.pop('_fen',None);rec.pop('_metier',None)
+    if accessible and not industrial and use not in ('church','theatre'):
+        rec['_fen']=fenetres_rdc(rec,w,d,doorw_(use,industrial,special),boutique,historic or house or (kit and not shopfront))
+        if boutique:rec['_metier']=_metier((SHOPS[index%len(SHOPS)] if use=='commerce' else CAFES[index%len(CAFES)])[0])
+    fen=rec.get('_fen');pied='beton_clair' if moderne else 'stone'
     if kit:wf='kit'
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
         # Real see-through glass only where a finished interior lies behind it; elsewhere a dark
@@ -794,8 +815,8 @@ def building(rec,index):
         bx(xx,yy+f*.115,zz,ww,.075,wh,glass)
         for su in (-1,1):bx(xx+su*(ww/2+.05),yy+f*.06,zz,.1,.14,wh+.2,col)
         bx(xx,yy+f*.06,zz+wh/2+.05,ww+.2,.14,.1,col);bx(xx,yy+f*.1,zz-wh/2-.06,ww+.3,.22,.08,col)
-    bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,'stone',True)
-    doorw=4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55);doorh=3.1 if industrial else 2.15
+    bx(0,0,(bottom-base)/2,w+.05,d+.05,base-bottom,pied,True)
+    doorw=doorw_(use,industrial,special);doorh=3.1 if industrial else 2.15
     # perron : marches de 17 cm devant la porte quand la rue descend sous le seuil
     _gd=H(*transform(x,y,rot,0,-d/2-.6));_df=base-_gd
     if _df>.2:
@@ -808,17 +829,18 @@ def building(rec,index):
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
     elif accessible:
         for xx in [-w/2+.16,w/2-.16]:
-            if kit:bx(xx,0,gh/2,.32,d,gh,'stone',True);bx(xx,0,(gh+ht)/2,.32,d,ht-gh,style,True)
+            if kit:bx(xx,0,gh/2,.32,d,gh,pied,True);bx(xx,0,(gh+ht)/2,.32,d,ht-gh,style,True)
             else:bx(xx,0,ht/2,.32,d,ht,style,True)
         if kit:
             # étages en retrait de 30 cm : place pour l'embrasure des fenêtres du kit posées au nu de la façade
-            bx(0,d/2-.14,gh/2,w,.28,gh,'stone',True);bx(0,d/2-.44,(gh+ht)/2,w,.28,ht-gh,style,True)
-            bx(0,-d/2+.14,(gh+doorh)/2,w,.28,gh-doorh,'stone',True);bx(0,-d/2+.44,(gh+ht)/2,w,.28,ht-gh,style,True)
+            for f_ in (-1,1):bx(0,f_*(d/2-.44),(gh+ht)/2,w,.28,ht-gh,style,True)
+        elif ht-gh>.05:
+            for f_ in (-1,1):bx(0,f_*(d/2-.14),(gh+ht)/2,w,.28,ht-gh,style,True)
+        if fen:murs_rdc(bx,w,d,gh,doorw,doorh,fen,pied if kit else style)
         else:
-            bx(0,d/2-.14,ht/2,w,.28,ht,style,True)
-            bx(0,-d/2+.14,(ht+doorh)/2,w,.28,ht-doorh,style,True)
-        for side in [-1,1]:
-            segment=(w-doorw)/2;xx=side*(doorw/2+segment/2);bx(xx,-d/2+.14,doorh/2,segment,.30,doorh,'stone' if kit else style,True)
+            bx(0,d/2-.14,gh/2,w,.28,gh,style,True);bx(0,-d/2+.14,(gh+doorh)/2,w,.28,gh-doorh,style,True)
+            for side in [-1,1]:
+                segment=(w-doorw)/2;xx=side*(doorw/2+segment/2);bx(xx,-d/2+.14,doorh/2,segment,.30,doorh,style,True)
         bx(0,0,gh-.13,w-.40,d-.4,.26,'interior',True)
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr)
     elif kit:
@@ -832,7 +854,8 @@ def building(rec,index):
         for f_ in (() if stair else (-1,1)):bx(0,f_*(d/2-.29),(gh+ht)/2,w-.36,.02,ht-gh,'win_dark')
         kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,(((1,-1) if not shopfront else (1,)) if not accessible else ()),doorw,sides=not stair)
     # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
-    for face in [f_ for f_ in (-1,1) if not (kit and not accessible and (f_==1 or not shopfront))]:
+    if fen:habille_rdc(rec,bx,w,d,doorw,fen,base,wcol)
+    for face in [f_ for f_ in (-1,1) if not fen and not (kit and not accessible and (f_==1 or not shopfront))]:
         yy=face*(d/2+.025);divide=max(2,int(w/3.3))
         for j in range(divide):
             xx=-w/2+(j+.5)*w/divide
@@ -856,11 +879,13 @@ def building(rec,index):
             if historic:bx(xx,yy+face*.12,1.65-winh/2-.05,winw+.40,.25,.13,'stone')
     kdoor=(kit and not accessible and not shopfront)
     if not accessible and not kdoor:bx(0,-d/2-.05,doorh/2,doorw,.13,doorh,'wood' if historic or house else 'metal_dark')
-    boutique=use in ('cafe','commerce') and not special
     for side in ([] if kdoor or boutique else [-1,1]):bx(side*(doorw/2+.13),-d/2-.08,doorh/2,.21,.23,doorh,'stone')
     if historic and not kdoor and not boutique:bx(0,-d/2-.16,doorh+.1,doorw+.70,.37,.26,'stone')
     # Curved voussoirs, glazed fanlight and metal ribs
-    if not industrial and not special and not kdoor and not shopfront:
+    if moderne and not boutique:
+        # marquise d'entrée d'immeuble et son éclairage
+        bx(0,-d/2-.62,2.98,3.2,1.20,.14,'beton_clair',True);bx(0,-d/2-.62,3.07,3.3,1.30,.04,'alu_sombre');bx(0,-d/2-.55,2.895,.9,.14,.03,'lum_vitrine')
+    if not industrial and not special and not kdoor and not shopfront and not moderne:
         rad=doorw/2+.065
         for j in range(18):
             t=math.pi*j/18;u=math.pi*(j+1)/18
@@ -868,7 +893,7 @@ def building(rec,index):
                 a=len(b.v)
                 for r,ang in [(r1,t),(r2,t),(r2,u),(r1,u)]:b.v.append((r*math.cos(ang),-d/2-.23,doorh+r*math.sin(ang)))
                 b.face([a,a+1,a+2,a+3],mat)
-    for side in (-1,1):
+    for side in (() if moderne else (-1,1)):
         b.cylinder(side*(w/2-.25),-d/2-.12,ht/2,.066,ht,'metal_rail')
         for z in range(1,int(ht),3):b.cylinder(side*(w/2-.25),-d/2-.12,z,.086,.055,'metal_dark')
     if not special and (use=='cafe' and index%3 or use=='commerce' and index%4==0):
@@ -938,10 +963,13 @@ def building(rec,index):
                 xx=-w/2+(j+.5)*w/count
                 if stair:
                     ww=1.38 if historic else 1.66
+                    if special:
+                        # une seule menuiserie : la fenêtre française, devant l'ouverture réelle du mur
+                        wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot)+(180 if face==1 else 0),ww+.2,1.98))
+                        if historic:bx(xx,yy+face*.16,zz-.99,ww+.37,.25,.15,'stone')
+                        continue
                     for su in (-1,1):bx(xx+su*(ww/2+.05),yy+face*.025,zz,.1,.14,1.98,wcol)
                     for sz in (-1,1):bx(xx,yy+face*.025,zz+sz*.94,ww+.2,.14,.1,wcol)
-                    if special:
-                        wx,wy=transform(x,y,rot,xx,yy+face*.16);cat_windows.append((wx,wy,base+zz-.99,math.degrees(rot)+(180 if face==1 else 0),ww+.2,1.98))
                     bx(xx,yy+face*.115,zz,ww,.075,1.75,'glass_light' if (j+level)%7==0 else 'glass_blue')
                     bx(xx,yy+face*.17,zz,.056,.05,1.75,wcol);bx(xx,yy+face*.17,zz+.31,ww,.05,.054,wcol)
                 else:ww=window(xx,yy,face,zz,j,level,w/count)
@@ -961,12 +989,24 @@ def building(rec,index):
                 for side in [-1,1]:
                     if n>1 and rr.random()<.55:
                         wx,wy=transform(x,y,rot,side*(w/2+.02),yy);bx(side*(w/2+.005),yy,zz,.03,1.0,1.6,'win_dark');cat_windows.append((wx,wy,base+zz-.95,math.degrees(rot)+90*side,1.3,1.85))
+    # Pignons dégagés : quelques fenêtres, pour ne pas laisser de grand mur aveugle face au vide.
+    if kit and not stair:
+        for side in (-1,1):
+            px,py=transform(x,y,rot,side*(w/2+3.2),0)
+            zone=_shp_.box(-2.6,-d/2+.6,2.6,d/2-.6);zone=_SAF.translate(_SAF.rotate(zone,math.degrees(rot),origin=(0,0)),px,py)
+            if len(_BTREE.query(zone,predicate='intersects')):continue
+            for level in range(1,n):
+                for vv in ((-d*.24,d*.24) if d>=9 else (0,)):
+                    wx,wy=transform(x,y,rot,side*(w/2+.16),vv);zz=gh+(level-.5)*fh
+                    bx(side*(w/2+.035),vv,zz,.02,1.05,1.6,'win_dark')
+                    cat_windows.append((wx,wy,base+zz-.92,math.degrees(rot)+90*side,1.25,1.84,*(('kf_moderne',) if kp.get('mod') else ())))
     # limite régionale : tuile canal au sud de la Loire, ardoise (ou zinc sur les immeubles récents) au nord
     south=district=='Vieux-Bourg' or y<(_nm_(x)+_sm_(x))/2
     roofmat='terracotta' if south else ('slate' if historic or house or index%3==0 else 'roof')
     roofkind=rr.random()
     ville=not special and not industrial and not house and use!='church' and (kit or district=='Centre-ville')
-    if ville and (n<=5 or district=='Centre-ville') and not (use=='office' and district!='Centre-ville'):
+    if moderne:toit_moderne(b,bx,rr,w,d,ht,kp['kind'])
+    elif ville and (n<=5 or district=='Centre-ville') and not (use=='office' and district!='Centre-ville'):
         toit_ville(b,w,d,ht,roofmat if roofmat!='roof' else 'slate',(n>=3 and not south and roofkind<.42),rr,max(1,int(w/3.4)) if n>=2 and rr.random()<.8 else 0,'mur_'+kp['wv'] if kp else style)
     elif not historic and not industrial and not special and use in ('housing','commerce','cafe','office','pharmacy','bakery') and roofkind<.4:
         rr2=Batch();rr2.wedge_roof(0,0,ht,w+.5,d+.6,max(1.6,min(3.6,d*.22)),(rr.choice(['terracotta','slate','roof']),roofmat)[1]);b.add(rr2)
@@ -1005,7 +1045,7 @@ def building(rec,index):
         for xx in [-2.5,2.5]:b.cylinder(xx,-d/2-.68,1.9,.22,3.8,'stone',12)
         bx(0,-d/2-.80,3.8,min(w-2,8.5),1.6,.32,'stone')
     if use=='hospital':bx(0,0,ht+1.65,w*.65,d*.62,3.2,'white');bx(0,0,ht+3.35,w*.68,d*.64,.22,'roof')
-    if special:
+    if special and use not in ('police','gendarmerie') and rec['name'] not in LM_HANDLED:
         bx(0,-d/2-.48,doorh+.52,min(w-2,12),.8,.18,'metal_dark')
         bx(0,-d/2-.94,doorh+.41,min(w-2,12),.10,.38,'sign_blue')
         xx,yy=transform(x,y,rot,0,-d/2-1.01);label(SIGNS.get(use) or rec['name'],xx,yy,base+doorh+.41,rot,.38)
@@ -1022,8 +1062,12 @@ def building(rec,index):
         for side in (-1,1):
             for k in range(2):
                 fx_,fy_=transform(x,y,rot,side*(doorw/2+1.2+k*1.3),-d/2-.6);dress(rr.choice(['summer_flowers_01','summer_flowers_02','summer_flowers_03','summer_flowers_04']),fx_,fy_,base-.12)
+    for _i,_u,_v,_z in _SOUCHES:
+        if _i==id(b):cheminees.append([round(q_,2) for q_ in (*transform(x,y,rot,_u,_v),base+_z)])
+    _SOUCHES.clear()
     visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
     counts['accessible' if accessible else 'decorative']+=1
+exec(compile((ROOT/'rdc_moderne.py').read_text(),'rdc_moderne.py','exec'))
 exec(compile((ROOT/'landmarks.py').read_text(),'landmarks.py','exec'))
 exec(compile((ROOT/'countryside.py').read_text(),'countryside.py','exec'))
 for i,b in enumerate(plan['buildings']):building(b,i)
@@ -1049,12 +1093,12 @@ def export(path,obs):
     bpy.context.view_layer.objects.active=obs[0]
     bpy.ops.export_scene.fbx(filepath=str(path),use_selection=True,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',axis_forward='-Z',axis_up='Y',object_types={'MESH','OTHER'},add_leaf_bones=False,bake_anim=False,path_mode='AUTO')
 stats={'visual_triangles':sum(m.triangles for m in visual.values()),'collision_triangles':sum(m.triangles for m in collision.values()),'sectors':sorted(visual)}
-sector_bounds={}
+sector_bounds={};bas=[]
 for s in sorted(visual):
-    vb=visual.pop(s);keep,gl=Batch(),Batch()
-    remap={id(keep):{},id(gl):{}}
+    vb=visual.pop(s);keep,gl,eau=Batch(),Batch(),Batch()
+    remap={id(keep):{},id(gl):{},id(eau):{}}
     for f,m,uv in zip(vb.f,vb.mat,vb.uv):
-        t=gl if m.startswith('glass') else keep;rm=remap[id(t)];idx=[]
+        t=gl if m.startswith('glass') else eau if m=='eau_fleuve' else keep;rm=remap[id(t)];idx=[]
         for k in f:
             if k not in rm:rm[k]=len(t.v);t.v.append(vb.v[k])
             idx.append(rm[k])
@@ -1063,11 +1107,16 @@ for s in sorted(visual):
     xs=[v[0] for v in keep.v];ys=[v[1] for v in keep.v];zs=[v[2] for v in keep.v]
     sector_bounds[s]=[min(xs),min(ys),min(zs),max(xs),max(ys),max(zs)]
     obj=keep.mesh(s+'_visual',materials);export(OUT/'models'/f'{s}_visual.fbx',[obj]+labels[s])
+    if eau.f:eau.mesh(s+'_eau',materials)
+    for f in keep.f:
+        q=[keep.v[k] for k in f[:3]]
+        if max(v[2] for v in q)<-1.02 and (q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0])>.2:bas.append([round(sum(v[j] for v in q)/3,2) for j in range(3)])
     if gl.f:
         go=gl.mesh(s+'_glass',materials);export(OUT/'models'/f'{s}_glass.fbx',[go]);go.hide_viewport=True
     if s in collision:
         co=collision.pop(s).mesh(s+'_collision');co.hide_render=True;export(OUT/'models'/f'{s}_collision.fbx',[co]);co.hide_viewport=True
     gc.collect()
+(OUT/'bas.json').write_text(json.dumps(bas));(OUT/'cheminees.json').write_text(json.dumps(cheminees))
 exec(compile((ROOT/'ville2026_export.py').read_text(),'ville2026_export.py','exec'));export_mobilier()
 for n,(b,ca,co,dim) in props.items():
     obj=b.mesh(n,materials);export(OUT/'props'/f'{n}.fbx',[obj]);bpy.data.objects.remove(obj,do_unlink=True)

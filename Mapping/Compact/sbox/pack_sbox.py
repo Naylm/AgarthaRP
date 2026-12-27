@@ -10,15 +10,18 @@ mats=json.load(open('/tmp/tools/mats.json'))
 ORIG={'asphalt','brick','concrete','paving','plaster','roof','soil','wood'}
 for png in (SRC/'materials').glob('*.png'):shutil.copy(png,MAT/png.name)
 PH={'furrows':'farm_furrows','farmsoil':'farm_soil','forest_floor':'sous_bois','bordure':'granit_gris','enrobe_frais':'rustine','souche':'enduit','bandeau':'pierre_lisse','gravel_road':'gravel_road','asphalt':'enrobe','paving':'trottoir_gris','plaza_stone':'pave_place','promenade_stone':'cobblestone_floor_05','concrete':'concrete_floor_02','grey':'concrete_floor_02','floor_dark':'concrete_floor_02',
- 'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'ardoise','terracotta':'clay_roof_tiles_02',
- 'grass':'pelouse','soil':'pelouse','field':'prairie','m_chene':'brown_planks_08','m_granit_poli':'concrete_floor_02','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'white_sandstone_blocks_02','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
+ 'brick':'brick_wall_02','brick_dark':'brick_wall_02','roof':'grey_roof_tiles','slate':'ardoise','terracotta':'tuile_canal',
+ 'grass':'pelouse','soil':'pelouse','field':'prairie','m_chene':'brown_planks_08','m_granit_poli':'concrete_floor_02','wood':'brown_planks_08','parquet':'wood_floor','floor_tile':'floor_tiles_06','stone':'pierre_lisse','beton_clair':'concrete_floor_02','ag_bois':'brown_planks_08','gravillon':'gravel_road','quai_edge':'large_sandstone_blocks','quay_granite':'granite_wall','riprap':'low_tide_rocks','mudflat':'brown_mud_02','deck':'weathered_planks','metal_dark':'metal_plate','door_steel':'painted_metal_shutter',
  'white':'enduit','facade_green':'enduit','police_blue':'enduit','poste_yellow':'enduit','fire_red':'enduit',
- 'mur_brick':'brick_wall_02','mur_sandstone':'white_sandstone_blocks_02',**{'mur_'+w_:'enduit_'+w_ for w_ in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','stucco')}}
+ 'mur_brick':'brick_wall_02','mur_sandstone':'tuffeau',**{'mur_'+w_:'enduit_'+w_ for w_ in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','stucco')}}
 COLORTINT={'white','facade_green','police_blue','poste_yellow','fire_red','metal_dark','door_steel','quai_edge'}
 PLASTER={'plaster','cream','ochre','rose','sage','bluegrey','whitewash','sun_yellow','ochre_wall','int_white','int_beige','int_blue','int_green','int_rose'}
-TINTED={'brick_dark','stone'}|PLASTER
+TINTED={'brick_dark'}|PLASTER
 (MAT/'ph').mkdir(exist_ok=True)
 GROUND={'riprap','mudflat','furrows','farmsoil','forest_floor','gravel_road','asphalt','paving','plaza_stone','promenade_stone','grass','field','soil','concrete','grey'}
+FACADE=PLASTER|{'white','facade_green','stone','brick','brick_dark','souche','bandeau','roof','slate','terracotta','quai_edge'}|{n_ for n_ in mats if n_.startswith('mur_')}
+# Tissus et feuilles : lumière qui traverse la matière (foliage.shader, F_TRANSMISSIVE).
+TRANSLUCIDE=('m_toile_','toile_','flag_','canopy_white','leaf_light','m_vert_legume')
 # Large-scale wear/variation (mod2x, neutral grey 128): periodic low-frequency noise + stains, breaks visible tiling.
 import numpy as _np
 _r=_np.random.default_rng(7);_n=1024
@@ -33,7 +36,8 @@ def vmat(name,info):
     c=info['color'];imgs=info['imgs']
     slug=PH.get(name) or ('enduit' if name in PLASTER else None)
     if slug:
-        for suf in ('color','normal','rough'):shutil.copy(f'/tmp/phcache/{slug}_{suf}.jpg',MAT/'ph'/f'{slug}_{suf}.jpg')
+        for suf in ('color','normal','rough','ao'):
+            if suf!='ao' or os.path.exists(f'/tmp/phcache/{slug}_ao.jpg'):shutil.copy(f'/tmp/phcache/{slug}_{suf}.jpg',MAT/'ph'/f'{slug}_{suf}.jpg')
         k=info.get('k',0);tc=info.get('tint') or c
         if name in TINTED and k:tint=[min(1,((1-k)+k*x)**(1/1.4)) for x in tc]
         elif name=='brick_dark':tint=[.55,.45,.42]
@@ -44,11 +48,18 @@ def vmat(name,info):
            f'\t"TextureRoughness"\t\t"materials/estuaire/ph/{slug}_rough.jpg"','\t"g_flModelTintAmount"\t\t"1.000000"',
            '\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"'%tuple(tint),'\t"g_flMetalness"\t\t"0.000000"','\t"g_flRoughnessScaleFactor"\t\t"1.000000"',
            '\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[1.000 1.000]"','}']
-        if name in GROUND:
+        if (MAT/'ph'/f'{slug}_ao.jpg').exists():L.insert(-1,f'\t"TextureAmbientOcclusion"\t\t"materials/estuaire/ph/{slug}_ao.jpg"')
+        if name in GROUND or name in FACADE:
             L=L[:-1]+['\t"F_DETAIL_TEXTURE"\t\t"1"','\t"TextureDetail"\t\t"materials/estuaire/ph/ground_variation_detail.png"',
                '\t"g_flDetailBlendFactor"\t\t"1.000"','\t"g_flDetailBlendToFull"\t\t"0.000"','\t"g_flDetailTexCoordRotation"\t\t"0.000"',
                '\t"g_vDetailTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vDetailTexCoordScale"\t\t"[0.071 0.071]"','}']
         (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n');return
+    if name.startswith(TRANSLUCIDE):
+        srgb=tuple(int(round(255*min(1,x)**(1/2.2))) for x in c)
+        Image.new('RGB',(4,4),srgb).save(MAT/'solid'/f'{name}_color.png');Image.new('RGB',(4,4),tuple(min(255,int(v*1.15)+12) for v in srgb)).save(MAT/'solid'/f'{name}_trans.png')
+        (MAT/f'{name}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/foliage.shader"','\t"F_TRANSMISSIVE"\t\t"1"','\t"F_RENDER_BACKFACES"\t\t"1"',
+            f'\t"TextureColor"\t\t"materials/estuaire/solid/{name}_color.png"',f'\t"TextureTransmissiveColor"\t\t"materials/estuaire/solid/{name}_trans.png"',
+            '\t"TextureRoughness"\t\t"[0.850000 0.850000 0.850000 0.000000]"','\t"TransmissionScale"\t\t"1.000"','\t"NormalVariation"\t\t"0.000"','}'])+'\n');return
     if name=='water':
         # Eau : légèrement translucide (on devine le lit), très lisse, normal map de vaguelettes périodique.
         _r2=_np.random.default_rng(11);_n2=512;_f2=_np.fft.fftfreq(_n2);_k2=_np.sqrt(_f2[:,None]**2+_f2[None,:]**2);_k2[0,0]=1
@@ -87,9 +98,12 @@ def vmat(name,info):
        '\t"g_flMetalness"\t\t"%.6f"'%info.get('metal',0)]
     if nrm:L+= [f'\t"TextureNormal"\t\t"{nrm}"',f'\t"TextureRoughness"\t\t"{rgh}"']
     else:L+=['\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((info.get('rough',.75),)*3)]
+    if name.startswith('lum_'):L+=['\t"F_SELF_ILLUM"\t\t"1"','\t"TextureSelfIllumMask"\t\t"[1.000000 1.000000 1.000000 0.000000]"','\t"g_flSelfIllumScale"\t\t"%.3f"'%(2.5 if name=='lum_vitrine' else .5)]
     L+=['\t"g_flRoughnessScaleFactor"\t\t"1.000000"','\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[1.000 1.000]"','}']
     (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n')
+mats.pop('eau_fleuve',None)
 for n,i in mats.items():vmat(n,i)
+exec(compile(Path(__file__).with_name('rendu_scene.py').read_text(),'rendu_scene.py','exec'))
 remaps=''.join(f'\t\t\t\t\t\t\t{{\n\t\t\t\t\t\t\t\tfrom = "{n}.vmat"\n\t\t\t\t\t\t\t\tto = "materials/estuaire/{n}.vmat"\n\t\t\t\t\t\t\t}},\n' for n in mats)
 def vmdl(vis,col,arch='static_prop_model',hull=False):
     return f'''<!-- kv3 encoding:text:version{{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d}} format:modeldoc29:version{{3cec427c-1b0e-4d48-a90a-0436f33a6041}} -->
@@ -344,26 +358,11 @@ for c in cam['Components']:
 objs.append(cam)
 for o in objs:
     if o['Name']=='Sun':o['Components'][0]['SkyColor']="0.45,0.55,0.65,1"
-# Volume d'eau nageable (MoveModeSwim cherche des déclencheurs tagués « water ») : cases de 6 m fusionnées en bandes.
-_wat=_U([_P(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('water',[]) if _P(t).area>1e-6])
-_minx,_miny,_maxx,_maxy=_wat.bounds;_cell=6.0;_boxes=[]
-_yy=_miny
-while _yy<_maxy:
-    _xx=_minx;_run=None
-    while _xx<_maxx+_cell:
-        _in=_xx<_maxx and _wat.contains(_Pt(_xx+_cell/2,_yy+_cell/2))
-        if _in and _run is None:_run=_xx
-        if not _in and _run is not None:_boxes.append((_run,_yy,_xx-_run));_run=None
-        _xx+=_cell
-    _yy+=_cell
-water={"__guid":G(),"Flags":0,"Name":"Eau nageable (fleuve et canaux)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"water","Enabled":True,"NetworkMode":2,
-  "Components":[{"__type":"Sandbox.BoxCollider","__guid":G(),"IsTrigger":True,"Static":True,"Center":f"{(x0+L/2)*39.37:.1f},{(y0+_cell/2)*39.37:.1f},{-2.1*39.37:.1f}",
-  "Scale":f"{L*39.37:.1f},{_cell*39.37:.1f},{2.2*39.37:.1f}"} for x0,y0,L in _boxes],"Children":[]}
-objs.append(water);print('water boxes',len(_boxes))
+effets_scene(objs,cam)
 objs.append({"__guid":G(),"Flags":0,"Name":"Cycle jour/nuit","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,
-  "Components":[{"__type":"EstuaireDayNight","__guid":G(),"DayLengthMinutes":48,"StartHour":10,"Running":True,"Hour":10}],"Children":[]})
+  "Components":[{"__type":"EstuaireDayNight","__guid":G(),"DayLengthMinutes":48,"StartHour":10,"Running":True,"Hour":10,"SkyYawOffset":0,"DaySky":"materials/estuaire/ciel/ciel_jour.vmat","DuskSky":"materials/estuaire/ciel/ciel_couchant.vmat","NightSky":"materials/estuaire/ciel/ciel_nuit.vmat"}],"Children":[]})
 # Everything placed from plan coordinates goes under one anchor that re-aligns itself on the imported sector geometry.
-_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP','Cycle jour/nuit') or o['Name'].startswith(('Estuaire R','Estuaire C')) or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
+_top=lambda o:o['Name'] in ('Sun','2D Skybox','Modèle du joueur','Serveur RP Estuaire','Interface RP','Cycle jour/nuit','Eau du fleuve','Brume volumétrique') or o['Name'].startswith(('Estuaire R','Estuaire C')) or any(c['__type']=='Sandbox.CameraComponent' for c in o.get('Components',[]))
 _sb=json.load(open(SRC/'manifest.json'))['sector_bounds'];_ref='R11' if 'R11' in _sb else sorted(_sb)[0];_b=_sb[_ref]
 anchor={"__guid":G(),"Flags":0,"Name":"Ancrage Estuaire (recalage automatique)","Position":"0,0,0","Rotation":"0,0,0,1","Scale":"1,1,1","Tags":"","Enabled":True,"NetworkMode":2,
   "Components":[{"__type":"EstuaireAnchor","__guid":G(),"ReferenceModel":f"models/estuaire/{_ref}.vmdl",

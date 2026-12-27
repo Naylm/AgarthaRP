@@ -189,6 +189,13 @@ def _fine(t, lim):
             elif not m[1]: st += [(a, ab, ca), (b, c, ca), (b, ca, ab)]
             else: st += [(b, bc, ab), (c, a, ab), (c, ab, bc)]
     return out
+# toutes les faces vers le haut : s&box n'affiche ni ne heurte l'envers d'un triangle
+_ret = 0
+for s_ in plan['surfaces'].values():
+    for k in s_:
+        for i, t in enumerate(s_[k]):
+            if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1]) < 0: s_[k][i] = [t[0], t[2], t[1]]; _ret += 1
+coh['triangles de sol retournés'] = _ret
 _n0 = _n1 = 0; sols_fins = {}      # utilisé pour les maillages ; plan['surfaces'] garde ses triangles d'origine
 for nm_, s_ in plan['surfaces'].items():
     sols_fins[nm_] = {}

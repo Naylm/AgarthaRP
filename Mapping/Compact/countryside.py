@@ -125,8 +125,8 @@ def Hc(x, y):
         d = _lb.distance(p); z = _base(x, y, d) - .045
         # vallée du fleuve : berges qui descendent jusqu'à l'eau, lit sous l'eau
         dw = 0 if _wp.contains(p) else _cwater.distance(p)
-        if dw == 0: z = -1.25 - 1.9 * _smooth(_cwater.boundary.distance(p) / 14)   # lit continu, sans marche à la rive
-        elif dw < 45: z = -1.25 + (max(z, .1) + 1.25) * _smooth(dw / 45)
+        if dw == 0: z = -1.03 - 2.12 * _smooth(_cwater.boundary.distance(p) / 14)   # lit continu, sans marche à la rive
+        elif dw < 45: z = -1.03 + (max(z, .1) + 1.03) * _smooth(dw / 45)
         else: z = max(z, .05)
         # routes et cours de ferme aplanies
         dr = _croad_u.distance(p)
@@ -223,7 +223,7 @@ for gg in getattr(_cwater, 'geoms', [_cwater]):
         c = list(t.exterior.coords)[:3]
         if _CP(c).exterior.is_ccw is False: c = c[::-1]
         cx_, cy_ = sum(p[0] for p in c) / 3, sum(p[1] for p in c) / 3
-        tri(visual[ctile(cx_, cy_)], [(x, y, -1.0) for x, y in c], 'water', 18)
+        tri(visual[ctile(cx_, cy_)], [(x, y, -1.0) for x, y in c], 'eau_fleuve', 18)
 
 # Chaussées des routes de campagne (enrobé usé, 6 m), avec flancs pour ne jamais voir sous la route.
 _rw = 3.1; _rseg = 0
