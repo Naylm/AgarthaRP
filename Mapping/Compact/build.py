@@ -829,7 +829,7 @@ def building(rec,index):
         interior(b,c,bx,rec,index,w,d,gh,doorw,industrial,rr,limit)
     elif accessible:
         for xx in [-w/2+.16,w/2-.16]:
-            if kit:bx(xx,0,gh/2,.32,d,gh,style,True);bx(xx,0,(gh+ht)/2,.32,d,ht-gh,style,True)
+            if kit:bx(xx,0,gh/2,.32,d,gh,'mur_'+kp['wv'],True);bx(xx,0,(gh+ht)/2,.32,d,ht-gh,style,True)
             else:bx(xx,0,ht/2,.32,d,ht,style,True)
         if kit:
             # étages en retrait de 30 cm : place pour l'embrasure des fenêtres du kit posées au nu de la façade

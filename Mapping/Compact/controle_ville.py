@@ -31,6 +31,11 @@ for i, f in enumerate(F):
     if 'door' in B[i]:
         d = Point(B[i]['door'])
         if walk.distance(d) > 1.5 and troad.distance(d) > 1.5: err['porte sans accès pavé'].append((B[i]['name'], round(walk.distance(d), 1)))
+# arbres et lampadaires au même endroit, roseaux sur une voie
+_la = [d for d in dr if d['kind'].startswith('street_lamp')]; _lt = STRtree([Point(d['x'], d['y']) for d in _la])
+for d in dr:
+    if d['kind'].startswith('tree_') and len(_lt.query(Point(d['x'], d['y']).buffer(1.8), predicate='intersects')): err['arbre sur un lampadaire'].append((round(d['x'], 1), round(d['y'], 1)))
+    if d['kind'].startswith('reed_') and troad.intersects(Point(d['x'], d['y'])): err['roseau sur une voie'].append((round(d['x'], 1), round(d['y'], 1)))
 # sol : lancer de rayon sur les triangles construits
 tri = np.array(sols['tri']); st = STRtree([P(t[:, :2]) for t in tri])
 def ground(x, y):

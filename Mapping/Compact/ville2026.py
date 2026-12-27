@@ -247,8 +247,40 @@ print('USURE', _nr, flush=True)
 # Calage du décor sur le sol réel : ce qui a été posé à l'altitude théorique (relief ignoré) rejoint le sol ;
 # un objet du centre sans sol dessous est retiré.
 _mural = ('gdfrsign', 'old_window', 'azka_traffic_light', 'windowframe', 'doorframe', 'wooden_door_frame', 'wall_', 'train_', 'nvbistro'); _cal = Counter(); _garde = []
-_VEG = ('summer_flowers', 'grass_clump', 'tallgrass', 'leaves_'); _mz = _shp_.union_all([m.buffer(.12) for m in murs]); _shp_.prepare(_mz)
+_VEG = ('summer_flowers', 'grass_clump', 'tallgrass', 'leaves_'); _mz = _shp_.union_all([m.buffer(.28) for m in murs]); _shp_.prepare(_mz)
+# Un arbre à moins de 2 m d'un lampadaire glisse le long de la rue ; sans place libre, il est retiré. Pas de roseaux sur les voies.
+_lamp = [d_ for d_ in dressing if d_['kind'].startswith('street_lamp')]; _arb = [d_ for d_ in dressing if d_['kind'].startswith('tree_')]
+_loin = lambda x, y, L, r, sauf=None: all(d_ is sauf or math.hypot(d_['x'] - x, d_['y'] - y) >= r for d_ in L)
+_ft = _VT(_foots) if _foots else None
+_RC = lambda d_: (7.75 if 'medium' in d_['kind'] else 3.95) * d_['scale']   # rayon de couronne du validateur (6,7 et 3,5 m) plus une marge
+def _place_arbre(d_, libre):
+    """Première place où la couronne ne passe pas plus près d'un toit qu'avant ; `libre` accepte de réduire l'arbre."""
+    p_ = _VPt(d_['x'], d_['y']); q_ = _Vnp(V_ROAD.boundary, p_)[0]; nx, ny = p_.x - q_.x, p_.y - q_.y; n_ = math.hypot(nx, ny)
+    if n_ < .05: return None
+    tx, ty = -ny / n_, nx / n_; milieu = V_ROAD.contains(p_)
+    for pas in (2.4, -2.4, 3.0, -3.0, 3.8, -3.8, 4.8, -4.8):
+        x, y = p_.x + tx * pas, p_.y + ty * pas; e_ = _VPt(x, y)
+        if V_ROAD.contains(e_) != milieu or V_ROAD.boundary.distance(e_) < min(.5, n_ - .1) or V_WATER.distance(e_) < .5 or V_BLD.distance(e_) < 3 or V_DOOR.distance(e_) < .5: continue
+        if milieu and abs(V_ROAD.boundary.distance(e_) - n_) > .35: continue
+        if V_BLD.distance(e_) < (3.2 if libre else min(_RC(d_), V_BLD.distance(p_)) + .05): continue
+        if not _loin(x, y, _lamp, 2.0) or not _loin(x, y, _arb, 4.0, d_) or (_ft is not None and len(_ft.query(e_.buffer(.5), predicate='intersects'))) or sol(x, y) is None: continue
+        return x, y
+    return None
+_sup = set(); _cab = [_fp_own('cabanon', o_['x'], o_['y'], math.radians(o_['yaw'])).buffer(.3) for o_ in own if o_['m'] == 'cabanon']; _cab = _VT(_cab) if _cab else None
+for d_ in _arb:
+    if _loin(d_['x'], d_['y'], _lamp, 2.0): continue
+    avant_ = V_BLD.distance(_VPt(d_['x'], d_['y'])); n_ = _place_arbre(d_, False) or _place_arbre(d_, True)
+    if n_ is None: _sup.add(id(d_)); _cal['arbre retiré (lampadaire)'] += 1
+    else: d_['x'], d_['y'] = round(n_[0], 3), round(n_[1], 3); d_['z'] = round(sol(*n_), 3); _cal['arbre écarté du lampadaire'] += 1
+    if n_ is not None and V_BLD.distance(_VPt(*n_)) < min(_RC(d_), avant_):
+        k_ = (V_BLD.distance(_VPt(*n_)) - .1) / _RC(d_)
+        if k_ < .6: _sup.add(id(d_)); _cal['arbre retiré (toit)'] += 1
+        else: d_['scale'] = round(d_['scale'] * k_, 3); _cal['arbre réduit (toit)'] += 1
 for d_ in dressing:
+    if d_['kind'].startswith('reed_') and V_ROAD.distance(_VPt(d_['x'], d_['y'])) < .4: _sup.add(id(d_)); _cal['roseau sur une voie'] += 1
+dressing[:] = [d_ for d_ in dressing if id(d_) not in _sup]
+for d_ in dressing:
+    if d_['kind'].startswith(_VEG) and _cab is not None and len(_cab.query(_VPt(d_['x'], d_['y']), predicate='intersects')): _cal['plante sous un cabanon'] += 1; continue
     if d_['kind'].startswith(_VEG) and _shp_.intersects_xy(_mz, d_['x'], d_['y']): _cal['plante dans un mur'] += 1; continue
     if d_['kind'].startswith('tree_'): d_['x'] += .07; d_['y'] += .04   # jamais pile sur l'arête de deux triangles
     g_ = sol(d_['x'], d_['y'])
