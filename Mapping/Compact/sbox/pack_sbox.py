@@ -212,7 +212,7 @@ dt=json.load(open('/tmp/downtown.scene'))
 import re,math
 from shapely.geometry import Polygon as _P,Point as _Pt
 from shapely.ops import unary_union as _U
-plan=json.load(open(SRC/'plan.json'))
+plan=json.load(open(SRC/'plan_final.json'))
 def regd(o,keep=()):
     txt=json.dumps(o,ensure_ascii=False)
     for g in set(re.findall(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',txt)):

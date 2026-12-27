@@ -34,7 +34,7 @@ for v in plan['venelles']:
         if f:
             _, b, u = f; c, s_ = math.cos(b['rot']), math.sin(b['rot']); u = max(-b['w'] / 2 + .45, min(b['w'] / 2 - .45, (1 if u > 0 else -1) * (b['w'] / 2 - .55))); vv = -b['d'] / 2 - .03
             x, y = b['x'] + c * u - s_ * vv, b['y'] + s_ * u + c * vv; z = sol(x + s_ * .4, y - c * .4)
-            if z is not None and b['z1'] - z > 5:
+            if z is not None and b['z1'] - z > 5 and not any(abs(q['x'] - x) < 2 and abs(q['y'] - y) < 2 for q in own):
                 own.append({'m': 'lanterne_murale', 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(math.degrees(b['rot']) % 360, 2)}); vst['lanterne_murale'] += 1; _nl += 1
                 if _nl % 2 == 0: _lum.append([round(x + s_ * .62, 3), round(y - c * .62, 3), round(z + 3.0, 3), 'warm'])
             t += 15.0; side = -side

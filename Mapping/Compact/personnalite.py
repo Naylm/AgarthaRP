@@ -80,6 +80,7 @@ def distribuer():
     vois = {i: sorted((math.dist(C[i], C[j]), j) for j in C if j != i and abs(C[i][0] - C[j][0]) < 60 and abs(C[i][1] - C[j][1]) < 60) for i in C}
     for i, rec in O:                                                # hauteurs : pas de rangée toute au même niveau
         r = random.Random(i * 31 + 5); n = rec['floors']; near = [plan['buildings'][j]['floors'] for q, j in vois[i][:2] if q < 16]
+        if '_rang' in rec: continue                                  # rangées : hauteurs déjà réglées par rangees.py
         if near and all(q == n for q in near) and not (rec['district'] in ('Faubourgs', 'Quartier de la Gare') and n >= 3 and not rec.get('venelle')) and rec.get('type') not in ('pavillon', 'longere', 'eco') and r.random() < .45:
             top = 3 if rec['district'] == 'Vieux-Bourg' else 5; rec['floors'] = n + 1 if n < top and (n <= 2 or r.random() < .5) else max(2, n - 1) if n > 1 else 2
         if rec['floors'] * 3 > 1.75 * rec['w'] and _libre(rec, -1) and _libre(rec, 1): rec['floors'] = max(2, int(1.75 * rec['w'] / 3))      # pas de tour étroite isolée

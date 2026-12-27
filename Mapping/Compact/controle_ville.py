@@ -137,6 +137,9 @@ for v in _vu.values():
 for i, a_ in enumerate(_P):
     for b_ in _P[i + 1:]:
         if a_['wv'] == b_['wv'] and a_['fen'] == b_['fen'] and _m.dist((a_['x'], a_['y']), (b_['x'], b_['y'])) < 30: err['voisines trop semblables'].append((a_['nom'], b_['nom'])) if hasattr(err, 'default_factory') else err.setdefault('voisines trop semblables', []).append((a_['nom'], b_['nom']))
+# placement des maisons : face à la rue, alignées, sans fente ni maison isolée
+from placements import mesurer
+for k, x in mesurer(json.loads((G / 'plan_final.json').read_text()))[0].items(): err[k] += x
 print(json.dumps({'bâtiments': len(B), 'objets originaux': len(O), 'décor': len(dr), 'erreurs': {k: len(x) for k, x in err.items()}}, ensure_ascii=False))
 for k, x in err.items(): print(' -', k, len(x), x[:6])
 (G / 'controle.json').write_text(json.dumps(err, ensure_ascii=False, indent=1)); sys.exit(1 if err else 0)

@@ -98,6 +98,13 @@ def vitrine(b, rr, metier, u, a, d):
                     for q in (-.07, .07): b.crown(x + q, y_, z + .04, .055, .085, .045, 'pain_clair', 5)
         B(u + a * .32, f + .47, zp + .30, .30, .16, .60, 'ag_bois')
         for i in range(5): b.cylinder(u + a * .32 - .10 + i * .05, f + .47, zp + .72, .028, .56, 'pain_clair', 5, .02)
+    elif metier == 'libre':                 # local à prendre : présentoirs vides, voilage à mi-hauteur ou plantes, rien qui impose un métier
+        k = rr.randrange(3)
+        if k == 0: gradins('ag_bois')
+        elif k == 1:
+            for x in X[::2]: B(x, f + .30, zp + .20, .30, .30, .40, 'ag_blanc')
+        if k == 2 or rr.random() < .4:
+            for s in (-1, 1): x = u + s * (a / 2 - .24); b.cylinder(x, f + .34, zp + .15, .11, .30, 'carton', 8, .14); b.crown(x, f + .34, zp + .52, .19, .19, .24, 'feuille', 7)
     elif metier == 'fleur':
         for i, x in enumerate(X):
             for y_, h in ((.15, .20), (.42, .34)):
@@ -146,7 +153,7 @@ def agencement(b, c, rr, metier, w, d, gh, u1):
         for v in (v0, v1): B(ul, v, 1.10, .34, .03, 2.2, m)
         for z in (.10, .60, 1.06, 1.52, 1.98):
             B(ul, vm, z, .32, L - .03, .03, m)
-            if z > 1.9: continue
+            if z > 1.9 or metier == 'libre': continue
             n = max(2, int(L / .42))
             for i in range(n):
                 v = v0 + (i + .5) * L / n; h = rr.uniform(.18, .34)
@@ -157,7 +164,7 @@ def agencement(b, c, rr, metier, w, d, gh, u1):
     cl = min(1.8, L - .3); uc = u1 - .95
     if cl > .9 and uc - .30 > .95:
         vc = v0 + .5 + cl / 2; m = rr.choice(('ag_bois', 'ag_blanc')); B(uc, vc, .50, .55, cl, 1.0, m); B(uc, vc, 1.02, .64, cl + .08, .04, 'ag_noir' if m == 'ag_blanc' else 'ag_bois'); c.box(uc, vc, .52, .64, cl + .08, 1.04, 'concrete')
-        B(uc + .05, vc + cl * .28, 1.13, .26, .30, .18, 'ag_noir')
+        if metier != 'libre': B(uc + .05, vc + cl * .28, 1.13, .26, .30, .18, 'ag_noir')
     for v in (v0 + .4, v0 + 2.6):
         if v < d * .18 - .3: B(0, v, gh - .30, min(1.2, w * .3), .10, .04, 'lum_vitrine')
 

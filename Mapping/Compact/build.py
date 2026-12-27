@@ -10,7 +10,9 @@ sys.path.insert(0,str(ROOT.parent/'CityPrototype'))
 from geometry import Batch
 from props import catalogue
 plan=json.loads((OUT/'plan.json').read_text());rng=random.Random(137)
+exec(compile((ROOT/'rangees.py').read_text(),'rangees.py','exec'))
 exec(compile((ROOT/'coherence.py').read_text(),'coherence.py','exec'))
+RACCORDS=raccords()
 bpy.ops.wm.open_mainfile(filepath=str(PILOT/'quarter.blend'))
 scene=bpy.context.scene
 for o in list(scene.objects):bpy.data.objects.remove(o,do_unlink=True)
@@ -404,6 +406,8 @@ def toit_ville(b,w,d,z,mat,brisis,rr,lucs,mur='whitewash'):
 def transform(x,y,rot,u,v):
     return x+math.cos(rot)*u-math.sin(rot)*v,y+math.sin(rot)*u+math.cos(rot)*v
 
+# Commerces privés : enseigne laissée vierge, aux joueurs de la choisir. Seuls les services publics, la banque et la station gardent leur nom.
+PRIVES={'mechanic','pharmacy','bakery','hotel','showroom','supermarket','port','commerce','cafe','office'}
 SIGNS={'civic':None,'police':'POLICE','gendarmerie':'GENDARMERIE','fire':'POMPIERS','hospital':'URGENCES','school':'ÉCOLE','post':'BUREAU DE POSTE','mechanic':'GARAGE','pharmacy':'PHARMACIE','bakery':'BOULANGERIE','bank':'BANQUE'}
 SHOPS=[('BOULANGERIE','awning_orange'),('PHARMACIE','sign_green'),('TABAC PRESSE','red'),('BOUCHERIE','red_boat'),('COIFFURE','awning_blue'),
  ('ÉPICERIE','facade_green'),('FLEURISTE','sage'),('LIBRAIRIE','shutter_blue'),('RESTAURANT','red_boat'),('BAR','sign_blue'),('OPTIQUE','awning_blue'),
@@ -521,10 +525,8 @@ def extras(b,c,bx,rec,index,w,d,ht,gh,doorw,doorh,base,special,rr):
             for k in (-1,1):bx(k*(doorw/2+.14),front-.15,1.45,.18,.16,2.82,dv)
             bx(0,front-.10,2.50,doorw,.05,.62,'win_dark')
             bx(0,front-.15,3.09,w-.35,.16,.46,dv);bx(0,front-.24,3.09,w-.75,.02,.34,dv);bx(0,front-.20,3.36,w-.22,.36,.07,dv);bx(0,front-.17,3.30,w-.28,.26,.06,dv)
-            sign(rec,name,0,front-.262,3.09,.27,'enseigne_claire' if dv not in('dev_creme',) else 'dev_noir')
             return
         bx(0,front-.08,doorh+.62,min(w-1.4,9),.12,.62,colr)
-        sign(rec,name,0,front-.18,doorh+.62,.42)
 def fuel_station(rec,index):
     """Shop at the back, open canopy with two pump islands at the front, price totem by the road."""
     x,y=rec['center'];rot=rec['angle'];w,d=rec['w'],rec['d'];s=tile(x,y)
@@ -554,7 +556,6 @@ def fuel_station(rec,index):
     bx(0,sv,sh+.12,sw+.3,sd+.3,.24,'roof');bx(0,sv,.02,sw-.6,sd-.6,.03,'floor_tile')
     for side in (-1,1):bx(side*(sw/2-.32),sv,(sh-.3)/2,.02,sd-.6,sh-.3,'int_white')
     bx(0,sv-sd/2-.05,sh-.45,sw,.12,.6,'flag_red')
-    xx,yy=transform(x,y,rot,0,sv-sd/2-.14);label('BOUTIQUE',xx,yy,base+sh-.45,rot,.38)
     # totem
     bx(w/2-1.2,-d/2+1.2,3.0,1.2,.4,6.0,'flag_red',True);bx(w/2-1.2,-d/2+1.2-.22,4.6,1.0,.02,2.0,'canopy_white')
     xx,yy=transform(x,y,rot,w/2-1.2,-d/2+.95);label('CARBURANT',xx,yy,base+5.5,rot,.18)
@@ -808,7 +809,7 @@ def building(rec,index):
     boutique=use in ('cafe','commerce') and not special;rec.pop('_fen',None);rec.pop('_metier',None)
     if accessible and not industrial and use not in ('church','theatre'):
         rec['_fen']=fenetres_rdc(rec,w,d,doorw_(use,industrial,special),boutique,historic or house or (kit and not shopfront))
-        if boutique:rec['_metier']=_metier((SHOPS[index%len(SHOPS)] if use=='commerce' else CAFES[index%len(CAFES)])[0])
+        if boutique:rec['_metier']='libre'   # local neutre : c'est le joueur qui choisit son commerce
     fen=rec.get('_fen');pied='beton_clair' if moderne else {'stone':'stone','mur':style,'moellon':'mur_moellon'}[P['pied']] if P else 'stone'
     if kit:wf='kit'
     def bx(u,v,z,ww,dd,hh,m,coll=False,tileuv=2):
@@ -1055,7 +1056,8 @@ def building(rec,index):
     if special and use not in ('police','gendarmerie') and rec['name'] not in LM_HANDLED:
         bx(0,-d/2-.48,doorh+.52,min(w-2,12),.8,.18,'metal_dark')
         bx(0,-d/2-.94,doorh+.41,min(w-2,12),.10,.38,'sign_blue')
-        xx,yy=transform(x,y,rot,0,-d/2-1.01);label(SIGNS.get(use) or rec['name'],xx,yy,base+doorh+.41,rot,.38)
+        xx,yy=transform(x,y,rot,0,-d/2-1.01)
+        if use not in PRIVES:label(SIGNS.get(use) or rec['name'],xx,yy,base+doorh+.41,rot,.38)
     # Interior doors open only for designated accessible prototype shells. Furniture is actually geometrical.
     if accessible:
         # Interior entrance-clear path and paved threshold (short approach ends on sidewalk, no road obstruction).
@@ -1073,6 +1075,7 @@ def building(rec,index):
     for _i,_u,_v,_z in _SOUCHES:
         if _i==id(b):cheminees.append([round(q_,2) for q_ in (*transform(x,y,rot,_u,_v),base+_z)])
     _SOUCHES.clear()
+    rec['_base'],rec['_ht'],rec['_mur']=base,ht,style
     visual[s].add(b,x,y,base,rot);collision[s].add(c,x,y,base,rot)
     counts['accessible' if accessible else 'decorative']+=1
 exec(compile((ROOT/'rdc_moderne.py').read_text(),'rdc_moderne.py','exec'))
@@ -1082,6 +1085,14 @@ exec(compile((ROOT/'personnalite.py').read_text(),'personnalite.py','exec'))
 for i,b in enumerate(plan['buildings']):
     _k0=len(cat_windows);building(b,i)
     if i in PERSO:signer_fenetres(PERSO[i],_k0)
+# Raccords des rangées : maçonnerie entre deux mitoyennes de biais, mur de jardin entre deux maisons écartées.
+for i,j,x,y,a,g,dp,genre in RACCORDS:
+    A,Z=plan['buildings'][i],plan['buildings'][j]
+    if genre=='plein' and '_ht' in A and '_ht' in Z:
+        z0=min(A['_base'],Z['_base'])-.8;z1=min(A['_base']+A['_ht'],Z['_base']+Z['_ht'])-.12;box(x,y,(z0+z1)/2,g+.16,dp,z1-z0,A['_mur'],a,True);box(x,y,z1+.03,g+.2,dp+.06,.06,'zinc' if 'zinc' in bpy.data.materials else 'metal_dark',a)
+    else:
+        z=H(x,y);z1=z+2.15;box(x,y,z+.75,g+.04,.28,2.8,'mur_moellon' if A['district']=='Vieux-Bourg' else A.get('_mur','stone'),a,True);box(x,y,z1+.05,g+.04,.42,.10,'stone',a)
+(OUT/'plan_final.json').write_text(json.dumps({**plan,'buildings':[{k:v for k,v in b.items() if k[0]!='_'}|({'rangee':True} if '_rang' in b else {}) for b in plan['buildings']],'raccords':RACCORDS},separators=(',',':'),ensure_ascii=False,default=list))
 (OUT/'personnalites.json').write_text(json.dumps([{'nom':plan['buildings'][i]['name'],'x':plan['buildings'][i]['center'][0],'y':plan['buildings'][i]['center'][1],'n':plan['buildings'][i]['floors'],'sig':signature(P,plan['buildings'][i]['floors']),**{k:P[k] for k in ('wv','fv','fen','ryt','toit','luc')}} for i,P in PERSO.items()],ensure_ascii=False))
 # Add original tram shelter & café seating near actual historic streets using the plan's reusable assets.
 # Reuse safe planning positions from the actual outdoor props, avoid adding into any building/road.
