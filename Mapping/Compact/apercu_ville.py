@@ -103,7 +103,7 @@ def tree(R,h):
     def branche(p,q,a,b):
         d=(q-p);u=d.orthogonal().normalized();w=d.cross(u).normalized();A=[bm.verts.new(p+(u*math.cos(t)+w*math.sin(t))*a) for t in [k*math.pi/3 for k in range(6)]];B=[bm.verts.new(q+(u*math.cos(t)+w*math.sin(t))*b) for t in [k*math.pi/3 for k in range(6)]]
         for k in range(6):bm.faces.new((A[k],A[(k+1)%6],B[(k+1)%6],B[k]))
-    e=max(.05,h*.018)
+    uvl=bm.loops.layers.uv.new('UVMap');e=max(.05,h*.018)
     if R>2:branche(Vector((0,0,-.1)),Vector((.1,0,hb*1.3)),e*1.5,e)
     bq=[]
     for _ in range(int(26+R*14)):
@@ -111,11 +111,20 @@ def tree(R,h):
     if R>2:
         for c,_ in bq[::4]:branche(Vector((.05,0,hb*r.uniform(.7,1.25))),c,e*.45,e*.12)
     for c,q in bq:
-        for _ in range(int(150 if R>2 else 70)):
-            d=Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized();p=c+d*q*r.uniform(.6,1);a=(d*.35+Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized()).normalized();u=a.orthogonal().normalized()*r.uniform(.07,.13)*(1 if R>2 else .8);w=a.cross(u).normalized()*u.length*1.5
-            bm.faces.new([bm.verts.new(p+v) for v in (u,w,-u,-w)]).material_index=1+(r.random()<.35)
+        for _ in range(int(80 if R>2 else 40)):   # rameaux feuillus : deux cartes transparentes croisées
+            d=Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized();p=c+d*q*r.uniform(.45,1);v=(d+Vector((r.gauss(0,.5),r.gauss(0,.5),r.gauss(0,.5)+.15))).normalized();L=r.uniform(.38,.62)*(1 if R>2 else .6);u=v.orthogonal().normalized();k=v.cross(u);t=r.uniform(0,3.14);mi=1+(r.random()<.5)
+            for tt in (t,t+1.57):
+                e_=(u*math.cos(tt)+k*math.sin(tt))*L*.5;f=bm.faces.new([bm.verts.new(z) for z in (p-e_-v*L*.4,p+e_-v*L*.4,p+e_+v*L*.6,p-e_+v*L*.6)]);f.material_index=mi
+                for lo,co in zip(f.loops,((0,0),(1,0),(1,1),(0,1))):lo[uvl].uv=co
     me=bpy.data.meshes.new('t');bm.to_mesh(me);[me.materials.append(m) for m in (tr,fe,fe2)];return me
 fe2=mat('fe2',(.10,.17,.045))
+os_=__import__('os');sys_=__import__('sys')
+exec(compile((G.parent/'sbox/rameau.py').read_text().split("if __name__")[0],'rameau.py','exec'))
+for k_,m_ in enumerate((fe,fe2)):
+    f_=f'/tmp/phcache/rameau_{k_}.png'
+    if not os_.path.exists(f_):rameau(f_,5+k_)
+    m_.use_nodes=True;nt=m_.node_tree;nt.nodes.clear();N=nt.nodes.new;t=N('ShaderNodeTexImage');t.image=bpy.data.images.load(f_);b=N('ShaderNodeBsdfPrincipled');b.inputs['Roughness'].default_value=.6;tl=N('ShaderNodeBsdfTranslucent');mx=N('ShaderNodeMixShader');mx.inputs[0].default_value=.35;tp=N('ShaderNodeBsdfTransparent');al=N('ShaderNodeMixShader');o_=N('ShaderNodeOutputMaterial');L_=nt.links.new
+    L_(t.outputs[0],b.inputs[0]);L_(t.outputs[0],tl.inputs[0]);L_(b.outputs[0],mx.inputs[1]);L_(tl.outputs[0],mx.inputs[2]);L_(t.outputs[1],al.inputs[0]);L_(tp.outputs[0],al.inputs[1]);L_(mx.outputs[0],al.inputs[2]);L_(al.outputs[0],o_.inputs[0])
 def boxes(L,m):
     bm=bmesh.new()
     for x,y,z,w,d,h in L:
@@ -145,7 +154,7 @@ if os.environ.get('NUIT'):    # ambiance de nuit : ciel étoilé, lune, lampadai
                 pl=bpy.data.lights.new('L','POINT');pl.energy=230;pl.color=(1,.72,.42);pl.shadow_soft_size=.12;oo=bpy.data.objects.new('L',pl);oo.location=[v/39.37 for v in q];s.collection.objects.link(oo)
         for e in o.get('Children') or []:_lampes(e,*q)
     for o_ in json.load(open('/tmp/pkg/my_project/Assets/scenes/estuaire.scene'))['GameObjects']:_lampes(o_)
-s.render.engine='CYCLES';s.cycles.samples=28;s.cycles.use_denoising=True;s.cycles.max_bounces=4;s.render.resolution_x=1000;s.render.resolution_y=580;s.view_settings.exposure=.0;s.view_settings.look='AgX - Medium High Contrast'
+s.render.engine='CYCLES';s.cycles.samples=28;s.cycles.use_denoising=True;s.cycles.max_bounces=4;s.cycles.transparent_max_bounces=24;s.render.resolution_x=1000;s.render.resolution_y=580;s.view_settings.exposure=.0;s.view_settings.look='AgX - Medium High Contrast'
 # comme s&box : l'envers des faces est invisible (une face retournée se voit donc tout de suite)
 for m in bpy.data.materials:
     if not m.use_nodes or m.name.startswith(('fe','tr')) :continue
