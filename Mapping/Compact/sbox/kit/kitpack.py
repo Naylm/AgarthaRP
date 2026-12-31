@@ -24,9 +24,10 @@ def _recolor(src,dst,rgb,scale=1.0):
     out=np.clip(L[...,None]*np.array(rgb,np.float32)*scale,0,255).astype(np.uint8)
     Image.fromarray(out).save(dst,quality=90)
 def _vmat(path,col,nrm,rgh,ao=None,scale=1.0,metal=0.0):
+    import re as _re;_e=json.loads(Path('/tmp/phcache/echelle.json').read_text());scale/=_e.get(_re.sub('_color[.]jpg$','',col.split('/')[-1]),1)   # grandes textures : voir matieres.py
     L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{col}"',f'\t"TextureNormal"\t\t"{nrm}"',
        f'\t"TextureRoughness"\t\t"{rgh}"','\t"g_flModelTintAmount"\t\t"0.000000"','\t"g_flMetalness"\t\t"%.6f"'%metal,'\t"g_bFogEnabled"\t\t"1"',
-       '\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[%.3f %.3f]"'%(scale,scale),
+       '\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[%.4f %.4f]"'%(scale,scale),
        '\t"F_DETAIL_TEXTURE"\t\t"1"','\t"TextureDetail"\t\t"materials/estuaire/ph/ground_variation_detail.png"','\t"g_flDetailBlendFactor"\t\t"0.700"','\t"g_vDetailTexCoordScale"\t\t"[0.071 0.071]"',
        *([f'\t"TextureAmbientOcclusion"\t\t"{ao}"'] if ao else []),'}']
     Path(path).write_text('\n'.join(L)+'\n')
@@ -85,13 +86,16 @@ def kitpack(OUT,SCALE=39.37,items=()):
     KM=OUT/'Assets/models/estuaire/kit';KT=OUT/'Assets/materials/estuaire/kit'
     shutil.rmtree(KM,ignore_errors=True);KM.mkdir(parents=True,exist_ok=True);KT.mkdir(parents=True,exist_ok=True)
     K='materials/estuaire/kit/';C='/tmp/phcache/'
+    PT=OUT/'Assets/materials/estuaire/ph';PT.mkdir(parents=True,exist_ok=True);PH_='materials/estuaire/ph/'     # mêmes fichiers que la ville : chargés une seule fois
     def tex(slug,dst=None,rgb=None):
-        for suf in ('normal','rough'):shutil.copy(f'{C}{slug}_{suf}.jpg',KT/f'{slug}_{suf}.jpg')
-        o=KT/f'{dst or slug}_color.jpg'
-        if not o.exists():_recolor(f'{C}{slug}_color.jpg',o,rgb) if rgb else shutil.copy(f'{C}{slug}_color.jpg',o)
-        ao=os.path.exists(f'{C}{slug}_ao.jpg') and shutil.copy(f'{C}{slug}_ao.jpg',KT/f'{slug}_ao.jpg')
-        return K+o.name,K+f'{slug}_normal.jpg',K+f'{slug}_rough.jpg',(K+f'{slug}_ao.jpg' if ao else None)
-    for w,v in WALLS.items():_vmat(KT/f'kit_wall_{w}.vmat',*tex(f'enduit_{w}' if isinstance(v,tuple) else v),1.3 if w=='brick' else 1.0)
+        cs=slug
+        if slug.startswith('enduit'):slug='enduit'        # relief commun à tous les enduits
+        for suf in ('normal','rough'):shutil.copy(f'{C}{slug}_{suf}.jpg',PT/f'{slug}_{suf}.jpg')
+        o=PT/f'{dst or cs}_color.jpg'
+        if not o.exists():_recolor(f'{C}{cs}_color.jpg',o,rgb) if rgb else shutil.copy(f'{C}{cs}_color.jpg',o)
+        ao=os.path.exists(f'{C}{slug}_ao.jpg') and shutil.copy(f'{C}{slug}_ao.jpg',PT/f'{slug}_ao.jpg')
+        return PH_+o.name,PH_+f'{slug}_normal.jpg',PH_+f'{slug}_rough.jpg',(PH_+f'{slug}_ao.jpg' if ao else None)
+    for w,v in WALLS.items():_vmat(KT/f'kit_wall_{w}.vmat',*tex(f'enduit_{w}' if isinstance(v,tuple) else v))
     _vmat(KT/'fr_pierre.vmat',*tex('pierre_lisse'))
     def uni(n,rgb,rough,metal=0.0):
         Image.new('RGB',(4,4),rgb).save(KT/f'{n}_color.png')

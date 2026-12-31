@@ -24,6 +24,7 @@ class F(Batch):
 
     def mur(self, ouv, W=3.0, Hh=3.0):
         """nu de la façade percé d'ouvertures (x0, x1, z0, z1), avec leurs tableaux"""
+        self.ouv = [list(o) for o in ouv]
         xs = sorted({0, W, *[o[0] for o in ouv], *[o[1] for o in ouv]})
         for a, c in zip(xs, xs[1:]):
             zs = [(0, Hh)]
@@ -113,7 +114,10 @@ class F(Batch):
         """km_x : la maçonnerie seule ; les menuiseries, volets, vitrages et ferronneries partent dans kj_x"""
         if name.startswith('km_'):
             MEN = ('fr_menuiserie', 'fr_volet', 'fr_fer', 'fr_verre', 'fr_rideau', 'fr_store', 'fr_alu', 'fr_feuille', 'fr_fleur')
-            for nm, garde in ((name, lambda m: m not in MEN), ('kj_' + name[3:], lambda m: m in MEN)):
+            # le nu enduit (fr_mur) part dans murs.json : build.py le pose avec une matière continue sur toute la façade
+            J = Path(__file__).resolve().parent / 'murs.json' if '__file__' in globals() else Path('sbox/kit/murs.json'); D = json.loads(J.read_text()) if J.exists() else {}
+            D[name] = {'faces': [[[round(c, 4) for c in self.v[k]] for k in f] for f, m in zip(self.f, self.mat) if m == 'fr_mur'], 'ouv': getattr(self, 'ouv', []), 'reste': any(m not in MEN and m != 'fr_mur' for m in self.mat)}; J.write_text(json.dumps(D))
+            for nm, garde in ((name, lambda m: m not in MEN and m != 'fr_mur'), ('kj_' + name[3:], lambda m: m in MEN)):
                 o = F(); I = [i for i, m in enumerate(self.mat) if garde(m)]
                 if not I: continue
                 vs = {}; o.v = []

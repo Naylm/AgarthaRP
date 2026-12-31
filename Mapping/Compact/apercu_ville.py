@@ -9,13 +9,15 @@ for o in s.objects:
     if '_collision' in o.name or o.type=='LIGHT':o.hide_render=True
 # textures Poly Haven comme dans pack_sbox.py
 src=(G.parent/'sbox/pack_sbox.py').read_text();i=src.index("PH={");j=src.index("(MAT/'ph').mkdir");exec(src[i:j])
+import json as _js;ECH=_js.loads(Path('/tmp/phcache/echelle.json').read_text())
 def ph(mat,slug,tint,scale=1.0):
+    scale/=ECH.get(slug.split('/')[-1],1);rs='/tmp/phcache/enduit' if '/enduit' in slug else slug
     mat.use_nodes=True;nt=mat.node_tree;nt.nodes.clear();N=nt.nodes.new;L=nt.links.new
     out=N('ShaderNodeOutputMaterial');p=N('ShaderNodeBsdfPrincipled');L(p.outputs[0],out.inputs[0]);tc=N('ShaderNodeTexCoord');mp=N('ShaderNodeMapping');mp.inputs['Scale'].default_value=(scale,)*3;L(tc.outputs['UV'],mp.inputs[0])
     def im(f,nc):
         t=N('ShaderNodeTexImage');t.image=bpy.data.images.load(f,check_existing=True);t.image.colorspace_settings.name='Non-Color' if nc else 'sRGB';L(mp.outputs[0],t.inputs[0]);return t
     c=im(slug+'_color.jpg',0);mx=N('ShaderNodeMixRGB');mx.blend_type='MULTIPLY';mx.inputs[0].default_value=1;mx.inputs[2].default_value=(*tint,1);L(c.outputs[0],mx.inputs[1]);L(mx.outputs[0],p.inputs['Base Color'])
-    L(im(slug+'_rough.jpg',1).outputs[0],p.inputs['Roughness']);nm=N('ShaderNodeNormalMap');L(im(slug+'_normal.jpg',1).outputs[0],nm.inputs['Color']);L(nm.outputs[0],p.inputs['Normal'])
+    L(im(rs+'_rough.jpg',1).outputs[0],p.inputs['Roughness']);nm=N('ShaderNodeNormalMap');L(im(rs+'_normal.jpg',1).outputs[0],nm.inputs['Color']);L(nm.outputs[0],p.inputs['Normal'])
 def infos(m):
     mx=[n for n in m.node_tree.nodes if n.type=='MIX_RGB'];p=m.node_tree.nodes.get('Principled BSDF');return (mx[0].inputs[0].default_value,list(mx[0].inputs[2].default_value)[:3]) if mx else (0,list(p.inputs[0].default_value)[:3])
 lin=lambda t:[x**2.2 for x in t]
@@ -29,6 +31,10 @@ for m in list(bpy.data.materials):
     ph(m,'/tmp/phcache/'+slug,lin(tint))
 for m_ in bpy.data.materials:
     if m_.name in ('water','eau_fleuve'):m_.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.052,.060,.036,1);m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.07
+if 'patine' in bpy.data.materials:
+    m=bpy.data.materials['patine'];m.use_nodes=True;nt=m.node_tree;p=nt.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=.95
+    for f_,s_ in (('color','Base Color'),('trans','Alpha')):
+        t=nt.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(f'/tmp/phcache/patine_{f_}.png');nt.links.new(t.outputs[0],p.inputs[s_])
 near=lambda x,y,r=75:any(math.hypot(x-c[1][0],y-c[1][1])<r or math.hypot(x-c[2][0],y-c[2][1])<r for c in cams)
 def load(f):
     b=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(f));ob=[o for o in bpy.data.objects if o not in b][0];me=ob.data;me.transform(ob.matrix_world);bpy.data.objects.remove(ob);return me
@@ -47,7 +53,7 @@ def kmat(a,wv,fv):
     if a=='fr_mur':
         w=WALLS[wv];m=bpy.data.materials.new(k)
         if isinstance(w,tuple):ph(m,C+'enduit_'+wv,(1,1,1))
-        else:ph(m,C+w,(1,1,1),1.3 if wv=='brick' else 1)
+        else:ph(m,C+w,(1,1,1))
     elif a in('fr_beton','fr_bois','fr_brique','fr_tuile'):m=bpy.data.materials.new(k);ph(m,C+{'fr_beton':'beton','fr_bois':'bardage','fr_brique':'brique_unie','fr_tuile':'terre_cuite'}[a],(1,1,1))
     elif a=='fr_pierre':m=bpy.data.materials.new(k);ph(m,C+'pierre_lisse',(1,1,1))
     elif a=='fr_volet':m=uni(k,FRAMES[fv][0],.62)

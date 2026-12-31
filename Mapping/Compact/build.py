@@ -128,6 +128,7 @@ layers={'land':('grass',-.045,True,2.5),'water':('eau_fleuve',-1.0,False,18),'ro
 for _n,_c in (('dev_vert',(.030,.085,.055)),('dev_bleu',(.030,.062,.115)),('dev_bordeaux',(.13,.018,.022)),('dev_noir',(.020,.021,.023)),('dev_gris',(.17,.18,.175)),('dev_creme',(.62,.56,.44)),('dev_bois',(.17,.085,.04)),('enseigne_claire',(.80,.72,.52)),('toile_ecrue',(.72,.66,.54)),('toile_verte',(.035,.14,.075)),('toile_bordeaux',(.30,.03,.035))):material(_n,_c,.45 if _n.startswith('dev') else .85,0)
 material('bandeau',(.83,.79,.70),.85,0);material('bordure',(.60,.60,.60),.8,0,'concrete');material('enrobe_frais',(.10,.10,.105),.9,0,'concrete');material('souche',(.80,.74,.64),.9,0,'plaster')
 for _n in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','brick','sandstone','stucco'):material('mur_'+_n,(.8,.78,.72),.85,0)
+material('patine',(.3,.28,.24),.95,0);material('joint',(.10,.10,.095),.9,0)
 material('plaza_stone',(.80,.78,.74),.85,0,'paving');material('promenade_stone',(.78,.74,.68),.85,0,'paving')
 # Trémies des passages souterrains : le sol est percé au-dessus des escaliers (voir underpass.py).
 from shapely.geometry import Polygon as _HP,box as _HB
@@ -713,10 +714,26 @@ def kit_holes(kp,w,face,level):
         inf=KIT_INFO[m];c=(inf['win_min_x']+inf['win_w']/2)*kp['sx'];wd=(2.2 if 'double' in m else 1.2 if 'large_02' in m else 1.12 if 'large' in m else 1.0 if 'centered' in m else 1.18 if 'door_window' in m else .94)*kp['sx']
         out.append(((-w/2+i*kp['mw']+c) if face==-1 else (w/2-i*kp['mw']-c),wd))
     return out
-def pan(m,x,y,z,yaw,sx,sz,wv):
-    t=Batch();k=1.3 if wv=='brick' else 1.0
-    if m=='kw_blank':
-        t.v=[(0,0,0),(3*sx,0,0),(3*sx,0,3*sz),(0,0,3*sz)];t.face([0,1,2,3],'mur_'+wv,[(0,0),(1.5*sx*k,0),(1.5*sx*k,1.5*sz*k),(0,1.5*sz*k)])
+# Nu des façades : la matière court d'un bout à l'autre du mur (elle recommençait à chaque travée de 3 m).
+MURS_KIT=json.loads((ROOT/'sbox'/'kit'/'murs.json').read_text())
+_PAT=random.Random(63)
+def salir(t,x0,x1,z0,z1,k,y=-.012,P=None):
+    '''salissure transparente (case k de l'atlas patine) posée devant le mur ; P place un point (u,z) du mur'''
+    i,j=k%4,k//4;e=.004;u0,u1,v0,v1=i/4+e,(i+1)/4-e,1-(j+1)/4+e,1-j/4-e;a=len(t.v);P=P or (lambda u,z:(u,y,z))
+    if _PAT.random()<.5:u0,u1=u1,u0
+    t.v+=[P(x0,z0),P(x1,z0),P(x1,z1),P(x0,z1)];t.face([a,a+1,a+2,a+3],'patine',[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
+def pan(m,x,y,z,yaw,sx,sz,wv,U=0,V=0,mod=False,coul=False):
+    t=Batch();D=MURS_KIT.get(m)
+    if m=='kw_blank' or (D and D['faces']):
+        if mod:U,V=_PAT.uniform(0,8),_PAT.uniform(0,8)        # panneaux préfabriqués : chacun a sa propre peau
+        for f in (D['faces'] if D else [[[0,0,0],[3,0,0],[3,0,3],[0,0,3]]]):
+            a=len(t.v);t.v+=[(q[0]*sx,q[1],q[2]*sz) for q in f];t.face(list(range(a,a+len(f))),'mur_'+wv,[((U+q[0]*sx+q[1])/2,(V+q[2]*sz)/2) for q in f])
+        if mod:                                               # joints creux entre panneaux
+            for x0,x1,z0,z1 in ((-.011,.011,0,3*sz),(0,3*sx,-.011,.011)):
+                a=len(t.v);t.v+=[(x0,-.005,z0),(x1,-.005,z0),(x1,-.005,z1),(x0,-.005,z1)];t.face([a,a+1,a+2,a+3],'joint',[(0,0),(1,0),(1,1),(0,1)])
+        if D and coul:                                        # coulures sous les appuis de fenêtre
+            for x0,x1,z0,z1 in D['ouv']:
+                if z0>.2 and _PAT.random()<.8:zt=z0*sz-.10;salir(t,(x0-.2)*sx,(x1+.2)*sx,max(zt-_PAT.uniform(.7,1.5),-.5*sz),zt,_PAT.randrange(8))
     else:
         pr=[(0,.10),(-.045,.10),(-.045,.24),(-.085,.29),(-.085,.34),(0,.36)]
         for (y0,z0),(y1,z1) in zip(pr,pr[1:]):
@@ -724,11 +741,14 @@ def pan(m,x,y,z,yaw,sx,sz,wv):
     visual[tile(x,y)].add(t,x,y,z,yaw)
 def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
     count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint'];Q=kp.get('P');ang=None if kp.get('mod') else Q['angle'] if Q else 'kc_pier'
+    _dU,_dV=(int(abs(x)*37+abs(y)*91)%160)/20,(int(abs(x)*53+abs(y)*17)%8)*.33
     def put(m,u,v,z,yaw,zs=None,wv=None):
         wv=wv or kp['wv']
         wx,wy=transform(x,y,rot,u,v)
         # recouvrement de 4 mm entre panneaux : sans lui, le fond sombre perce en pointillé aux joints
-        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx*1.0014,(zs or sz)*1.0014,wv);return
+        UV=(_dU+(u if yaw==rot else -u),_dV+z,bool(kp.get('mod')),z>0)
+        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx*1.0014,(zs or sz)*1.0014,wv,*UV);return
+        if m in MURS_KIT:pan(m,wx,wy,base+z,yaw,sx*1.0014,(zs or sz)*1.0014,wv,*UV)
         kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx*1.0014,4),'sz':round((zs or sz)*1.0014,4),'tint':tint,'wv':wv,'fv':kp['fv']})
     TT=kp.get('teinte') or {}
     # rez-de-chaussée habillé (immeubles non visitables) : travée de la porte laissée à la porte générée
@@ -766,7 +786,7 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
                 for i in range(cs):
                     v=(-d/2+i*ms) if side==1 else (d/2-i*ms)
                     wx,wy=transform(x,y,rot,side*(w/2+.02),v)
-                    pan('kw_blank',wx,wy,base+z,yaw,sxs,zs,kp['wv'])
+                    pan('kw_blank',wx,wy,base+z,yaw,sxs,zs,kp['wv'],_dU+7+v*side,_dV+z,bool(kp.get('mod')))
 def doorw_(use,industrial,special):return 4.6 if use in ('garage','mechanic','fire') else 4.0 if industrial else (2.05 if special else 1.55)
 from shapely import affinity as _SAF
 _BTREE=_shp_.STRtree([_SAF.translate(_SAF.rotate(_shp_.box(-q['w']/2,-q['d']/2,q['w']/2,q['d']/2),math.degrees(q['angle']),origin=(0,0)),*q['center']) for q in plan['buildings']])
@@ -862,6 +882,22 @@ def building(rec,index):
     if kit:
         for f_ in (() if stair else (-1,1)):bx(0,f_*(d/2-.29),(gh+ht)/2,w-.36,.02,ht-gh,'win_dark')
         kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,(((1,-1) if not shopfront else (1,)) if not accessible else ()),doorw,sides=not stair)
+    if not industrial and not special:
+        # usure des murs : pied sali par la pluie et la rue, coulures sous la rive du toit, reprises d'enduit
+        enduit_=not (kp and kp.get('mod')) and not (kp and kp['wv'] in ('brick','sandstone','moellon'))
+        for nom_,L_,P_ in (('av',w,lambda u,z:(u,-d/2-.014,z)),('ar',w,lambda u,z:(-u,d/2+.014,z)),('d',d,lambda u,z:(w/2+.034,u,z)),('g',d,lambda u,z:(-w/2-.034,-u,z))):
+            bouts=[(-L_/2+.05,L_/2-.05)]
+            if nom_=='av':bouts=[] if boutique or shopfront else [(-w/2+.05,-doorw/2-.3),(doorw/2+.3,w/2-.05)]
+            k_=8+_PAT.randrange(4);hp=_PAT.uniform(.7,1.25)
+            for a_,b_ in bouts:
+                nn=max(1,round((b_-a_)/2.6))
+                if b_-a_>.4:
+                    for i_ in range(nn):salir(b,a_+(b_-a_)*i_/nn,a_+(b_-a_)*(i_+1)/nn,.0,hp,k_,P=P_)
+            if nom_ in 'dg':
+                nn=max(1,round(L_/3.2));hh=_PAT.uniform(1.2,2.4)
+                for i_ in range(nn):salir(b,-L_/2+L_*i_/nn,-L_/2+L_*(i_+1)/nn,ht-hh,ht,12+_PAT.randrange(2),P=P_)
+                for _ in range(_PAT.choice((0,0,1,2)) if enduit_ and ht>5 and L_>5 else 0):
+                    r_=_PAT.uniform(.6,1.3);u_=_PAT.uniform(-L_/2+r_,L_/2-r_);z_=_PAT.uniform(r_+.6,ht-r_-.6);salir(b,u_-r_,u_+r_,z_-r_*.8,z_+r_*.8,_PAT.choice((14,15)),P=P_)
     # Ground facade: masonry slots, shop windows or recessed-looking panel doors.
     if fen:habille_rdc(rec,bx,w,d,doorw,fen,base,wcol)
     for face in [f_ for f_ in (-1,1) if not fen and not (kit and not accessible and (f_==1 or not shopfront))]:
@@ -1181,7 +1217,7 @@ for i,e in enumerate(entries):
         for frame,angle in [(1,a),(36,a+sign*math.pi/2)]:
             o.rotation_euler.z=angle;o.keyframe_insert(data_path='rotation_euler',frame=frame)
         doorlist.append(dict(entry=i,asset=key,hinge_m=list(o.location),closed_deg=math.degrees(a),delta_deg=90*sign))
-(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));_ko=len(kit_items);kit_items+=[dict(k,m='kj_'+k['m'][3:]) for k in kit_items if k['m'].startswith('km_') and Path(f"/tmp/kit/fr/kj_{k['m'][3:]}.fbx").exists()];(OUT/'kit.json').write_text(json.dumps(kit_items));exec(compile((ROOT/'validation_export.py').read_text(),'validation_export.py','exec'));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
+(OUT/'doors.json').write_text(json.dumps(doorlist,indent=2));(OUT/'dressing.json').write_text(json.dumps(dressing));_ko=len(kit_items);kit_items+=[dict(k,m='kj_'+k['m'][3:]) for k in kit_items if k['m'].startswith('km_') and Path(f"/tmp/kit/fr/kj_{k['m'][3:]}.fbx").exists()];kit_items=[k for k in kit_items if k['m'] not in MURS_KIT or MURS_KIT[k['m']]['reste']];(OUT/'kit.json').write_text(json.dumps(kit_items));exec(compile((ROOT/'validation_export.py').read_text(),'validation_export.py','exec'));print('KIT ITEMS',len(kit_items),flush=True);scene.frame_end=36;scene.frame_set(36)
 # Light model. Original geometry, actual renders. No source map recreation.
 world=bpy.data.worlds.new('Estuaire — ciel lumineux');scene.world=world;world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.83,1);world.node_tree.nodes['Background'].inputs[1].default_value=.55

@@ -30,14 +30,20 @@ _acc=_np.zeros((_n,_n))
 for _p,_amp in ((1.6,1.0),(1.2,.45)):
     _spec=(_r.normal(size=(_n,_n))+1j*_r.normal(size=(_n,_n)))/_k**_p;_spec[0,0]=0
     _v=_np.real(_np.fft.ifft2(_spec));_acc+=_amp*(_v-_v.mean())/_v.std()
-_img=_np.clip(128+_acc*17,70,185).astype(_np.uint8)
+_img=_np.clip(128+_acc*21,64,196).astype(_np.uint8)
 Image.fromarray(_np.stack([_img]*3,-1)).save(MAT/'ph'/'ground_variation_detail.png')
+ECH=json.loads(Path('/tmp/phcache/echelle.json').read_text())   # grandes textures sans motif visible (matieres.py)
 def vmat(name,info):
     c=info['color'];imgs=info['imgs']
+    if name=='patine':
+        for q_ in ('color','trans'):shutil.copy(f'/tmp/phcache/patine_{q_}.png',MAT/'ph'/f'patine_{q_}.png')
+        (MAT/'patine.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_TRANSLUCENT"\t\t"1"','\t"TextureColor"\t\t"materials/estuaire/ph/patine_color.png"','\t"TextureTranslucency"\t\t"materials/estuaire/ph/patine_trans.png"',
+            '\t"TextureRoughness"\t\t"[0.950000 0.950000 0.950000 0.000000]"','\t"g_flOpacityScale"\t\t"1.000000"','\t"g_flMetalness"\t\t"0.000000"','\t"g_bFogEnabled"\t\t"1"','}'])+'\n');return
     slug=PH.get(name) or ('enduit' if name in PLASTER else None)
     if slug:
-        for suf in ('color','normal','rough','ao'):
-            if suf!='ao' or os.path.exists(f'/tmp/phcache/{slug}_ao.jpg'):shutil.copy(f'/tmp/phcache/{slug}_{suf}.jpg',MAT/'ph'/f'{slug}_{suf}.jpg')
+        rs='enduit' if slug.startswith('enduit') else slug;kk=1/ECH.get(slug,1);shutil.copy(f'/tmp/phcache/{slug}_color.jpg',MAT/'ph'/f'{slug}_color.jpg')
+        for suf in ('normal','rough','ao'):
+            if suf!='ao' or os.path.exists(f'/tmp/phcache/{rs}_ao.jpg'):shutil.copy(f'/tmp/phcache/{rs}_{suf}.jpg',MAT/'ph'/f'{rs}_{suf}.jpg')
         k=info.get('k',0);tc=info.get('tint') or c
         if name in TINTED and k:tint=[min(1,((1-k)+k*x)**(1/1.4)) for x in tc]
         elif name=='brick_dark':tint=[.55,.45,.42]
@@ -45,11 +51,11 @@ def vmat(name,info):
         elif name in COLORTINT:tint=[min(1,x**(1/1.6)) for x in c]
         else:tint=[1,1,1]
         L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',
-           f'\t"TextureColor"\t\t"materials/estuaire/ph/{slug}_color.jpg"',f'\t"TextureNormal"\t\t"materials/estuaire/ph/{slug}_normal.jpg"',
-           f'\t"TextureRoughness"\t\t"materials/estuaire/ph/{slug}_rough.jpg"','\t"g_flModelTintAmount"\t\t"1.000000"',
+           f'\t"TextureColor"\t\t"materials/estuaire/ph/{slug}_color.jpg"',f'\t"TextureNormal"\t\t"materials/estuaire/ph/{rs}_normal.jpg"',
+           f'\t"TextureRoughness"\t\t"materials/estuaire/ph/{rs}_rough.jpg"','\t"g_flModelTintAmount"\t\t"1.000000"',
            '\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"'%tuple(tint),'\t"g_flMetalness"\t\t"0.000000"','\t"g_flRoughnessScaleFactor"\t\t"1.000000"',
-           '\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[1.000 1.000]"','}']
-        if (MAT/'ph'/f'{slug}_ao.jpg').exists():L.insert(-1,f'\t"TextureAmbientOcclusion"\t\t"materials/estuaire/ph/{slug}_ao.jpg"')
+           '\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[%.4f %.4f]"'%(kk,kk),'}']
+        if (MAT/'ph'/f'{rs}_ao.jpg').exists():L.insert(-1,f'\t"TextureAmbientOcclusion"\t\t"materials/estuaire/ph/{rs}_ao.jpg"')
         if name in GROUND or name in FACADE:
             L=L[:-1]+['\t"F_DETAIL_TEXTURE"\t\t"1"','\t"TextureDetail"\t\t"materials/estuaire/ph/ground_variation_detail.png"',
                '\t"g_flDetailBlendFactor"\t\t"1.000"','\t"g_flDetailBlendToFull"\t\t"0.000"','\t"g_flDetailTexCoordRotation"\t\t"0.000"',
