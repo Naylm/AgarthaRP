@@ -105,9 +105,10 @@ def pose(m, x, y, rot, **k):
     r = _fits(m, x, y, rot, **k)
     if r is None: return False
     f, z = r
-    if m in SOCLE:
+    if m in SOCLE and max(z - sol(*c) for c in f.exterior.coords[:4]) > .05:
         x0, y0, x1, y1 = _dim(m); lo = min(sol(*c) for c in f.exterior.coords[:4]) - .3; ux, uy = (x0 + x1) / 2, (y0 + y1) / 2
-        box(x + math.cos(rot) * ux - math.sin(rot) * uy, y + math.sin(rot) * ux + math.cos(rot) * uy, (lo + z) / 2, x1 - x0 + .3, y1 - y0 + .3, z - lo, 'quai_edge', rot, True)
+        if m == 'puits': visual[tile(x, y)].cylinder(x, y, (lo + z) / 2, (x1 - x0) / 2 + .22, z - lo, 'promenade_stone', 28); collision[tile(x, y)].cylinder(x, y, (lo + z) / 2, (x1 - x0) / 2 + .22, z - lo, 'concrete', 12)      # marche ronde en pavés, comme la placette
+        else: box(x + math.cos(rot) * ux - math.sin(rot) * uy, y + math.sin(rot) * ux + math.cos(rot) * uy, (lo + z) / 2, x1 - x0 + .3, y1 - y0 + .3, z - lo, 'stone', rot, True)
     own.append({'m': m, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(math.degrees(rot) % 360, 2)}); _foots.append(f)
     c = f.centroid; _grid2.setdefault((int(c.x // 10), int(c.y // 10)), []).append(f); vst[m.split('_0')[0] if not m.startswith('mupi') else 'mupi'] += 1; return True
 

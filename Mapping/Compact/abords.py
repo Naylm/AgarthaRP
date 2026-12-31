@@ -26,8 +26,9 @@ for i, rec in enumerate(plan['buildings']):
     if not grand: continue
     items = [('banc_lattes', -w * .22, d / 2 + 5.5, math.pi), ('banc_lattes', w * .22, d / 2 + 5.5, math.pi), ('corbeille_sac', -w * .22 + 1.8, d / 2 + 5.5, 0), ('arceaux_velo', w / 2 + 2.6, d * .1, math.pi / 2), ('arceaux_velo', -w / 2 - 2.6, -d * .1, math.pi / 2)]
     items += [('petanque', 0, d / 2 + 8, 0), ('table_pique_nique', w * .4, d / 2 + 9, .2)] if i % 4 == 1 else [('table_pique_nique', -3, d / 2 + 9, .3), ('table_pique_nique', 3.5, d / 2 + 9.5, -.4)] if i % 4 != 3 else [('potager', -4, d / 2 + 8.5, 0), ('potager', 0, d / 2 + 8.5, 0), ('potager', 4, d / 2 + 8.5, 0), ('cabanon', 8.5, d / 2 + 8.5, 0)]
+    if i % 2 == 0: items = [('aire_jeux', 0, d / 2 + 9.0, 0)] + items
     for m, u, v, r in items:
-        for du in (0, 1.2, -1.2, 2.4, -2.4):
+        for du in (0, 1.2, -1.2, 2.4, -2.4) + ((4, -4, 6, -6, 8, -8) if m == 'aire_jeux' else ()):
             x, y = T(u + du, v)
             if len(_jt.query(_fp_own(m, x, y, b['rot'] + r).buffer(.2), predicate='intersects')): continue      # mur de jardin voisin
             if pose(m, x, y, b['rot'] + r, on='green', gap=.3, passage=False): _ab[m] += 1; break

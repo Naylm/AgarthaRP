@@ -98,8 +98,8 @@ def kitpack(OUT,SCALE=39.37,items=()):
     for w,v in WALLS.items():_vmat(KT/f'kit_wall_{w}.vmat',*tex(f'enduit_{w}' if isinstance(v,tuple) else v))
     _vmat(KT/'fr_pierre.vmat',*tex('pierre_lisse'))
     def uni(n,rgb,rough,metal=0.0):
-        Image.new('RGB',(4,4),rgb).save(KT/f'{n}_color.png')
-        (KT/f'{n}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{K}{n}_color.png"',
+        g=FIN.genre(n);FIN.colorer(rgb,g,KT/f'{n}_color.jpg')
+        (KT/f'{n}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',f'\t"TextureColor"\t\t"{K}{n}_color.jpg"',f'\t"TextureNormal"\t\t"materials/estuaire/ph/peint_{g}_normal.jpg"',
             '\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((rough,)*3),'\t"g_flMetalness"\t\t"%.6f"'%metal,'\t"g_bFogEnabled"\t\t"1"','}'])+'\n')
     def feuillage(n,rgb):
         # feuilles et pétales : la lumière traverse, visibles des deux côtés

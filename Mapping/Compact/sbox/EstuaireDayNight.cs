@@ -26,6 +26,7 @@ public sealed class EstuaireDayNight : Component
 	AmbientLight ambient;
 	System.Collections.Generic.List<PointLight> lamps;
 	Color dayColor, daySky, skyTint, dayAmbient;
+	System.Collections.Generic.List<GameObject> litWindows;
 	float mistStrength;
 	bool lampsOn = true;
 	bool started;
@@ -60,6 +61,7 @@ public sealed class EstuaireDayNight : Component
 		// gardés en mémoire : une lampe éteinte ne sort plus dans GetAllComponents, elle ne se rallumerait jamais
 		lamps = Scene.GetAllObjects( false ).Where( g => g.Tags.Has( "light" ) )
 			.SelectMany( g => g.Components.GetAll<PointLight>( FindMode.EverythingInSelf ) ).Distinct().ToList();
+		litWindows = Scene.GetAllObjects( false ).Where( g => g.Tags.Has( "fenetres_nuit" ) ).ToList();
 		return true;
 	}
 
@@ -71,13 +73,17 @@ public sealed class EstuaireDayNight : Component
 		// 0 à 6 h, 1 à 18 h : hauteur du soleil en sinus, négative la nuit.
 		float t = (hour - 6f) / 12f;
 		float elevation = MathF.Sin( t * MathF.PI );
-		float yaw = 200f + 140f * t;
-		sun.WorldRotation = Rotation.From( System.Math.Clamp( elevation, 0.06f, 1f ) * 68f, yaw, 0f );
+		// La nuit (soleil couché), la même lumière devient la lune : cap fixe, 36° de haut, là où elle est peinte dans le ciel.
+		bool night = elevation < -0.12f;
+		float moon = System.Math.Clamp( (-elevation - 0.12f) / 0.2f, 0f, 1f );
+		float yaw = night ? 150f : 200f + 140f * t;
+		sun.WorldRotation = Rotation.From( night ? 36f : System.Math.Clamp( elevation, 0.06f, 1f ) * 68f, yaw, 0f );
 
-		float k = System.Math.Clamp( elevation * 1.6f, 0.04f, 1f );
+		float k = System.Math.Clamp( elevation * 1.6f + 0.02f, 0f, 1f );
 		float low = 1f - System.Math.Clamp( elevation / 0.45f, 0f, 1f );
 		var warm = Color.Lerp( Color.White, new Color( 1f, 0.66f, 0.42f ), low );
 		sun.LightColor = new Color( dayColor.r * k * warm.r, dayColor.g * k * warm.g, dayColor.b * k * warm.b, 1f );
+		if ( night ) sun.LightColor = new Color( 0.050f * moon, 0.066f * moon, 0.105f * moon, 1f );
 		float ks = System.Math.Clamp( elevation * 1.4f + 0.12f, 0.05f, 1f );
 		if ( ambient is not null ) ambient.Color = new Color( dayAmbient.r * ks, dayAmbient.g * ks, dayAmbient.b * System.Math.Max( ks, 0.08f ), 1f );
 		sun.SkyColor = new Color( daySky.r * ks, daySky.g * ks, daySky.b * ks, 1f );
@@ -88,9 +94,8 @@ public sealed class EstuaireDayNight : Component
 			// autour de chaque changement de ciel pour qu'il ne se voie pas.
 			var wanted = elevation < -0.12f ? NightSky : elevation < 0.30f ? DuskSky : DaySky;
 			if ( wanted is not null && sky.SkyMaterial != wanted ) sky.SkyMaterial = wanted;
-			float gain = elevation < -0.12f ? 0.022f : elevation < 0.30f ? System.Math.Clamp( 0.12f + (elevation + 0.12f) * 1.3f, 0.12f, 0.6f ) : 0.75f + 0.25f * ks;
-			float bleu = elevation < -0.12f ? 1.7f : 1f;
-			sky.Tint = new Color( skyTint.r * gain, skyTint.g * gain * (1f + (bleu - 1f) * 0.35f), skyTint.b * gain * bleu, 1f );
+			float gain = night ? 1f : elevation < 0.30f ? System.Math.Clamp( 0.12f + (elevation + 0.12f) * 1.3f, 0.12f, 0.6f ) : 0.75f + 0.25f * ks;
+			sky.Tint = new Color( skyTint.r * gain, skyTint.g * gain, skyTint.b * gain, 1f );
 			sky.WorldRotation = Rotation.FromYaw( yaw + SkyYawOffset );
 			// la brume lointaine prend la couleur du ciel affiché
 			if ( haze is not null )
@@ -110,6 +115,8 @@ public sealed class EstuaireDayNight : Component
 			lampsOn = wantLamps;
 			foreach ( var lamp in lamps )
 				if ( lamp.IsValid() ) lamp.Enabled = wantLamps;
+			foreach ( var w in litWindows )
+				if ( w.IsValid() ) w.Enabled = wantLamps;
 		}
 	}
 }

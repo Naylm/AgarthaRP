@@ -128,7 +128,7 @@ layers={'land':('grass',-.045,True,2.5),'water':('eau_fleuve',-1.0,False,18),'ro
 for _n,_c in (('dev_vert',(.030,.085,.055)),('dev_bleu',(.030,.062,.115)),('dev_bordeaux',(.13,.018,.022)),('dev_noir',(.020,.021,.023)),('dev_gris',(.17,.18,.175)),('dev_creme',(.62,.56,.44)),('dev_bois',(.17,.085,.04)),('enseigne_claire',(.80,.72,.52)),('toile_ecrue',(.72,.66,.54)),('toile_verte',(.035,.14,.075)),('toile_bordeaux',(.30,.03,.035))):material(_n,_c,.45 if _n.startswith('dev') else .85,0)
 material('bandeau',(.83,.79,.70),.85,0);material('bordure',(.60,.60,.60),.8,0,'concrete');material('enrobe_frais',(.10,.10,.105),.9,0,'concrete');material('souche',(.80,.74,.64),.9,0,'plaster')
 for _n in ('cream','white','grey','ochre','rose','sage','bluegrey','terra','brick','sandstone','stucco'):material('mur_'+_n,(.8,.78,.72),.85,0)
-material('patine',(.3,.28,.24),.95,0);material('joint',(.10,.10,.095),.9,0)
+material('patine',(.3,.28,.24),.95,0);material('joint',(.10,.10,.095),.9,0);material('sol',(.27,.27,.26),.86,0);material('flaque',(.06,.065,.07),.03,0);material('lum_nuit',(1,.75,.45),.9,0);material('leaf_light_herbe',(.13,.20,.055),.9,0)
 material('plaza_stone',(.80,.78,.74),.85,0,'paving');material('promenade_stone',(.78,.74,.68),.85,0,'paving')
 # Trémies des passages souterrains : le sol est percé au-dessus des escaliers (voir underpass.py).
 from shapely.geometry import Polygon as _HP,box as _HB
@@ -716,7 +716,7 @@ def kit_holes(kp,w,face,level):
     return out
 # Nu des façades : la matière court d'un bout à l'autre du mur (elle recommençait à chaque travée de 3 m).
 MURS_KIT=json.loads((ROOT/'sbox'/'kit'/'murs.json').read_text())
-_PAT=random.Random(63)
+_PAT=random.Random(63);_NUI=random.Random(64);nuit={}
 def salir(t,x0,x1,z0,z1,k,y=-.012,P=None):
     '''salissure transparente (case k de l'atlas patine) posée devant le mur ; P place un point (u,z) du mur'''
     i,j=k%4,k//4;e=.004;u0,u1,v0,v1=i/4+e,(i+1)/4-e,1-(j+1)/4+e,1-j/4-e;a=len(t.v);P=P or (lambda u,z:(u,y,z))
@@ -739,6 +739,12 @@ def pan(m,x,y,z,yaw,sx,sz,wv,U=0,V=0,mod=False,coul=False):
         for (y0,z0),(y1,z1) in zip(pr,pr[1:]):
             a=len(t.v);t.v+=[(0,y0,z0),(3*sx,y0,z0),(3*sx,y1,z1),(0,y1,z1)];t.face([a,a+1,a+2,a+3],'bandeau',[(0,z0/2),(1.5*sx,z0/2),(1.5*sx,z1/2),(0,z1/2)])
     visual[tile(x,y)].add(t,x,y,z,yaw)
+    if D:                                                    # fenêtres allumées la nuit, juste devant la vitre
+        n_=Batch()
+        for x0,x1,z0,z1 in D['ouv']:
+            if _NUI.random()<(.36 if coul else .14 if z0>.3 else 0):
+                c_=_NUI.randrange(4)/4;yy=.134 if m.startswith('km_mod') else .146;n_.v+=[(x0*sx+.03,yy,z0*sz+.03),(x1*sx-.03,yy,z0*sz+.03),(x1*sx-.03,yy,z1*sz-.03),(x0*sx+.03,yy,z1*sz-.03)];a=len(n_.v)-4;n_.face([a,a+1,a+2,a+3],'lum_nuit',[(c_+.004,.01),(c_+.246,.01),(c_+.246,.99),(c_+.004,.99)])
+        if n_.f:nuit.setdefault(tile(x,y),Batch()).add(n_,x,y,z,yaw)
 def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
     count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint'];Q=kp.get('P');ang=None if kp.get('mod') else Q['angle'] if Q else 'kc_pier'
     _dU,_dV=(int(abs(x)*37+abs(y)*91)%160)/20,(int(abs(x)*53+abs(y)*17)%8)*.33
@@ -1147,6 +1153,7 @@ exec(compile((ROOT/'tidy.py').read_text(),'tidy.py','exec'))
 exec(compile((ROOT/'placement.py').read_text(),'placement.py','exec'))
 exec(compile((ROOT/'mobilier.py').read_text(),'mobilier.py','exec'))
 exec(compile((ROOT/'ville2026.py').read_text(),'ville2026.py','exec'))
+exec(compile((ROOT/'usure.py').read_text(),'usure.py','exec'))
 print('BUILT GEOMETRY',len(visual),len(entries),len(placed),flush=True)
 def export(path,obs):
     bpy.ops.object.select_all(action='DESELECT')
@@ -1174,6 +1181,8 @@ for s in sorted(visual):
         if max(v[2] for v in q)<-1.02 and (q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0])>.2:bas.append([round(sum(v[j] for v in q)/3,2) for j in range(3)])
     if gl.f:
         go=gl.mesh(s+'_glass',materials);export(OUT/'models'/f'{s}_glass.fbx',[go]);go.hide_viewport=True
+    if s in nuit:
+        go=nuit.pop(s).mesh(s+'_nuit',materials);export(OUT/'models'/f'{s}_nuit.fbx',[go]);go.hide_viewport=True;go.hide_render=True
     if s in collision:
         co=collision.pop(s).mesh(s+'_collision');co.hide_render=True;export(OUT/'models'/f'{s}_collision.fbx',[co]);co.hide_viewport=True
     gc.collect()

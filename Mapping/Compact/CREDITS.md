@@ -182,3 +182,6 @@ Bibliothèques listées dans Bureau\AgarthaRP\addons\COMPARATIF.md (non intégr�
 
 ## Contenu du moteur s&box (Facepunch)
 - Particules : réglages dérivés de `particles/smoke.prefab` ; eau : `shaders/water.shader`
+
+## v64
+Créations originales du projet (aucun asset externe ajouté) : grain et usure des peintures, atlas des chaussées, flaques, fenêtres éclairées (`sbox/matieres.py`, `sbox/finitions.py`, `usure.py`), étoiles et lune du ciel de nuit (`sbox/ciels.py`, nuages tirés du HDRI Poly Haven « qwantani_night_puresky », CC0).

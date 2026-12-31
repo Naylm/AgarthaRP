@@ -15,7 +15,7 @@ Image.MAX_IMAGE_PIXELS = None
 C = '/tmp/phcache'; F = np.float32
 _t = (Path(__file__).resolve().parent / 'teintes.py').read_text().replace('__file__', repr(str(Path(__file__).resolve().parent / 'teintes.py')))
 exec(_t[_t.index('#   nouveau'):_t.index('# (atténuation')], {**globals()}, G := {**globals()}); V, WALLS = G['V'], G['WALLS']
-ECH = {}; SEUL = set(sys.argv[1:])
+SEUL = set(sys.argv[1:]); ECH = json.loads(Path(f'{C}/echelle.json').read_text()) if SEUL else {}
 def voulu(n): return not SEUL or n in SEUL
 def spectre(N, seed): return np.fft.rfft2(np.random.default_rng(seed).normal(size=(N, N)).astype(F))
 def bruit(N, r, seed, ry=None):
@@ -162,4 +162,67 @@ def patine():
         j, i = divmod(k, 4); at[j * S:j * S + S, i * S:i * S + S, :3] = np.array(col, F) * (1 + .06 * n3 + .05 * fin)[..., None]; at[j * S:j * S + S, i * S:i * S + S, 3] = np.clip(a * (.55 if k < 8 else .38 if k in (12, 13) else .7), 0, .8) * 255
     b = np.clip(at, 0, 255).astype(np.uint8); Image.fromarray(b[..., :3]).save(f'{C}/patine_color.png'); Image.fromarray(b[..., 3]).convert('RGB').save(f'{C}/patine_trans.png'); print('patine', flush=True)
 if voulu('patine'): patine()
+
+# --- pierre des encadrements, terre cuite et brique unie : grain fin, piqûres, usure (4 m) ---------------
+def grain_fin(n, K, N, base, seed, piq, force, nua=.035):
+    ECH[n] = K
+    if not voulu(n): return
+    fin = bruit(N, 1.1, seed); moy = tache(N, 7, seed + 1); gr = tache(N, 30, seed + 2); p = seuil(bruit(N, 2.4, seed + 3) + .5 * tache(N, 40, seed + 4), 2.0, 2.6) * piq; h = .55 * fin + .8 * moy + 1.3 * gr - 3.2 * p
+    v = 1 + .020 * fin + .020 * moy + nua * tache(N, N / 12, seed + 5) + .5 * nua * grand(bruit(512, 3, seed + 6, 30), N) - .20 * p
+    img(np.array(base, F) * v[..., None] * (1 + .008 * gr[..., None] * np.array([1, .2, -1], F)), n, 'color'); img(normale(h, force), n, 'normal', 93); img(255 * creux(h, 9), n, 'ao', 90, N // 2); img(255 * (.86 + .03 * fin), n, 'rough', 88, N // 2); print(n, flush=True)
+grain_fin('pierre_lisse', 2, 2048, T('pierre_lisse'), 401, 1.0, .40); grain_fin('brique_unie', 2, 1024, T('brique_unie'), 411, .8, .45, .06); grain_fin('terre_cuite', 2, 1024, V['terre_cuite'][1] if 'terre_cuite' in V else (176, 104, 76), 421, .6, .45, .07)
+
+# --- finitions peintes : bois, métal, tissu. Une luminance et un relief par genre, la couleur est appliquée par peint() ---
+def finitions():
+    N = 1024; veine = bruit(N, 1.6, 501, 70) * .7 + bruit(N, 5, 502, 160) * .5; fin = bruit(N, 1.2, 503); lame = np.zeros((N, N), F)
+    ec = seuil(tache(N, 9, 505) + .9 * tache(N, 60, 506) + .35 * veine, 2.75, 2.95); h = 1.1 * veine + .25 * fin - 2.2 * ec
+    sale = tache(N, 90, 507); np.savez(f'{C}/finitions.npz', bois_l=1 + .035 * veine + .012 * fin + .045 * sale, bois_e=ec,
+        metal_l=1 + .020 * bruit(N, 2, 511) + .045 * tache(N, 70, 512) + .025 * grand(bruit(512, 2, 513, 40), N), metal_e=seuil(tache(N, 7, 515) + 1.0 * tache(N, 80, 516), 3.0, 3.4),
+        tissu_l=1 + .05 * bruit(N, 1.0, 521) + .06 * tache(N, 80, 522), tissu_e=np.zeros((N, N), F))
+    yy, xx = np.mgrid[0:N, 0:N]; tr = np.sin(xx * np.pi / 2) * .5 + np.sin(yy * np.pi / 2) * .5
+    for g, hh, f in (('bois', h, .40), ('metal', .5 * bruit(N, 3, 531) + .9 * tache(N, 24, 532), .22), ('tissu', tr + .4 * bruit(N, 2, 533), .5)): img(normale(hh, f), 'peint_' + g, 'normal', 92)
+    print('finitions', flush=True)
+finitions() if voulu('finitions') else None
+
+# --- détails des chaussées et trottoirs : atlas transparent 4 x 4, avec relief ------------------------------
+def rues():
+    """0 regard rond, 1 grille d'avaloir, 2 regard carré, 3 bouche à clé, 4-5 taches d'huile, 6-7 traces de pneus, 8-10 feuilles mortes, 11 caniveau sali, 12 fissure pontée, 13 chewing-gums, 14 mousse, 15 enrobé repris"""
+    S = 512; rgb = np.zeros((4 * S, 4 * S, 3), F); al = np.zeros((4 * S, 4 * S), F); ht = np.zeros((4 * S, 4 * S), F); y, x = np.mgrid[0:S, 0:S].astype(F) / S - .5; r = np.hypot(x, y)
+    for k in range(16):
+        g = np.random.default_rng(700 + k); n1 = bruit(S, 2, 720 + k); n2 = tache(S, 16, 740 + k) if S % 512 == 0 else 0; n3 = tache(S, 60, 760 + k); c = np.array((70, 68, 66), F); h = np.zeros((S, S), F); v = 1 + .06 * n1 + .10 * n2
+        if k in (0, 2, 3):
+            carre = k == 2; d = np.maximum(abs(x), abs(y)) if carre else r; a = 1 - seuil(d, .470, .478); pav = ((np.floor(x * 16) + np.floor(y * 16)) % 2); m = (d < .395); h = 7 * pav * m * ((abs((x * 16) % 1 - .5) < .36) & (abs((y * 16) % 1 - .5) < .36)) + 5 * (d > .425); fente = (d > .398) & (d < .415); h = h - 10 * fente
+            c = np.array((84, 80, 76), F) * (1 + .22 * (h > 4))[..., None] * (1 - .6 * fente)[..., None] * (1 - .10 * np.clip(n3, 0, 2))[..., None] * (1 + np.clip(n2, 0, 2)[..., None] * np.array([.10, .0, -.08], F))
+            if k == 3: c = c * .8
+        elif k == 1:
+            a = ((abs(x) < .48) & (abs(y) < .48)).astype(F); barre = (abs(x) < .43) & (abs(y) < .42) & ((y * 11) % 1 < .55); h = np.where(barre, -14, 4).astype(F); c = np.where(barre[..., None], np.array((14, 14, 14), F), np.array((88, 84, 80), F))
+        elif k in (4, 5): a = seuil(.40 + .07 * n3 - r, 0, .22) * (.42 + .12 * n2) * (1 + .5 * (k == 5) * np.sin(r * 40)); c = np.array((24, 23, 24), F)
+        elif k in (6, 7): b = sum(np.exp(-((x - q - (.05 * np.sin(y * 3) if k == 7 else 0)) / .055) ** 4) for q in (-.32, .32)); a = b * np.clip(.34 + .16 * bruit(S, 3, 790 + k, 40), 0, .7) * seuil(.5 - abs(y), 0, .28); c = np.array((22, 22, 23), F)
+        elif k in (8, 9, 10):
+            a = np.zeros((S, S), F); c = np.zeros((S, S, 3), F) + 90
+            for _ in range(150 if k == 8 else 80 if k == 9 else 40):
+                px, py = g.normal(0, .19, 2) if k != 10 else g.uniform(-.44, .44, 2)
+                if abs(px) > .45 or abs(py) > .45: continue
+                t = g.uniform(0, 6.3); u = (x - px) * np.cos(t) + (y - py) * np.sin(t); w = -(x - px) * np.sin(t) + (y - py) * np.cos(t); L = g.uniform(.018, .030); f = (abs(w) < L * .55 * np.clip(1 - (u / L) ** 2, 0, 1)); a[f] = 1; q = [(142, 96, 44), (118, 72, 34), (164, 126, 54), (96, 64, 36), (124, 112, 50)][g.integers(5)]
+                c[f] = np.array(q) * g.uniform(.8, 1.15); c[f & (abs(w) < .0016)] *= .7; h[f] += 3
+        elif k == 11: a = seuil(y + .5, .12, .75) * np.clip(.50 + .20 * n2 + .16 * n3, 0, .9) * seuil(.5 - abs(x), 0, .10); c = np.array((52, 47, 40), F)
+        elif k == 12: ax = .10 * np.sin(y * 7 + 1) + .035 * tache(S, 30, 797)[:, S // 2][:, None]; a = seuil(.013 + .006 * tache(S, 24, 798) - abs(x - ax), 0, .008) * seuil(.5 - abs(y), 0, .06) * .7; c = np.array((34, 34, 36), F); h = 2 * a
+        elif k == 13: a = np.zeros((S, S), F); c = np.array((58, 56, 54), F); [a.__setitem__(np.hypot(x - g.uniform(-.45, .45), (y - g.uniform(-.45, .45)) * g.uniform(.8, 1.2)) < g.uniform(.006, .013), g.uniform(.35, .65)) for _ in range(34)]
+        elif k == 14: a = seuil(n2 + .8 * n3 + 1.2 * seuil(y + .5, .35, 1.0) - .6 + .4 * n1, .5, 1.6) * .62 * seuil(.5 - abs(x), 0, .12); c = np.array((70, 82, 40), F)
+        else: a = ((abs(x) < .46 + .004 * n2) & (abs(y) < .46 + .004 * n3)).astype(F) * .72; c = np.array((44, 44, 46), F); h = 2 * a
+        j, i = divmod(k, 4); s = np.s_[j * S:j * S + S, i * S:i * S + S]; rgb[s] = np.broadcast_to(c, (S, S, 3)) * v[..., None]; al[s] = np.clip(a, 0, 1); ht[s] = h
+    Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).save(f'{C}/sol_color.png'); Image.fromarray((al * 255).astype(np.uint8)).convert('RGB').save(f'{C}/sol_trans.png'); Image.fromarray(np.clip(normale(flou(ht, .8), .35), 0, 255).astype(np.uint8)).save(f'{C}/sol_normal.png')
+    N = 1024; y, x = np.mgrid[0:N, 0:N].astype(F) / N - .5; f = seuil(.36 + .075 * tache(N, N / 9, 801) + .03 * tache(N, N / 28, 802) - np.hypot(x, y), 0, .035)
+    Image.fromarray(np.full((4, 4, 3), (16, 17, 18), np.uint8)).save(f'{C}/flaque_color.png'); Image.fromarray(np.clip(f * 190, 0, 255).astype(np.uint8)).convert('RGB').save(f'{C}/flaque_trans.png')
+    # fenêtres allumées la nuit : 4 intérieurs (voilages, lampe, pièce, stores)
+    n = 256; W = np.zeros((n, 4 * n, 3), F); y, x = np.mgrid[0:n, 0:n].astype(F) / n
+    for k, t in enumerate(((255, 196, 118), (255, 176, 92), (250, 214, 160), (255, 204, 134))):
+        l = .55 + .45 * np.exp(-((x - (.5, .3, .7, .5)[k]) ** 2 * 6 + (y - (.25, .55, .2, .4)[k]) ** 2 * 5)); pl = (x < .22) | (x > .78)
+        if k != 3: l = np.where(pl, l * (.62 + .14 * np.sin(x * 190)), l)
+        else: l = l * (.72 + .28 * ((y * 26) % 1 > .3))
+        if k in (1, 2): l = np.where((y > .72) & (abs(x - (.62 if k == 1 else .38)) < .13), l * .35, l)
+        W[:, k * n:k * n + n] = np.array(t, F) * l[..., None]
+    Image.fromarray(np.clip(W, 0, 255).astype(np.uint8)).save(f'{C}/fenetre_nuit.png'); print('rues', flush=True)
+if voulu('rues'): rues()
+
 Path(f'{C}/echelle.json').write_text(json.dumps(ECH)); print('matieres', len(ECH))

@@ -35,6 +35,18 @@ if 'patine' in bpy.data.materials:
     m=bpy.data.materials['patine'];m.use_nodes=True;nt=m.node_tree;p=nt.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=.95
     for f_,s_ in (('color','Base Color'),('trans','Alpha')):
         t=nt.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(f'/tmp/phcache/patine_{f_}.png');nt.links.new(t.outputs[0],p.inputs[s_])
+import sys as _sys;_sys.path.insert(0,str(G.parent/'sbox'));import finitions as FIN
+def peindre(m,rgb,g):
+    import os;f=f"/tmp/apercu/peint_{m.name.replace('.','_')}.jpg";os.makedirs('/tmp/apercu',exist_ok=True);FIN.colorer(rgb,g,f);nt=m.node_tree;p=nt.nodes['Principled BSDF'];N=nt.nodes.new
+    t=N('ShaderNodeTexImage');t.image=bpy.data.images.load(f);t.image.reload();nt.links.new(t.outputs[0],p.inputs['Base Color'])
+    t=N('ShaderNodeTexImage');t.image=bpy.data.images.load(FIN.relief(g),check_existing=True);t.image.colorspace_settings.name='Non-Color';q=N('ShaderNodeNormalMap');nt.links.new(t.outputs[0],q.inputs['Color']);nt.links.new(q.outputs[0],p.inputs['Normal'])
+for m in list(bpy.data.materials):
+    if m.name in ('sol','flaque'):
+        m.use_nodes=True;nt=m.node_tree;p=nt.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=.86 if m.name=='sol' else .03
+        for f_,s_ in (('color','Base Color'),('trans','Alpha')):
+            t=nt.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(f'/tmp/phcache/{m.name}_{f_}.png');nt.links.new(t.outputs[0],p.inputs[s_])
+    elif FIN.genre(m.name) and m.name not in PH and m.use_nodes and not any(n.type=='TEX_IMAGE' for n in m.node_tree.nodes):
+        c_=m.node_tree.nodes['Principled BSDF'].inputs[0].default_value;peindre(m,[255*min(1,x)**(1/2.2) for x in c_[:3]],FIN.genre(m.name))
 near=lambda x,y,r=75:any(math.hypot(x-c[1][0],y-c[1][1])<r or math.hypot(x-c[2][0],y-c[2][1])<r for c in cams)
 def load(f):
     b=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(f));ob=[o for o in bpy.data.objects if o not in b][0];me=ob.data;me.transform(ob.matrix_world);bpy.data.objects.remove(ob);return me
@@ -60,6 +72,7 @@ def kmat(a,wv,fv):
     elif a=='fr_menuiserie':m=uni(k,FRAMES[fv][1],.42)
     elif a=='fr_verre':m=verre(k)
     else:m=uni(k,*{'fr_fer':((34,36,38),.45,.3),'fr_rideau':((226,222,212),.95),'fr_zinc':((142,148,152),.38,.7),'fr_alu':((66,69,73),.4,.3),'fr_store':((214,212,204),.7),'fr_feuille':((74,98,44),.75),'fr_fleur':((168,120,176),.8)}[a])
+    if a in('fr_volet','fr_menuiserie','fr_fer','fr_zinc','fr_alu','fr_store'):peindre(m,{'fr_volet':FRAMES[fv][0],'fr_menuiserie':FRAMES[fv][1],'fr_fer':(34,36,38),'fr_zinc':(142,148,152),'fr_alu':(66,69,73)}.get(a,(214,212,204)),FIN.genre(a+'_'))
     km[k]=m;return m
 cache={};n=0
 for k in json.load(open(G/'kit.json')):
@@ -118,6 +131,20 @@ for a,v in (('sky_type','MULTIPLE_SCATTERING'),('sun_elevation',math.radians(38)
     except Exception as e:print('ciel',a,e)
 nt.links.new(sk.outputs[0],nt.nodes['Background'].inputs[0]);nt.nodes['Background'].inputs[1].default_value=.16
 l=bpy.data.lights.new('S','SUN');l.energy=4.0;l.angle=.0095;l.color=(1,.93,.82);o=bpy.data.objects.new('S',l);s.collection.objects.link(o);o.rotation_euler=(math.radians(52),0,math.radians(30))
+import os
+if os.environ.get('NUIT'):    # ambiance de nuit : ciel étoilé, lune, lampadaires de la scène, fenêtres allumées
+    nt.nodes.clear();en=nt.nodes.new('ShaderNodeTexEnvironment');en.image=bpy.data.images.load('/tmp/hdri/ciel_nuit.exr');bg=nt.nodes.new('ShaderNodeBackground');ow=nt.nodes.new('ShaderNodeOutputWorld');nt.links.new(en.outputs[0],bg.inputs[0]);nt.links.new(bg.outputs[0],ow.inputs[0]);bg.inputs[1].default_value=1.6
+    l.energy=.10;l.color=(.55,.70,1)
+    for ob in bpy.data.objects:
+        if ob.name.split('.')[0].endswith('_nuit'):ob.hide_render=False;ob.hide_viewport=False
+    m=bpy.data.materials['lum_nuit'];p=m.node_tree.nodes['Principled BSDF'];t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load('/tmp/phcache/fenetre_nuit.png');m.node_tree.links.new(t.outputs[0],p.inputs['Emission Color']);p.inputs['Emission Strength'].default_value=1.1
+    def _lampes(o,px=0,py=0,pz=0):
+        q=[float(v) for v in o.get('Position','0,0,0').split(',')];q=[q[0]+px,q[1]+py,q[2]+pz]
+        for c in o.get('Components') or []:
+            if c['__type']=='Sandbox.PointLight' and near(q[0]/39.37,q[1]/39.37,60):
+                pl=bpy.data.lights.new('L','POINT');pl.energy=230;pl.color=(1,.72,.42);pl.shadow_soft_size=.12;oo=bpy.data.objects.new('L',pl);oo.location=[v/39.37 for v in q];s.collection.objects.link(oo)
+        for e in o.get('Children') or []:_lampes(e,*q)
+    for o_ in json.load(open('/tmp/pkg/my_project/Assets/scenes/estuaire.scene'))['GameObjects']:_lampes(o_)
 s.render.engine='CYCLES';s.cycles.samples=28;s.cycles.use_denoising=True;s.cycles.max_bounces=4;s.render.resolution_x=1000;s.render.resolution_y=580;s.view_settings.exposure=.0;s.view_settings.look='AgX - Medium High Contrast'
 # comme s&box : l'envers des faces est invisible (une face retournée se voit donc tout de suite)
 for m in bpy.data.materials:

@@ -32,6 +32,8 @@ for _p,_amp in ((1.6,1.0),(1.2,.45)):
     _v=_np.real(_np.fft.ifft2(_spec));_acc+=_amp*(_v-_v.mean())/_v.std()
 _img=_np.clip(128+_acc*21,64,196).astype(_np.uint8)
 Image.fromarray(_np.stack([_img]*3,-1)).save(MAT/'ph'/'ground_variation_detail.png')
+import sys as _sys;_sys.path.insert(0,str(Path(__file__).parent));import finitions as FIN
+for _g in ('bois','metal','tissu'):shutil.copy(FIN.relief(_g),MAT/'ph'/f'peint_{_g}_normal.jpg')
 ECH=json.loads(Path('/tmp/phcache/echelle.json').read_text())   # grandes textures sans motif visible (matieres.py)
 def vmat(name,info):
     c=info['color'];imgs=info['imgs']
@@ -39,6 +41,15 @@ def vmat(name,info):
         for q_ in ('color','trans'):shutil.copy(f'/tmp/phcache/patine_{q_}.png',MAT/'ph'/f'patine_{q_}.png')
         (MAT/'patine.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_TRANSLUCENT"\t\t"1"','\t"TextureColor"\t\t"materials/estuaire/ph/patine_color.png"','\t"TextureTranslucency"\t\t"materials/estuaire/ph/patine_trans.png"',
             '\t"TextureRoughness"\t\t"[0.950000 0.950000 0.950000 0.000000]"','\t"g_flOpacityScale"\t\t"1.000000"','\t"g_flMetalness"\t\t"0.000000"','\t"g_bFogEnabled"\t\t"1"','}'])+'\n');return
+    if name in ('sol','flaque'):   # détails de chaussée (usure.py)
+        for q_ in ('color','trans')+(('normal',) if name=='sol' else ()):shutil.copy(f'/tmp/phcache/{name}_{q_}.png',MAT/'ph'/f'{name}_{q_}.png')
+        r_=.86 if name=='sol' else .03
+        (MAT/f'{name}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"','\t"F_TRANSLUCENT"\t\t"1"',f'\t"TextureColor"\t\t"materials/estuaire/ph/{name}_color.png"',f'\t"TextureTranslucency"\t\t"materials/estuaire/ph/{name}_trans.png"',
+            *(['\t"TextureNormal"\t\t"materials/estuaire/ph/sol_normal.png"'] if name=='sol' else []),'\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((r_,)*3),'\t"g_flOpacityScale"\t\t"1.000000"','\t"g_flMetalness"\t\t"0.000000"','\t"g_bFogEnabled"\t\t"1"','}'])+'\n');return
+    if name=='lum_nuit':           # fenêtres éclairées, affichées la nuit par EstuaireDayNight
+        shutil.copy('/tmp/phcache/fenetre_nuit.png',MAT/'ph'/'fenetre_nuit.png')
+        (MAT/'lum_nuit.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SELF_ILLUM"\t\t"1"','\t"TextureColor"\t\t"materials/estuaire/ph/fenetre_nuit.png"','\t"TextureRoughness"\t\t"[0.900000 0.900000 0.900000 0.000000]"',
+            '\t"TextureSelfIllumMask"\t\t"[1.000000 1.000000 1.000000 0.000000]"','\t"g_flSelfIllumScale"\t\t"1.100"','\t"g_flMetalness"\t\t"0.000000"','\t"g_bFogEnabled"\t\t"1"','}'])+'\n');return
     slug=PH.get(name) or ('enduit' if name in PLASTER else None)
     if slug:
         rs='enduit' if slug.startswith('enduit') else slug;kk=1/ECH.get(slug,1);shutil.copy(f'/tmp/phcache/{slug}_color.jpg',MAT/'ph'/f'{slug}_color.jpg')
@@ -63,7 +74,7 @@ def vmat(name,info):
         (MAT/f'{name}.vmat').write_text('\n'.join(L)+'\n');return
     if name.startswith(TRANSLUCIDE):
         srgb=tuple(int(round(255*min(1,x)**(1/2.2))) for x in c)
-        Image.new('RGB',(4,4),srgb).save(MAT/'solid'/f'{name}_color.png');Image.new('RGB',(4,4),tuple(min(255,int(v*1.15)+12) for v in srgb)).save(MAT/'solid'/f'{name}_trans.png')
+        (FIN.colorer(srgb,'tissu',MAT/'solid'/f'{name}_color.png') if FIN.genre(name) else Image.new('RGB',(4,4),srgb).save(MAT/'solid'/f'{name}_color.png'));Image.new('RGB',(4,4),tuple(min(255,int(v*1.15)+12) for v in srgb)).save(MAT/'solid'/f'{name}_trans.png')
         (MAT/f'{name}.vmat').write_text('\n'.join(['"Layer0"','{','\t"shader"\t\t"shaders/foliage.shader"','\t"F_TRANSMISSIVE"\t\t"1"','\t"F_RENDER_BACKFACES"\t\t"1"',
             f'\t"TextureColor"\t\t"materials/estuaire/solid/{name}_color.png"',f'\t"TextureTransmissiveColor"\t\t"materials/estuaire/solid/{name}_trans.png"',
             '\t"TextureRoughness"\t\t"[0.850000 0.850000 0.850000 0.000000]"','\t"TransmissionScale"\t\t"1.000"','\t"NormalVariation"\t\t"0.000"','}'])+'\n');return
@@ -97,13 +108,15 @@ def vmat(name,info):
         tint=[min(1,t**(1/1.4)) for t in tint]
     else:
         srgb=tuple(int(round(255*min(1,x)**(1/2.2))) for x in c)
-        Image.new('RGB',(4,4),srgb).save(MAT/'solid'/f'{name}_color.png')
-        col=f'materials/estuaire/solid/{name}_color.png';nrm=None;rgh=None;tint=[1,1,1]
+        g_=FIN.genre(name);nrm=rgh=None;tint=[1,1,1]
+        if g_:FIN.colorer(srgb,g_,MAT/'solid'/f'{name}_color.jpg');col=f'materials/estuaire/solid/{name}_color.jpg';nrm=f"materials/estuaire/ph/peint_{'metal' if g_=='marque' else g_}_normal.jpg"
+        else:Image.new('RGB',(4,4),srgb).save(MAT/'solid'/f'{name}_color.png');col=f'materials/estuaire/solid/{name}_color.png'
     L=['"Layer0"','{','\t"shader"\t\t"shaders/complex.shader"','\t"F_SPECULAR"\t\t"1"',
        f'\t"TextureColor"\t\t"{col}"','\t"g_flModelTintAmount"\t\t"1.000000"',
        '\t"g_vColorTint"\t\t"[%.6f %.6f %.6f 0.000000]"'%tuple(tint),
        '\t"g_flMetalness"\t\t"%.6f"'%info.get('metal',0)]
-    if nrm:L+= [f'\t"TextureNormal"\t\t"{nrm}"',f'\t"TextureRoughness"\t\t"{rgh}"']
+    if nrm:L+=[f'\t"TextureNormal"\t\t"{nrm}"']
+    if rgh:L+=[f'\t"TextureRoughness"\t\t"{rgh}"']
     else:L+=['\t"TextureRoughness"\t\t"[%.6f %.6f %.6f 0.000000]"'%((info.get('rough',.75),)*3)]
     if name.startswith('lum_'):L+=['\t"F_SELF_ILLUM"\t\t"1"','\t"TextureSelfIllumMask"\t\t"[1.000000 1.000000 1.000000 0.000000]"','\t"g_flSelfIllumScale"\t\t"%.3f"'%(2.5 if name=='lum_vitrine' else .5)]
     L+=['\t"g_flRoughnessScaleFactor"\t\t"1.000000"','\t"g_bFogEnabled"\t\t"1"','\t"g_vTexCoordOffset"\t\t"[0.000 0.000]"','\t"g_vTexCoordScale"\t\t"[1.000 1.000]"','}']
@@ -199,6 +212,9 @@ for s in sectors:
         shutil.copy(SRC/'models'/f'{s}_glass.fbx',M/f'{s}_glass.fbx')
         v=vmdl(f'{s}_glass.fbx','x');i=v.index('\t\t\t{\n\t\t\t\t_class = "PhysicsShapeList"');j=v.index('\t\t]\n\t\tmodel_archetype')
         (M/f'{s}_glass.vmdl').write_text(v[:i]+v[j:])
+for s in sectors:
+    if (SRC/'models'/f'{s}_nuit.fbx').exists():
+        shutil.copy(SRC/'models'/f'{s}_nuit.fbx',M/f'{s}_nuit.fbx');v=vmdl(f'{s}_nuit.fbx','x');i=v.index('\t\t\t{\n\t\t\t\t_class = "PhysicsShapeList"');j=v.index('\t\t]\n\t\tmodel_archetype');(M/f'{s}_nuit.vmdl').write_text(v[:i]+v[j:])
 for f in (SRC/'models').glob('leaf_*.fbx'):
     shutil.copy(f,M/f.name);(M/f'{f.stem}.vmdl').write_text(vmdl(f.name,f.name,'physics_prop_model',True))
 shutil.copy(SRC/'doors.json',OUT/'Assets/models/estuaire/doors.json');shutil.copy(SRC/'entrances.json',OUT/'Assets/models/estuaire/entrances.json')
@@ -214,6 +230,8 @@ for s in sectors:
       "Children":[{"__guid":G(),"Flags":0,"Name":f"Vitrages {s}","Position":"0,0,0","Tags":"world","Enabled":True,"Components":[
         {"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/{s}_glass.vmdl","RenderType":"Off","Tint":"1,1,1,1"},
         {"__type":"EstuaireGlass","__guid":G()}]}] if (M/f'{s}_glass.vmdl').exists() else []})
+    if (M/f'{s}_nuit.vmdl').exists():
+        objs.append({"__guid":G(),"Flags":0,"Name":f"Fenêtres de nuit {s}","Position":"0,0,0","Tags":"fenetres_nuit","Enabled":False,"Components":[{"__type":"Sandbox.ModelRenderer","__guid":G(),"BodyGroups":18446744073709551615,"Model":f"models/estuaire/{s}_nuit.vmdl","RenderType":"Off","Tint":"1,1,1,1"}],"Children":[]})
 dt=json.load(open('/tmp/downtown.scene'))
 import re,math
 from shapely.geometry import Polygon as _P,Point as _Pt
