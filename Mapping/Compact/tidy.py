@@ -1,5 +1,5 @@
 # Rangement final du mobilier urbain (exécuté en dernier par build.py) :
-# - aucune voiture de décor : seules restent les voitures conduisibles des parkings (vista_car, vista_pickup) ;
+# - aucun véhicule sur la carte (demande de Melvin, 31/12) : voitures et pick-up retirés ;
 # - poubelles et bancs alignés sur la bordure du trottoir, plus de poubelles au milieu des places ;
 # - aucun objet solide qui en chevauche un autre ni devant une porte ;
 # - quelques modèles du catalogue en plus (bacs à fleurs, conteneurs à roulettes, distributeurs, panneau de gendarmerie).
@@ -194,42 +194,7 @@ for e in entries:
     added['lierre'] += 1
 print('TIDY', _before, '->', len(dressing), 'retirés', dict(_drop), 'ajoutés', dict(added), flush=True)
 
-# Véhicules jouables supplémentaires garés contre la bordure près de chaque point d'arrivée,
-# pour atteindre au moins un véhicule par joueur (64) et en avoir partout.
-from shapely.geometry import Polygon as _KPoly, LineString as _KL
-from shapely.ops import unary_union as _KU
-from shapely.affinity import rotate as _krot
-_kroad = _KU([_KPoly(t).buffer(.02) for s_ in plan['surfaces'].values() for t in s_.get('road', []) if _KPoly(t).area > 1e-6]).buffer(-.15)
-_klines = [(r, _KL(r['points'])) for r in plan['routes'] if len(r['points']) > 1]
-_kavoid = _KU([ln.buffer(r['width'] / 2 + 9) for r, ln in _klines if r['kind'] in ('pont', 'tram')])
-_hubdoors = {e['name']: (e['door'][0], e['door'][1]) for e in entries if e['name'] in ('Mairie', 'Gare routière', 'Hôpital du Levant', 'Gendarmerie')}
-_vrng = random.Random(64)
-for hub, (hx, hy) in _hubdoors.items():
-    have = sum(1 for d in dressing if d['kind'] in ('vista_car', 'vista_pickup') and math.hypot(d['x'] - hx, d['y'] - hy) < 150)
-    want = max(0, 16 - have); cands = []
-    for r, ln in _klines:
-        if r['kind'] in ('pont', 'tram', 'périphérique') or ln.distance(_KP(hx, hy)) > 150: continue
-        others = _KU([l2.buffer(r2['width'] / 2 + 8) for r2, l2 in _klines if r2 is not r])
-        off = r['width'] / 2 - 1.25; dd = 8.0
-        while dd < ln.length - 8:
-            p0 = ln.interpolate(dd); p1 = ln.interpolate(min(dd + .5, ln.length))
-            tx, ty = p1.x - p0.x, p1.y - p0.y; tl = math.hypot(tx, ty) or 1; tx, ty = tx / tl, ty / tl
-            for side in (-1, 1):
-                cx, cy = p0.x - ty * off * side, p0.y + tx * off * side
-                if math.hypot(cx - hx, cy - hy) > 150: continue
-                yaw = math.degrees(math.atan2(ty, tx)) + (0 if side > 0 else 180)
-                foot = _krot(_KPoly([(-2.4, -1.0), (2.4, -1.0), (2.4, 1.0), (-2.4, 1.0)]), yaw, origin=(0, 0))
-                foot = _KPoly([(cx + x, cy + y) for x, y in foot.exterior.coords])
-                if _kroad.contains(foot) and not others.intersects(foot) and not _kavoid.intersects(foot):
-                    cands.append((math.hypot(cx - hx, cy - hy), cx, cy, yaw))
-            dd += 9.0
-    cands.sort()
-    for _, cx, cy, yaw in cands:
-        if want <= 0: break
-        kind = 'vista_pickup' if _vrng.random() < .3 else 'vista_car'
-        if _free(cx, cy, 2.6):
-            dress(kind, cx, cy, H(cx, cy) + .05, yaw, 1.0, True, 1.85 if kind == 'vista_pickup' else 1.5, long=True, street=True)
-            _grid.setdefault((int(cx // 4), int(cy // 4)), []).append((cx, cy, 2.6)); want -= 1; added['vehicules ' + hub] += 1
-print('TIDY VEHICULES', {k: v for k, v in added.items() if k.startswith('vehicules')}, flush=True)
+# Aucun véhicule routier sur la carte (demande de Melvin, 31/12) : les joueurs feront apparaître les leurs.
+dressing[:] = [d for d in dressing if d['kind'] not in ('vista_car', 'vista_pickup')]
 (OUT / 'landmark_lights.json').write_text(json.dumps(landmark_lights_world()))
 print('LANDMARK LIGHTS', len(lm_lights), flush=True)

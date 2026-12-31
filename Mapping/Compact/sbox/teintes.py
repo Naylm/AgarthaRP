@@ -27,9 +27,9 @@ _t = (Path(__file__).resolve().parent / 'kit/kitpack.py').read_text(); exec(_t[_
 for w, c in WALLS.items():
     if isinstance(c, tuple): V['enduit_' + w] = ('painted_plaster_wall', c, .0)
 V['tuile_canal'] = ('clay_roof_tiles_02', (168, 112, 82), .45); V['bardage'] = ('brown_planks_08', (150, 116, 82), .4)
-V['moellon'] = ('old_stone_wall', (176, 162, 138), .45); V['tuile_vieille'] = ('clay_roof_tiles_02', (142, 100, 78), .45); V['tuile_rose'] = ('clay_roof_tiles_02', (186, 134, 106), .40); V['brique_unie'] = ('white_stucco', (166, 98, 74), .1); V['terre_cuite'] = ('white_stucco', (176, 112, 82), .1)
+V['beton'] = ('painted_plaster_wall', (172, 171, 166), .0); V['moellon'] = ('old_stone_wall', (176, 162, 138), .45); V['tuile_vieille'] = ('clay_roof_tiles_02', (142, 100, 78), .45); V['tuile_rose'] = ('clay_roof_tiles_02', (186, 134, 106), .40); V['brique_unie'] = ('white_stucco', (166, 98, 74), .1); V['terre_cuite'] = ('white_stucco', (176, 112, 82), .1)
 # (atténuation des grandes taches, contraste restant, force du relief) : sans cela le motif se répète à vue d'oeil sur les façades
-LISSE = {'enduit': (1.0, .45, .30), 'ardoise': (.9, .8, .8), 'tuile_canal': (.8, .60, .8), 'tuile_vieille': (.8, .65, .8), 'tuile_rose': (.8, .60, .8), 'pierre_lisse': (1.0, .6, .5), 'trottoir_gris': (.9, 1, 1), 'enrobe': (.8, 1, 1), 'pelouse': (.85, .8, 1), 'prairie': (.85, .8, 1), 'bardage': (.6, .8, .8)}
+LISSE = {'enduit': (1.0, .45, .30), 'beton': (1.0, .6, .5), 'ardoise': (.9, .8, .8), 'tuile_canal': (.8, .60, .8), 'tuile_vieille': (.8, .65, .8), 'tuile_rose': (.8, .60, .8), 'pierre_lisse': (1.0, .6, .5), 'trottoir_gris': (.9, 1, 1), 'enrobe': (.8, 1, 1), 'pelouse': (.85, .8, 1), 'prairie': (.85, .8, 1), 'bardage': (.6, .8, .8)}
 def flou(a, r):
     f = np.fft.fft2(a); y, x = np.meshgrid(np.fft.fftfreq(a.shape[0]), np.fft.fftfreq(a.shape[1]), indexing='ij'); return np.real(np.fft.ifft2(f * np.exp(-2 * (np.pi * r) ** 2 * (x * x + y * y)))).astype(np.float32)
 for n, (src, rgb, keep) in V.items():

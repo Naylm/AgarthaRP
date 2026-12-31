@@ -222,17 +222,10 @@ for s_ in plan['surfaces'].values():
         if not 1.5 < L < 9 or any(o['m'] == 'banc_lattes' and math.hypot(o['x'] - c.x, o['y'] - c.y) < 26 for o in own): continue
         r = face_rot((q.x - c.x) / L, (q.y - c.y) / L)
         if pose('banc_lattes', c.x, c.y, r): pose_pres('corbeille_sac', c.x + math.cos(r) * 1.7, c.y + math.sin(r) * 1.7, r, rmax=.6, step=.3)
-# bus électrique en attente à la gare routière et à la gare
-for nm in ('Gare routière',):
-    x0, y0 = hub[nm][:2]; near = min(arrets, key=lambda a: math.hypot(a[0] - x0, a[1] - y0)); x, y, nx, ny, dx, dy = near
-    q = _Vnp(V_ROAD, _VPt(x, y))[0]; bx_, by_ = q.x - nx * 1.7, q.y - ny * 1.7; rot = math.atan2(dy, dx) if (nx * dy - ny * dx) > 0 else math.atan2(-dy, -dx); f = _fp_own('bus_electrique', bx_, by_, rot)
-    _car = lambda d: d['kind'] in ('vista_car', 'vista_pickup') and _VPt(d['x'], d['y']).buffer(2.6).intersects(f)
-    if V_ROAD.buffer(.35).contains(f) and not any(_car(d) for d in dressing):
-        own.append({'m': 'bus_electrique', 'x': round(bx_, 3), 'y': round(by_, 3), 'z': round(H(bx_, by_) + .066, 3), 'yaw': round(math.degrees(rot) % 360, 2)}); _foots.append(f); vst['bus_electrique'] += 1
-    else: vst['non posé bus'] += 1
 print('VILLE 2026', dict(vst), 'remplacés', len(_old), flush=True)
 
 exec(compile((ROOT / 'recoins.py').read_text(), 'recoins.py', 'exec'))
+exec(compile((ROOT / 'abords.py').read_text(), 'abords.py', 'exec'))
 # usure de la chaussée : reprises d'enrobé et tranchées de réseaux rebouchées, bien à l'intérieur des voies
 _ur = random.Random(77); _inner = V_ROAD.buffer(-.7); _shp_.prepare(_inner); _nr = 0
 for r_ in plan['routes']:

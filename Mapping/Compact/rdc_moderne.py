@@ -177,16 +177,37 @@ def est_moderne(rec, n, kit):
 
 
 def plan_moderne(rec, w, n, fh, rr):
-    use = rec['use']; fam = 'bureau' if use == 'office' else 'eco' if rec.get('type') == 'eco' else 'barre'; count = max(1, round(w / 3)); mw = w / count
-    pat = {'bureau': ['d'], 'eco': rr.choice((['c', 'b', 'e'], ['b', 'c'], ['c', 'e', 'b'])), 'barre': rr.choice((['a', 'a', 'b'], ['a', 'b'], ['b', 'a', 'a'], ['a', 'a', 'a', 'b']))}[fam]
-    grid = {}
+    """Un immeuble moderne se lit d'un coup d'oeil : balcons superposés, deux teintes, une cage d'escalier vitrée ou un attique."""
+    use = rec['use']; fam = 'bureau' if use == 'office' else 'eco' if rec.get('type') == 'eco' else 'barre'; count = max(1, round(w / 3)); mw = w / count; r = random.Random(int(rec['center'][0] * 7 + rec['center'][1] * 13))
+    # composition des travées, toujours symétrique ; les balcons se superposent d'un étage à l'autre
+    comp = {'bureau': ('d',), 'eco': ('bce', 'cb', 'ceb', 'bec'), 'barre': ('aab', 'ab', 'baa', 'abb', 'b', 'aaab')}[fam]; pat = r.choice(comp); bal = r.choice((1, 2)); decale = fam == 'eco' and r.random() < .3
+    cage = count // 2 if fam == 'barre' and count >= 5 and r.random() < .55 else None; grid = {}
     for lv in range(1, n):
         for i in range(count):
-            j = min(i, count - 1 - i); t = pat[(j + (lv if fam == 'eco' else 0)) % len(pat)]
-            k = {'a': rr.choice((1, 1, 1, 2, 2, 3)), 'b': rr.choice((1, 1, 2)), 'c': 1 + (lv + i) % 2, 'e': 1, 'd': rr.choice((1, 1, 2))}[t]; grid[lv, i] = f'mod_{t}{k}'
-    wv = rr.choice({'bureau': ('grey', 'white', 'stucco'), 'eco': ('white', 'stucco', 'cream'), 'barre': ('white', 'cream', 'grey', 'stucco', 'ochre', 'bluegrey')}[fam])
-    fv = rr.choice({'bureau': ('dark',), 'eco': ('dark', 'green', 'wood'), 'barre': ('white', 'blue', 'green', 'wood', 'dark')}[fam])
-    return {'kind': fam, 'mod': True, 'tint': (1, 1, 1), 'wv': wv, 'fv': fv, 'door': 'mod_hall1', 'count': count, 'mw': mw, 'sx': mw / 3, 'sz': fh / 3, 'grid': grid}
+            j = min(i, count - 1 - i); t = pat[(j + (lv if decale else 0)) % len(pat)]
+            grid[lv, i] = None if i == cage else 'mod_' + t + str({'a': rr.choice((1, 1, 1, 1, 2, 2, 3)), 'b': bal, 'c': 1 + (lv + i) % 2 if decale else 1 + i % 2, 'e': 1, 'd': 1 + i % 2}[t])
+    wv, bis = r.choice({'bureau': (('grey', 'perle'), ('white', 'ardoise_claire'), ('stucco', 'brick')), 'eco': (('white', 'ardoise_claire'), ('stucco', 'terra'), ('cream', 'sage'), ('white', 'miel')),
+                        'barre': (('white', 'terra'), ('cream', 'brick'), ('stucco', 'bluegrey'), ('perle', 'brique_rose'), ('lin', 'sage'), ('white', 'ochre'), ('sable', 'brick'), ('perle', 'saumon'))}[fam])
+    fv = r.choice({'bureau': ('dark', 'anthracite'), 'eco': ('anthracite', 'sapin', 'wood', 'taupe'), 'barre': ('white', 'taupe', 'sapin', 'marine', 'anthracite', 'bordeaux')}[fam])
+    mode = r.choice(('bouts', 'haut', 'socle') if fam == 'eco' else ('balcons', 'bouts', 'haut', 'socle')); teinte = {}
+    for lv in range(n):
+        for i in range(count):
+            g = grid.get((max(lv, 1), i)); teinte[lv, i] = bis if (mode == 'balcons' and g and g[4] in 'bc') or (mode == 'bouts' and i in (0, count - 1)) or (mode == 'haut' and lv == n - 1) or (mode == 'socle' and lv == 0) else wv
+    toit = r.choice({'bureau': ('plat', 'attique'), 'eco': ('attique', 'attique', 'plat'), 'barre': ('plat', 'attique', 'zinc', 'zinc') if n <= 5 else ('plat', 'attique')}[fam])
+    return {'kind': fam, 'mod': True, 'tint': (1, 1, 1), 'wv': wv, 'bis': bis, 'teinte': teinte, 'cage': cage, 'toit': toit, 'fv': fv, 'door': 'mod_hall1', 'count': count, 'mw': mw, 'sx': mw / 3, 'sz': fh / 3, 'grid': grid}
+
+
+def cage_escalier(bx, kp, w, d, gh, ht):
+    """Cage d'escalier en saillie de 45 cm, percée d'une bande vitrée, au-dessus du hall et sur la façade arrière."""
+    if kp.get('cage') is None: return
+    u0 = -w / 2 + (kp['cage'] + .5) * kp['mw']; z0 = gh + .05; z1 = ht + .95; L = kp['mw'] - .10; g = .95
+    for face in (-1, 1):
+        u = -u0 * face; f = face * d / 2; y = f + face * .225
+        for s in (-1, 1): bx(u + s * (L + g) / 4, y, (z0 + z1) / 2, (L - g) / 2, .45, z1 - z0, 'mur_' + kp['bis'])
+        bx(u, y, z0 + .20, g, .45, .40, 'mur_' + kp['bis']); bx(u, y, z1 - .45, g, .45, .90, 'mur_' + kp['bis']); bx(u, y, z1 + .03, L + .12, .57, .06, 'alu_sombre')
+        a, b = z0 + .40, z1 - .90; bx(u, f + face * .16, (a + b) / 2, g, .04, b - a, 'win_dark'); m = max(2, round((b - a) / 1.0))
+        for k in range(m + 1): bx(u, f + face * .21, a + (b - a) * k / m, g, .08, .05, 'alu_sombre')
+        for s in (-1, 1): bx(u + s * (g / 2 - .03), f + face * .21, (a + b) / 2, .06, .08, b - a, 'alu_sombre')
 
 
 def trous_etage(kp, w, face, level, n, z0):
@@ -197,6 +218,7 @@ def trous_etage(kp, w, face, level, n, z0):
         return [(c, wd, z0 + a, z0 + h) for c, wd in kit_holes(kp, w, face, level)]
     out = []
     for i in range(kp['count']):
+        if not kp['grid'][level, i]: continue
         c, wd, a, h = MOD_TROUS[kp['grid'][level, i][4]]; u = i * kp['mw'] + c * kp['sx']
         out.append(((-w / 2 + u) if face == -1 else (w / 2 - u), wd * kp['sx'], z0 + a * kp['sz'], z0 + h * kp['sz']))
     return out
@@ -216,12 +238,28 @@ def mur_perce(bx, pos, s0, s1, z0, z1, trous, t, mat):
     if s1 - e > .02: bx((e + s1) / 2, pos, (z0 + z1) / 2, s1 - e, t, z1 - z0, mat, True)
 
 
-def toit_moderne(b, bx, rr, w, d, ht, fam):
+def toit_moderne(b, bx, rr, w, d, ht, fam, kp):
+    if kp['toit'] == 'zinc':                 # immeuble des années 1980 : toit à quatre pans peu pentu et débord de toit
+        q = Batch(); hip(q, w + 1.0, d + 1.0, ht + .16, min(3.4, d * .24), 'slate'); b.add(q); bx(0, 0, ht + .08, w + 1.0, d + 1.0, .16, 'beton_clair'); bx(w * .18, d * .10, ht + min(3.4, d * .24) * .8 + .5, 1.1, .6, 1.4, 'mur_' + kp['bis']); return
     """Toit-terrasse : acrotère en béton, couvertine, édicule d'ascenseur, ventilations, panneaux solaires, sedum."""
     bx(0, 0, ht + .06, w - .5, d - .5, .12, 'sedum' if fam == 'eco' else 'gravillon', True)
     for s in (-1, 1):
         for ww, dd, u, v in ((.26, d + .06, s * (w / 2 - .10), 0), (w + .06, .26, 0, s * (d / 2 - .10))):
             bx(u, v, ht + .22, ww, dd, .56, 'beton_clair', True); bx(u, v, ht + .52, ww + .06, dd + .06, .04, 'alu_sombre')
+    if kp['toit'] == 'attique' and w > 13 and d > 11:      # dernier étage en retrait, bardé, avec sa terrasse et son garde-corps
+        W, D, h0, H_ = w - 5.0, d - 4.6, ht + .12, 2.85; bard = 'mur_' + kp['bis']; bx(0, 0, h0 + H_ / 2, W, D, H_, bard, True); bx(0, 0, h0 + H_ + .08, W + .9, D + .9, .16, 'beton_clair', True); bx(0, 0, h0 + H_ + .18, W + .96, D + .96, .04, 'alu_sombre')
+        m = max(2, int(W / 3.2)); p = W / m
+        for face in (-1, 1):
+            for i in range(m):
+                u = -W / 2 + (i + .5) * p; y = face * (D / 2 + .015); bx(u, y, h0 + 1.18, 2.1, .03, 2.2, 'win_dark')
+                for k in (-1.05, 0, 1.05): bx(u + k, y + face * .02, h0 + 1.18, .06, .06, 2.26, 'alu_sombre')
+                for z in (.08, 2.28): bx(u, y + face * .02, h0 + z, 2.16, .06, .06, 'alu_sombre')
+        for face in (-1, 1):
+            bx(0, face * (d / 2 - .10), ht + 1.10, w - .1, .04, .04, 'alu_sombre'); bx(face * (w / 2 - .10), 0, ht + 1.10, .04, d - .1, .04, 'alu_sombre')
+            for i in range(int(w / 1.5) + 1): bx(-w / 2 + .1 + i * (w - .2) / int(w / 1.5), face * (d / 2 - .10), ht + .82, .03, .03, .56, 'alu_sombre')
+            for i in range(1, int(d / 1.5)): bx(face * (w / 2 - .10), -d / 2 + i * d / int(d / 1.5), ht + .82, .03, .03, .56, 'alu_sombre')
+        for i in range(3): b.cylinder((i - 1) * W * .25, D * .2, h0 + H_ + .55, .16, .7, 'metal_skin', 8)
+        return
     s = rr.choice((-1, 1)); bx(s * w * .22, d * .12, ht + 1.35, 3.4, 3.0, 2.5, 'beton_clair', True); bx(s * w * .22, d * .12, ht + 2.64, 3.7, 3.3, .10, 'alu_sombre'); bx(s * w * .22, d * .12 - 1.51, ht + 1.15, .9, .04, 2.0, 'door_steel')
     for i in range(3): b.cylinder(-s * w * (.08 + .09 * i), d * .30, ht + .50, .14, .8, 'metal_skin', 8); b.cylinder(-s * w * (.08 + .09 * i), d * .30, ht + .95, .20, .10, 'metal_skin', 8)
     if fam != 'barre' or rr.random() < .5:

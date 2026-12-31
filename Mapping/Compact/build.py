@@ -169,7 +169,7 @@ for _k,_km in (('walk','bordure'),('road','asphalt'),('plaza','plaza_stone'),('p
             for _a,_b in zip(_c,_c[1:]):
                 if math.dist(_a,_b)<.05:continue
                 _za,_zb=H(*_a)+_z,H(*_b)+_z
-                polygon_strip(visual[tile((_a[0]+_b[0])/2,(_a[1]+_b[1])/2)],_a,_b,_za,_zb,min(_za,_zb)-.25,_km);_skirts+=1
+                polygon_strip(visual[tile((_a[0]+_b[0])/2,(_a[1]+_b[1])/2)],_a,_b,_za,_zb,min(_za,_zb)-.6,_km);_skirts+=1
 print('SKIRTS',_skirts,flush=True)
 # Lit du fleuve : fond solide sous toute l'eau, pour nager au lieu de tomber dans le vide.
 material('riverbed',(.16,.15,.11),.95,0,'soil')
@@ -724,21 +724,23 @@ def pan(m,x,y,z,yaw,sx,sz,wv):
     visual[tile(x,y)].add(t,x,y,z,yaw)
 def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
     count,mw,sx,sz,tint=kp['count'],kp['mw'],kp['sx'],kp['sz'],kp['tint'];Q=kp.get('P');ang=None if kp.get('mod') else Q['angle'] if Q else 'kc_pier'
-    def put(m,u,v,z,yaw,zs=None):
+    def put(m,u,v,z,yaw,zs=None,wv=None):
+        wv=wv or kp['wv']
         wx,wy=transform(x,y,rot,u,v)
         # recouvrement de 4 mm entre panneaux : sans lui, le fond sombre perce en pointillé aux joints
-        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx*1.0014,(zs or sz)*1.0014,kp['wv']);return
-        kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx*1.0014,4),'sz':round((zs or sz)*1.0014,4),'tint':tint,'wv':kp['wv'],'fv':kp['fv']})
+        if m in ('kw_blank','kc_dado'):pan(m,wx,wy,base+z,yaw,sx*1.0014,(zs or sz)*1.0014,wv);return
+        kit_items.append({'m':m,'x':round(wx,3),'y':round(wy,3),'z':round(base+z,3),'yaw':round(math.degrees(yaw),2),'sx':round(sx*1.0014,4),'sz':round((zs or sz)*1.0014,4),'tint':tint,'wv':wv,'fv':kp['fv']})
+    TT=kp.get('teinte') or {}
     # rez-de-chaussée habillé (immeubles non visitables) : travée de la porte laissée à la porte générée
     for face in ground:
         yaw=rot if face==-1 else rot+math.pi;zs=gh/3
         for i in range(count):
             u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);a,b_=sorted((u,u+(mw if face==-1 else -mw)))
             if face==-1 and i==count//2:
-                put('km_'+kp['door'],u,face*d/2,0,yaw,zs);continue
+                put('km_'+kp['door'],u,face*d/2,0,yaw,zs,TT.get((0,i)));continue
             m=kp.get('sol') or kp['grid'].get((1,i)) or 'window_centered_large_02'
             if kp.get('mod'):m='mod_a2' if m[4] in 'bc' else m
-            put('km_'+m,u,face*d/2,0,yaw,zs)
+            put('km_'+m,u,face*d/2,0,yaw,zs,TT.get((0,i)))
         for corner in ((0,1) if ang else ()):
             u=(-w/2 if corner==0 else w/2)*(-face);put('kc_pier' if ang=='kc_a_bois' else ang,u,face*d/2,0,yaw+corner*math.pi/2,zs)
     for face in (-1,1):
@@ -747,7 +749,7 @@ def kit_facade(kp,x,y,rot,w,d,n,gh,fh,ht,base,ground=(),doorw=0,sides=False):
             z=gh+(level-1)*fh
             for i in range(count):
                 u=(-w/2+i*mw) if face==-1 else (w/2-i*mw);m=kp['grid'][level,i]
-                put('km_'+m if m else 'kw_blank',u,face*d/2,z,yaw)
+                put('km_'+m if m else 'kw_blank',u,face*d/2,z,yaw,None,TT.get((level,i)))
             for corner in ((0,1) if ang else ()):
                 u=(-w/2 if corner==0 else w/2)*(-face);put(ang,u,face*d/2,z,yaw+corner*math.pi/2)
         for i in range(0 if kp.get('mod') else count):
@@ -805,10 +807,10 @@ def building(rec,index):
     stair=accessible and n>1 and not industrial and d>=10 and w>=10
     # Kit Poly Haven « Modular Urban Apartments » (CC0) : étages habillés de modules de façade photoréalistes de 3 m.
     kp=(plan_moderne(rec,w,n,fh,rr) if moderne else plan_perso(P,w,n,fh) if P else kit_plan(w,n,fh,historic,rr)) if kit else None
-    if moderne and P and kp['kind']!='bureau':kp['wv']=P['wv'] if P['wv'] not in ('sandstone','moellon') else kp['wv'];kp['fv']=P['fv'];style='mur_'+kp['wv']
+    if moderne:style='mur_'+kp['wv']
     boutique=use in ('cafe','commerce') and not special;rec.pop('_fen',None);rec.pop('_metier',None)
     if accessible and not industrial and use not in ('church','theatre'):
-        rec['_fen']=fenetres_rdc(rec,w,d,doorw_(use,industrial,special),boutique,historic or house or (kit and not shopfront))
+        rec['_fen']=fenetres_rdc(rec,w,d,doorw_(use,industrial,special),boutique,(historic or house or (kit and not shopfront)) and not moderne)
         if boutique:rec['_metier']='libre'   # local neutre : c'est le joueur qui choisit son commerce
     fen=rec.get('_fen');pied='beton_clair' if moderne else {'stone':'stone','mur':style,'moellon':'mur_moellon'}[P['pied']] if P else 'stone'
     if kit:wf='kit'
@@ -1012,7 +1014,7 @@ def building(rec,index):
     roofmat='terracotta' if south else ('slate' if historic or house or index%3==0 else 'roof')
     roofkind=rr.random()
     ville=not special and not industrial and not house and use!='church' and (kit or district=='Centre-ville')
-    if moderne:toit_moderne(b,bx,rr,w,d,ht,kp['kind'])
+    if moderne:cage_escalier(bx,kp,w,d,gh,ht);toit_moderne(b,bx,rr,w,d,ht,kp['kind'],kp)
     elif P:toit_perso(b,bx,rec,P,w,d,ht,base,rot)
     elif ville and (n<=5 or district=='Centre-ville') and not (use=='office' and district!='Centre-ville'):
         toit_ville(b,w,d,ht,roofmat if roofmat!='roof' else 'slate',(n>=3 and not south and roofkind<.42),rr,max(1,int(w/3.4)) if n>=2 and rr.random()<.8 else 0,'mur_'+kp['wv'] if kp else style)
