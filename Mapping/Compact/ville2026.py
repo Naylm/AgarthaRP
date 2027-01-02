@@ -227,6 +227,7 @@ print('VILLE 2026', dict(vst), 'remplacés', len(_old), flush=True)
 
 exec(compile((ROOT / 'recoins.py').read_text(), 'recoins.py', 'exec'))
 exec(compile((ROOT / 'abords.py').read_text(), 'abords.py', 'exec'))
+exec(compile((ROOT / 'vivant.py').read_text(), 'vivant.py', 'exec'))
 # usure de la chaussée : reprises d'enrobé et tranchées de réseaux rebouchées, bien à l'intérieur des voies
 _ur = random.Random(77); _inner = V_ROAD.buffer(-.7); _shp_.prepare(_inner); _nr = 0
 for r_ in plan['routes']:

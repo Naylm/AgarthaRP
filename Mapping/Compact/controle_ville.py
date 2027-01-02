@@ -85,6 +85,14 @@ for i, (o, f) in enumerate(zip(O, FO)):
     if len(TD.query(f.buffer(.6), predicate='intersects')): err['porte bloquée'].append(n)
     g = ground(o['x'], o['y'])
     if o['m'] not in SOCLE and (g is None or not -.18 < o['z'] - g < .05): err['mobilier flottant ou enterré'].append((n, None if g is None else round(o['z'] - g, 3)))
+# grands ouvrages (vivant.py) : pied libre, hors des voies, rien dedans
+_R = json.load(open(G / 'reperes.json'))
+for r in _R:
+    f = P(r['pied']); g_ = f.buffer(-.05)
+    if any(F[j].intersects(g_) for j in T.query(g_)): err['ouvrage dans un bâtiment'].append(r['nom'])
+    if g_.intersects(troad) or g_.intersects(S['water']): err['ouvrage sur la chaussée ou dans l’eau'].append(r['nom'])
+    if any(FO[j].intersects(g_) for j in TO.query(g_)): err['ouvrage contre un objet'].append((r['nom'], [O[j]['m'] for j in TO.query(g_) if FO[j].intersects(g_)]))
+    if any(g_.contains(Point(d['x'], d['y'])) for d in dr if d['kind'].startswith(('tree_', 'oak', 'street_', 'beech', 'pine', 'metal_wheely'))): err['décor dans un ouvrage'].append(r['nom'])
 # murs de jardin
 MU = [P(m) for m in sols['murs']]
 for m in MU:

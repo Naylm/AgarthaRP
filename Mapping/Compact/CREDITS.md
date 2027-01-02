@@ -185,3 +185,6 @@ Bibliothèques listées dans Bureau\AgarthaRP\addons\COMPARATIF.md (non intégr�
 
 ## v64
 Créations originales du projet (aucun asset externe ajouté) : grain et usure des peintures, atlas des chaussées, flaques, fenêtres éclairées (`sbox/matieres.py`, `sbox/finitions.py`, `usure.py`), étoiles et lune du ciel de nuit (`sbox/ciels.py`, nuages tirés du HDRI Poly Haven « qwantani_night_puresky », CC0).
+
+## v65
+Créations originales du projet (aucun asset externe ajouté) : phare et jetée, grue de port, château d'eau, guinguette, balises, casiers, poulies de grenier, réseau électrique, palmiers, échafaudages et quatre fresques (`vivant.py`). Inspiration documentaire : dossiers du patrimoine de Paimbœuf (gertrude.paysdelaloire.fr), Trentemoult, grues Titan de Nantes ; aucune image ni aucun plan copié.

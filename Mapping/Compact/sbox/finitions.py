@@ -3,8 +3,8 @@ Partagé par pack_sbox.py, kitpack.py et apercu_ville.py."""
 import numpy as np
 from PIL import Image
 BOIS = ('dev_', 'ag_blanc', 'ag_noir', 'shutter_', 'red_boat', 'fr_volet_', 'fr_menuiserie_', 'enseigne_claire')
-METAL = ('alu_sombre', 'm_alu', 'm_anthracite', 'm_bleu_nuit', 'm_bronze', 'm_inox', 'm_jaune_postal', 'm_rouge_incendie', 'm_turquoise', 'm_vert_fonte', 'm_vert_ve', 'metal_rail', 'metal_skin', 'morris_green', 'pole_grey', 'sign_back', 'fr_fer', 'fr_zinc', 'fr_alu')
-TISSU = ('awning_', 'toile_', 'm_toile_', 'flag_', 'canopy_white', 'fr_store')
+METAL = ('m_grue', 'm_balise_', 'm_tole', 'm_phare_vert', 'alu_sombre', 'm_alu', 'm_anthracite', 'm_bleu_nuit', 'm_bronze', 'm_inox', 'm_jaune_postal', 'm_rouge_incendie', 'm_turquoise', 'm_vert_fonte', 'm_vert_ve', 'metal_rail', 'metal_skin', 'morris_green', 'pole_grey', 'sign_back', 'fr_fer', 'fr_zinc', 'fr_alu')
+TISSU = ('m_filet', 'm_bache_', 'awning_', 'toile_', 'm_toile_', 'flag_', 'canopy_white', 'fr_store')
 MARQUE = ('paint_white', 'paint_yellow')
 _F = {}
 def genre(n):
